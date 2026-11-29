@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-11-27 (UTC)
+Diperbarui: 2026-11-29 (UTC)
 
 Dokumen ini merangkum status port **6.18** dari rencana awal
 ([`PLAN-INITIAL.md`](../archive/6.18/PLAN-INITIAL.md)). Baseline stabil harian
@@ -10,9 +10,9 @@ tetap **6.12** (`android16-6.12-2026-09_r16`, KMI 6).
 - Syarat SELinux `firmware_load` untuk boot sistem 6.18: [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md)
 - Kronologi bringup `test1`–`test13` dan analisa yang sudah ditutup: [`BRINGUP-LOG.md`](../archive/6.18/BRINGUP-LOG.md)
 
-## Ringkasan Uji Terbaru (6.18.65 LTS)
+## Ringkasan Uji Live Penuh (25 November 2026)
 
-Uji live di X6871 pada profil `android17-6.18-lts`
+Uji live penuh di X6871 pada profil `android17-6.18-lts`
 (`6.18.65-android17-6-g39d19ad1a460-rama982-4k`, KMI 6 build GKI lokal; `495`
 modul termuat, `8/8` `verify-kmi-abi.py` PASS):
 
@@ -37,13 +37,19 @@ modul termuat, `8/8` `verify-kmi-abi.py` PASS):
   config`/`flush failed`); pemakaian harian tetap dipantau. Fix
   `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) sudah
   dibuild pada `gc985884f48da` (`vendor_boot.img` MD5
-  `56f9d11ba8a44c348d96de2b8cabdc43`, `8/8` KMI/ABI PASS) dan siap uji live.
+  `56f9d11ba8a44c348d96de2b8cabdc43`, `8/8` KMI/ABI PASS) dan siap uji live;
+  fix ini juga sudah termasuk di build uji terbaru
+  `2b0728cc9b7b5ff1f6603fa4cb990dc7`.
 - **Terbuka / belum diuji / skip:** uji live reboot berulang dari TWRP untuk
-  fix `panel-rm69220` (`56f9d11ba8a44c348d96de2b8cabdc43`); pengukuran terpisah
-  recovery report rate pasca sleep/wake pada `report_rate_switch=1`;
-  pemantauan harian jangka panjang fix C3D dual-pipe; isu tersisa
-  `tranhalconfig` userspace (`222` AVC, `audit_lost: 21`); TEE/Widevine masuk
-  kategori skip.
+  fix `panel-rm69220` (sudah termasuk build terbaru
+  `2b0728cc9b7b5ff1f6603fa4cb990dc7`); pengukuran terpisah recovery report rate
+  pasca sleep/wake pada `report_rate_switch=1`; pemantauan harian jangka
+  panjang fix C3D dual-pipe; hang senyap 29 November 2026 pada build proxy
+  execution (lihat [`TRACKER.md`
+  §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)); isu tersisa
+  `tranhalconfig` userspace (`222` AVC, `audit_lost: 21`); fix IRQ
+  `spmi-mtk-pmif` dan class `tc_gauge` masih **build-only**; TEE/Widevine
+  masuk kategori skip.
 
 | Image Teruji (`6.18.65-android17-6-g39d19ad1a460-rama982-4k`) | MD5 |
 |---|---|
@@ -59,9 +65,27 @@ Profil uji opsional `android17-6.18-lts` tersedia lewat
 pin saat ini menunjuk ke `c22205f6c5bc` dengan patch SHA-gated tunggal
 `patches/common-6.18-blk-plug-invalidate-ts.patch` (`c985884f48da`, sudah
 dibuild & lulus `8/8` `verify-kmi-abi.py` dengan `9.877` simbol ABI;
-`vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43` menunggu uji live reboot
-TWRP, sementara set 5 image terakhir yang teruji live penuh adalah
-`6.18.65-android17-6-g39d19ad1a460-rama982-4k`).
+`vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43` adalah build pertama
+dengan fix panel; build terbaru `2b0728cc9b7b5ff1f6603fa4cb990dc7` sudah boot,
+tetapi uji live reboot TWRP tetap pending. Set 5 image terakhir yang teruji
+live penuh adalah `6.18.65-android17-6-g39d19ad1a460-rama982-4k`).
+
+## Uji Boot 28–29 November 2026 (`gc985884f48da`, proxy execution)
+
+- Build `6.18.65-android17-6-gc985884f48da-rama982-4k` dengan repack
+  `vendor_boot` `2b0728cc9b7b5ff1f6603fa4cb990dc7`, `vendor_dlkm`
+  `54283b9f32b0f25a7f5a075f7235f834`, dan `odm_dlkm`
+  `5a7163405eecdd5139ee4c4a9ba05e4e`: `8/8` `verify-kmi-abi.py` PASS, boot
+  penuh ke Android (`505` modul termuat, `sys.boot_completed=1`,
+  `vendor.all.modules.ready=1`, `0` `WARNING:`/`Oops` baru).
+- **Stabilitas:** pada boot yang sama sistem hang senyap setelah `39m22s`
+  (`t=2362.409636`) tanpa panic/KE baru; long-press `01:14:23` WIB hanya `193` detik
+  setelah hang, di bawah timeout `hang_detect` `300` detik. Penyebab belum
+  diketahui — lihat [`TRACKER.md`
+  §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
+- **Build-only:** fix IRQ `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`) dan
+  class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`) lulus build 6.18, belum
+  di-repack/di-flash.
 
 ## Status Subsistem Saat Ini
 
@@ -78,6 +102,7 @@ TWRP, sementara set 5 image terakhir yang teruji live penuh adalah
 | DPE `v4l2_fh` & CMDQ `vote mminfra` | **PASS di device** | `b83dca0` (`0` `v4l2_open` WARN, `[DPE]DPE open`/`release` bersih) & `a71cfd2` (`0` `vote mminfra on err`) |
 | Video VP8 / VP9 / AV1 | **PASS di device** | `213a184315ef` + `a719a23cee6d` + `ac2e63fe0411` (`VDEC_VP8 = 5`); VP9 (`25` sesi s.d. `1080x1920`), VP8 720p (`c2.mtk.vpx.decoder`, 120/120 frame, `132.0 fps`), dan AV1 720p/1080p (`c2.mtk.av1.decoder`, 120/120 frame, `228.0 / 110.5 fps`) PASS (`0` error) |
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel siap uji** | C3D (`ac19f94d5e3e` / `b0786849b492` di `6.12`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928` di `6.12`, `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43`) lulus `8/8` KMI/ABI, belum diuji live |
+| Stabilitas jangka panjang | **Terbuka** | Hang senyap 29 November 2026 pada build proxy execution setelah `39m22s`; tanpa panic/KE; penyebab belum diketahui ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; saat early boot `t=5.77s` modul tetap mencetak 1x `adsp_system_bootup fail ret(-14)` dan 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 

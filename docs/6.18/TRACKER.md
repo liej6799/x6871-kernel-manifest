@@ -21,10 +21,12 @@ Diperbarui: 2026-11-29 (UTC)
 ### Yang Masih Terbuka & Belum Diuji
 
 - **Terbuka (userspace/SELinux):** service `tranhalconfig` vendor belum aktif (`222` AVC, `audit_lost: 21` di `6.18.65` — §5.5).
+- **Terbuka (stabilitas):** build uji 28 November (`6.18.65`, `vendor_dlkm` `54283b9f32b0f25a7f5a075f7235f834`) hang senyap setelah `39m22s` tanpa panic/KE; penyebab belum diketahui (§5.10).
+- **Build-only:** fix IRQ `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`) dan class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`) lulus build 6.18, belum di-repack/di-flash (§6).
 - **Belum diuji terpisah:** pengukuran recovery report rate touch GT9916 pasca sleep/wake pada kondisi `report_rate_switch=1` (§5.8), serta uji live reboot dari TWRP untuk fix `panel-rm69220-vdo-x6871` (`175efc9f11d7` / `175263d9b928`) dan pemantauan harian C3D (§5.9).
 - **Known limitation / skip:** ADSP (`disabled` di DTB stock — §4), wrapper `fpsgo.ko`/`trans_sched.ko` tanpa source (§5.6), serta TEE/Widevine (isu provisioning/TA — §5.7).
 
-Seluruh crash/Oops, RCU stall/MIUMPU, VP8/VP9/AV1, H.264/VENC, kamera/AIE, DPE `v4l2_fh`, CMDQ `vote mminfra`, thermal LVTS, dan error minor kernel (`kthread_run_worker`, `/proc/mtk_typec`) sudah **terverifikasi PASS** di perangkat nyata (`6.18.65`). Fix C3D dual-pipe juga **boot & PQ PASS** di perangkat (`6.18.65`), tinggal pemantauan harian agar gejala intermiten dipastikan tidak kambuh.
+Seluruh crash/Oops, RCU stall/MIUMPU, VP8/VP9/AV1, H.264/VENC, kamera/AIE, DPE `v4l2_fh`, CMDQ `vote mminfra`, thermal LVTS, dan error minor kernel (`kthread_run_worker`, `/proc/mtk_typec`) sudah **terverifikasi PASS** di perangkat nyata (`6.18.65`). Fix C3D dual-pipe juga **boot & PQ PASS** di perangkat (`6.18.65`), tinggal pemantauan harian agar gejala intermiten dipastikan tidak kambuh. Build uji 28 November (`gc985884f48da`) boot normal (`505` modul), tetapi stabilitas jangka panjangnya **belum PASS** karena hang senyap 29 November (§5.10).
 
 | Kategori | Status | Tindakan |
 |---|---|---|
@@ -43,9 +45,12 @@ Seluruh crash/Oops, RCU stall/MIUMPU, VP8/VP9/AV1, H.264/VENC, kamera/AIE, DPE `
 | Error minor | **4 item fixed (2 PASS device, 2 build-only); 9 item skip** | `kthread_run_worker` (`7d92fc24ce41`, `611ad1f`) & `/proc/mtk_typec` (`112de113630b`, `587a0a7`) PASS di `6.18.65`; IRQ `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`) & class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`) lulus build 6.18, belum uji live; 9 item lain paritas stock/userspace |
 
 Tidak ada `am_crash` atau `am_anr` di logcat historis yang dianalisis. Pada
-uji live terbaru (`6.18.65-android17-6-g39d19ad1a460-rama982-4k`), seluruh fix
-kernel di atas sudah terverifikasi di perangkat nyata; item yang belum diuji
-atau masih terbuka di userspace ditandai eksplisit pada tiap subbagian.
+uji live penuh terakhir (25 November,
+`6.18.65-android17-6-g39d19ad1a460-rama982-4k`), seluruh fix kernel di atas
+sudah terverifikasi di perangkat nyata. Build uji 28 November
+(`gc985884f48da`) boot PASS, tetapi stabilitasnya belum PASS karena hang
+senyap 29 November (§5.10); item yang belum diuji atau masih terbuka
+ditandai eksplisit pada tiap subbagian.
 
 ## 2. Metode dan Cakupan
 
@@ -881,6 +886,38 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   baru (dan bila masih pernah muncul sebelum screen off/on, tangkap `dmesg` +
   `mtkfb diagnose` saat gejala masih aktif).
 
+### 5.10 Stabilitas: hang senyap 29 November 2026
+
+Build uji `6.18.65-android17-6-gc985884f48da-rama982-4k` (repack proxy
+execution: `vendor_boot` `2b0728cc9b7b5ff1f6603fa4cb990dc7`, `vendor_dlkm`
+`54283b9f32b0f25a7f5a075f7235f834`, `odm_dlkm`
+`5a7163405eecdd5139ee4c4a9ba05e4e`) boot normal dan memuat `505` modul.
+Sekitar `39m22s` kemudian (`t=2362.409636`, boot `00:31:48` WIB) sistem berhenti
+total: log terakhir masih rutin (WLAN TX debug, thermal, `core_ctl`,
+`servicemanager`), lalu tidak ada log lagi. Kick `hang_detect` terakhir:
+
+```text
+[ 2361.726326][ T2376] hang_detect HANG_KICK ( 300)
+```
+
+Tidak ada `panic`, `Oops`, `WARNING: CPU`, watchdog, RCU stall, `hung_task`,
+maupun call trace di jendela `29` detik terakhir snapshot `console-ramoops`.
+Pengguna menekan power pada `01:14:23` (`ro.boot.bootreason=reboot_longkey`),
+sekitar `193` detik setelah hang — masih di bawah timeout `hang_detect` `300`
+detik — sehingga tidak ada panic/KE baru yang bisa dianalisis.
+
+Catatan bukti: snapshot console berisi `210` baris rusak dari `1.801` baris
+(`96` byte NUL), sedangkan snapshot boot bersih sebelumnya hanya `1` baris
+rusak/`0` NUL; `ramoops` di perangkat ini memakai `ecc=0`. Penyebab korupsi
+buffer ini belum dijelaskan dan bisa jadi petunjuk terpisah.
+
+Status: **terbuka, penyebab belum diketahui.** Langkah berikutnya: reproduksi
+dengan menunggu `hang_detect` minimal `300` detik sebelum reset; bila `adb`
+masih hidup saat hang, ambil `dmesg` dan `/proc/<pid>/stack` lebih dulu;
+setelah reboot ambil `pstore` segera; untuk isolasi, uji dengan
+`echo 0 > /sys/kernel/sched_proxy_exec/enable` dan bandingkan build sebelum
+fix proxy execution.
+
 ## 6. Error Minor/Rendah
 
 Hasil analisa seluruh 11 item error minor dari log boot `6.18`, source tree,
@@ -913,6 +950,11 @@ perangkat (`495` modul termuat, `already registered: 0`, `blocked for more than:
 [    6.744200] tran-extcon-usb extcon_usb: success creating proc file: smt_u2_cc_mode
 [    6.744203] tran-extcon-usb extcon_usb: tran_usb_extcon_procfs_init ret:0
 ```
+
+Tabel di atas juga memuat dua fix yang dibangun setelah set uji tersebut:
+fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` lulus build `6.18` (checkpatch
+`0` error) tetapi belum di-repack/di-flash, sehingga belum bisa disebut
+terverifikasi di perangkat.
 
 ## 7. Verifikasi Setelah Fix
 
@@ -953,6 +995,10 @@ Status verifikasi pada uji live `6.18.65-android17-6-g39d19ad1a460-rama982-4k`:
     (`175efc9f11d7`, `175263d9b928`, `vendor_boot.img`
     `56f9d11ba8a44c348d96de2b8cabdc43`) lulus `8/8` KMI/ABI, **belum diuji
     live reboot TWRP**.
+12. Stabilitas pasca-fix proxy execution — **belum PASS**: boot 28 November
+    berhasil (`505` modul), tetapi sistem hang senyap 29 November setelah
+    `39m22s` tanpa panic/KE (§5.10). Ulangi uji dengan menunggu `hang_detect`
+    minimal `300` detik dan isolasi `sched_proxy_exec` bila perlu.
 
 ## 8. Urutan Kerja yang Disarankan
 
@@ -964,12 +1010,13 @@ Status verifikasi pada uji live `6.18.65-android17-6-g39d19ad1a460-rama982-4k`:
 | P1 | Pastikan DTB/DTBO stock yang dipakai, bukan DT tree | **Selesai (PASS di `6.18.65`)** — ADSP `disabled` sesuai stock |
 | P1 | Thermal LVTS: verifikasi fix di device | **Selesai (PASS di `6.18.65`)** — 40 zone aktif, `soc_max` responsif |
 | P1 | `tranhalconfig` | **Terbuka (userspace)** — `222` AVC & `audit_lost: 21`, perlu fix vendor/sepolicy |
+| P1 | Stabilitas 6.18 (hang senyap) | **Terbuka** — build 28 November boot PASS, tetapi hang 29 November setelah `39m22s` tanpa panic/KE (§5.10); belum direproduksi |
 | P1 | DPE `v4l2_fh`: verifikasi fix isp_70 di device | **Selesai (PASS di `6.18.65`)** — `0` `v4l2_open` WARN |
 | P1 | Touch GT9916 (`adaptive-ts` + `gt9916_common`) | **PASS di `6.18.65`**; sisa ukur recovery sleep/wake pada `report_rate_switch=1` |
 | P3 | CMDQ `vote mminfra`: verifikasi di device | **Selesai (PASS di `6.18.65`)** — `0` `vote mminfra on err` |
 | P3 | `trans_sched`/`fpsgo` wrapper: skip | **Skip** — stub tidak memberi fungsi; full RE terlalu besar |
 | P3 | TEE/Widevine | **Skip** — bukan regresi 6.18; isu provisioning/TA vendor, cek `DRM Info` dilewati |
-| P3 | Error minor | **2 bug kernel PASS di `6.18.65`** (`7d92fc24ce41`, `611ad1f`, `112de113630b`); 9 item lain di-skip |
+| P3 | Error minor | **4 item fixed (2 PASS device, 2 build-only); 9 item lain di-skip** — `7d92fc24ce41`/`611ad1f` & `112de113630b`/`587a0a7` PASS di `6.18.65`; `spmi-mtk-pmif` & `tc_gauge` build-only |
 
 ## 9. Batasan dan Catatan
 
@@ -977,8 +1024,9 @@ Status verifikasi pada uji live `6.18.65-android17-6-g39d19ad1a460-rama982-4k`:
   sudah menutup temuan crash, ADSP, VP8/VP9/AV1, DPE, CMDQ, thermal LVTS, dan
   touch di atas; pengujian yang belum dijalankan (uji live reboot TWRP untuk
   fix `panel-rm69220` `56f9d11ba8a44c348d96de2b8cabdc43`, pemantauan harian C3D,
-  serta recovery sleep/wake `report_rate_switch=1`) tetap dicatat eksplisit,
-  sedangkan TEE/Widevine masuk kategori skip.
+  recovery sleep/wake `report_rate_switch=1`, serta stabilitas jangka panjang
+  dan hang senyap 29 November §5.10) tetap dicatat eksplisit, sedangkan
+  TEE/Widevine masuk kategori skip.
 - Dokumen ini tidak mengubah kode. Perubahan tetap harus melalui commit baru
   sesuai aturan commit di `AGENTS.md` (prefix `6.18:` di manifest; format
   kernel dengan akhiran `for 6.18` di repo kernel/vendor bila khusus 6.18).

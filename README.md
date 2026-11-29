@@ -12,7 +12,7 @@ Port tidak resmi ini mengadaptasi driver dari kode sumber donor serta merekonstr
 ## Status pengujian
 
 - **Kernel 6.12 (baseline harian):** berhasil boot ke sistem Android dan TWRP pada X6871 dengan GKI resmi Google `android16-6.12-2026-09_r16` (`6.12.92`, KMI 6). Fungsi utama yang telah teruji mencakup layar hingga 144 Hz dan Always-On Display (AOD), GPU, Wi-Fi, audio speaker dan earpiece, kamera foto dan video, senter, getar, ketuk dua kali untuk membangunkan layar, sidik jari dalam layar, serta pengisian daya cepat ([riwayat pengujian](docs/archive/6.12/HANDOFF-HISTORY.md#hasil-uji-perangkat-sebelum-migrasi-kmi-5)).
-- **Kernel 6.18 (pratinjau):** pada perangkat uji (`6.18.65`), sistem sudah bisa boot (dengan [patch SELinux `firmware_load`](docs/guides/SELINUX-6.18.md)). TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio, kamera foto dan rekam video 1080p, pemutaran video H.264/VP8/VP9/AV1, thermal LVTS, serta kontrol sentuh sudah berfungsi. Perkembangan lengkap dicatat di [status eksekusi 6.18](docs/6.18/STATUS.md).
+- **Kernel 6.18 (pratinjau):** pada perangkat uji (`6.18.65`), sistem sudah bisa boot (dengan [patch SELinux `firmware_load`](docs/guides/SELINUX-6.18.md)). TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio, kamera foto dan rekam video 1080p, pemutaran video H.264/VP8/VP9/AV1, thermal LVTS, serta kontrol sentuh sudah berfungsi. Stabilitas jangka panjang belum terjamin: build uji 6.18 pernah mengalami hang senyap tanpa jejak panic (29 November 2026), dan penyebabnya belum diketahui — gunakan hanya untuk pengujian. Perkembangan lengkap dicatat di [status eksekusi 6.18](docs/6.18/STATUS.md).
 
 ## Build dari source
 

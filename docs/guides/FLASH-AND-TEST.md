@@ -157,7 +157,7 @@ Ambil `dmesg` penuh setelah boot, lalu periksa:
 | tkv | `/proc/tkv` | ada, atau log `refusing to map` (aman) |
 | tnek | `/dev/tnek` | ada |
 | LED AW22XXX | cek `aw22xxx_i2c_probe probe completed successfully!` di `dmesg` dan `/sys/class/leds/aw22xxx*`; coba efek dari UI | catat probe dan efek secara terpisah: node sysfs tidak membuktikan LED menyala. Lihat [PRETEST §71](../archive/6.12/PRETEST.md#71-uji-probe-aw22xxx--kmi-7). |
-| Reboot/suspend | `reboot`; `echo mem > /sys/power/state` | tidak hang |
+| Reboot/suspend | `reboot`; `echo mem > /sys/power/state` | tidak hang; bila hang, ikuti prosedur di §6 |
 
 ### Uji fokus USB replug
 
@@ -224,6 +224,23 @@ cabut-colok pada GKI resmi KMI 6.)*
 4. Layar mati tapi sistem hidup → panel/dtb; cek `dmesg | grep -i dsi`.
 5. Ambil `pstore`/`ramoops` (`/sys/fs/pstore`) atau UART untuk panic.
 6. Rollback dengan image stock sebelum mencoba varian berikutnya.
+
+### Kalau sistem hang (tanpa panic)
+
+1. **Jangan long-press langsung.** `hang_detect` melakukan kick tiap 3 detik
+   dengan timeout 300 detik; tunggu minimal 5 menit agar mekanisme deteksi
+   sempat menulis panic/dump. Reset sebelum timeout (mis.
+   `reboot_longkey`) tidak menghasilkan panic/KE yang bisa dianalisis.
+2. Bila `adb` masih merespons saat layar beku, ambil `dmesg`,
+   `logcat -b all -d`, dan `/proc/<pid>/stack` sebelum reboot; catat baris
+   `hang_detect HANG_KICK` terakhir.
+3. Setelah reboot, ambil `/sys/fs/pstore` **segera** — ring buffer `dmesg`
+   cepat tergulir dan `console-ramoops` hanya menyimpan jendela terakhir.
+   Periksa `ro.boot.bootreason`; nilai `reboot_longkey` berarti reset manual.
+4. Cek `/data/vendor/aee_exp` untuk KE baru; bila kosong, tidak ada dump.
+5. Untuk isolasi pada 6.18, uji ulang dengan
+   `echo 0 > /sys/kernel/sched_proxy_exec/enable` (root) untuk memisahkan
+   pengaruh fix proxy execution.
 
 ## 7. Kalau modul gagal load: cek `modules.dep`
 

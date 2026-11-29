@@ -20,7 +20,7 @@ Yang perlu disiapkan:
 Aturan yang wajib diikuti:
 
 1. **Jangan pakai `/tmp`.** Gunakan `~/tmp` atau `$TMPDIR`.
-2. **Pisahkan workspace 6.12 dan 6.18.** Jangan campur keduanya dalam satu folder.
+2. **Pisahkan workspace 6.12 dan 6.18.** Jangan campur keduanya dalam satu folder. Profil 6.18 default (KMI 5) dan 6.18-lts (KMI 6) boleh memakai workspace 6.18 yang sama, tetapi jalankan `repo sync` sesuai manifest aktif dan gunakan `OUT_DIR` terpisah.
 3. **Jangan ubah tree GKI** (`kernel-6.12` atau `common`). Penyesuaian dilakukan di modul X6871 atau di manifest.
 4. **`dtb` dan `dtbo.img` selalu dari stock.** Build ini tidak menghasilkan DTB atau DTBO perangkat.
 5. **Jangan mencampur image dari versi berbeda.** Lihat [aturan flash](FLASH-AND-TEST.md#3-flash-dan-rollback).
@@ -44,7 +44,7 @@ File berikut dipakai untuk porting, pembanding, dan membuat image. Jangan commit
 | [Repo modul OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12), branch `oppo/mt6896_b_16.0_reno12` | Donor driver dan media 6.12 | Modul donor sudah ada di repo modul vendor. Tidak perlu clone terpisah untuk build. |
 | [Tarball MT6897 Infinix](https://d1wd32b69guoqm.cloudfront.net/opensource/android15_kernel_modules_and_devicetree_mt6897.tar.gz) dari [Infinix Open Source Center](https://opensource.dev.infinixmobility.com/) | Donor driver Transsion 6.1 | Hanya referensi porting, bukan dasar build. |
 | [Dump firmware stock X6871](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871), branch `X6871-16.3.0.155SP20(OP008PF001AZ)` | Image bawaan, modul `.ko` stock, DTB/DTBO stock | Untuk rollback, pakai firmware bawaan yang sesuai dengan perangkat dan versi yang dipakai sebelumnya. |
-| [OrangeFox X6871 k6.18](https://github.com/transsion-custom-recovery-6-12/twrp-device_infinix_Infinix-X6871/releases/download/fox-16.0-k6.18-20261128/OrangeFox-X6871-k6.18-xos16.3.0.155.img) | Base `vendor_boot` untuk 6.18 | Rilis `fox-16.0-k6.18-20261128`, 64 MiB. SHA-256 `3d194830507f4d350caf99f2181aaf4a303dff13271c0082cda67670e6edaa8c`, MD5 `6503f225505f24bb18cd9453ae1abca4`. Sudah berisi `permissive kernel;` untuk `firmware_load` 6.18. |
+| [OrangeFox X6871 k6.18](https://github.com/transsion-custom-recovery-6-12/twrp-device_infinix_Infinix-X6871/releases/download/fox-16.0-k6.18-20261128/OrangeFox-X6871-k6.18-xos16.3.0.155.img) | Base `vendor_boot` untuk 6.18 | Rilis `fox-16.0-k6.18-20261128`, 64 MiB. SHA-256 `3d194830507f4d350caf99f2181aaf4a303dff13271c0082cda67670e6edaa8c`, MD5 `6503f225505f24bb18cd9453ae1abca4`. Sudah berisi `permissive kernel;` untuk TWRP; Android tetap membutuhkan [patch SELinux](SELINUX-6.18.md). |
 
 Untuk 6.12, gunakan rilis `k6.12` (`fox-16.0-20261128`) dari repo yang sama sebagai base recovery.
 
@@ -112,15 +112,22 @@ Profil ini dipakai maintainer untuk uji harian. Ada dua manifest untuk 6.18:
 
 Profil `6.18-lts` mem-pin `kernel/common` ke `c22205f6c5bc5c483d45ffd8d39340a505976a2a` (`android17-6.18-lts`). Ini adalah GKI yang di-build sendiri, bukan GKI resmi Google.
 
+Lanjutkan dari workspace 6.18 default di atas. Overlay LTS membutuhkan
+`local_manifest-6.18.xml`; menyalin overlay ini ke workspace kosong tidak cukup.
+Setiap kali berganti profil 6.18, jalankan `repo sync` dan jangan memakai output
+build dari KMI lain. Untuk kembali ke profil default, hapus atau rename
+`zz-x6871-6.18-lts.xml` sebelum `repo sync`.
+
 Langkah build:
 
 ```bash
+cd "$HOME/x6871-6.18/ws"
 manifest="$HOME/x6871-kernel-manifest"
 cp "$manifest/local_manifest-6.18-lts.xml" .repo/local_manifests/zz-x6871-6.18-lts.xml
 repo sync -j16
 KVER=6.18 "$manifest/setup.sh"
 
-# Build 487 modul X6871 (opsional: LOCALVERSION_SUFFIX="-<tag>")
+# Build staging penuh (546 .ko; 487 modul masuk set runtime)
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" user
 # Build GKI lokal
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
@@ -131,7 +138,8 @@ Hal yang wajib diperhatikan:
 - **Gunakan satu set build.** `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara. Keduanya harus berasal dari build yang sama, dan jangan dicampur dengan KMI 5.
 - **Patch sementara.** Upstream `6.18.63` ke atas menghapus guard NULL di `blk_plug_invalidate_ts()`, sehingga dapat memicu NULL pointer dereference saat IRQ masuk di `blk_finish_plug`. `setup.sh` menerapkan `patches/common-6.18-blk-plug-invalidate-ts.patch` hanya pada pin `c22205f6c5bc`. Patch ini dihapus setelah upstream memperbaikinya.
 - **Verifikasi wajib.** Setelah repack, jalankan verifier dengan `--kver 6.18`, `--ws "$PWD"`, `--out-dir "$PWD/out_bazel_6.18_lts"`, serta `--vb-dir`, `--vd-dir`, dan `--od-dir` yang menunjuk hasil repack. Hasilnya harus 8/8 PASS. Verifier tidak punya opsi `--staging`; staging hanya dipakai skrip repack. Contoh perintah lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
-- **Build terakhir.** Pada pin dan patch di atas, build `vendor_boot.img` dengan MD5 `56f9d11ba8a44c348d96de2b8cabdc43` adalah build pertama yang memuat fix panel. Repack terbaru `2b0728cc9b7b5ff1f6603fa4cb990dc7` sudah boot penuh tetapi mengalami hang senyap pada 29 November 2026. Lihat [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
+- **Fix panel.** `vendor_boot.img` MD5 `56f9d11ba8a44c348d96de2b8cabdc43` adalah build pertama yang memuat fix panel. Repack `2b0728cc9b7b5ff1f6603fa4cb990dc7` sudah memuatnya; reboot dari TWRP sudah beberapa kali aman, tetapi jumlah uji masih sedikit.
+- **Stabilitas.** Repack `2b0728cc9b7b5ff1f6603fa4cb990dc7` boot penuh lalu hang senyap setelah `39m22s` pada 29 November 2026. Empat fix scheduler sudah dibuild (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm` `8451185081b81f123677c4a733971bc0`) dan lulus `8/8`, tetapi belum diuji live. Lihat [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
 - **Set uji terakhir yang lulus penuh.** `6.18.65-android17-6-g39d19ad1a460-rama982-4k` (`4cc5bb220b50` + `39d19ad1a460`) lulus boot, kamera, video, DPE, CMDQ, thermal, dan touch tanpa panic atau Oops.
 - **Opsional:** `patches/kleaf-localversion-suffix.patch` menambah env `LOCALVERSION_SUFFIX`. Tanpa env ini, tidak ada efek.
 
@@ -151,6 +159,8 @@ Gunakan `tools/repack-vendor-boot-latest.sh`. Skrip ini:
 6. Membongkar hasilnya dan **gagal** jika ada `.ko` yang berbeda dari staging.
 
 Modul tidak pernah disalin dari image lama. Info commit dan MD5 ditulis ke `<out>.buildinfo`.
+
+Jika build memakai `OUT_DIR` khusus, skrip tidak menemukan staging otomatis. Jalankan dengan `--skip-build --staging <direktori-staging>`; contoh lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 
 Untuk menambah atau mengurangi modul recovery, ubah sekaligus `tools/recovery-modules*.txt`, `tools/modules.load*`, dan `tools/modules.load.recovery*`.
 
@@ -174,7 +184,7 @@ Patch ini menambah:
 
 ### Repack DLKM dan verifikasi KMI/ABI
 
-Untuk `vendor_dlkm` dan `odm_dlkm`, skrip memverifikasi AVB hashtree. Verifier `tools/verify-kmi-abi.py` memeriksa kompatibilitas modul. Jika direktori kerja tidak berada di `out/` di samping workspace (default `~/out`), arahkan `--vd-dir` dan `--od-dir` ke hasil repack.
+Untuk `vendor_dlkm` dan `odm_dlkm`, skrip memverifikasi AVB hashtree. Skrip DLKM menaruh hasil di `${OUT_DIR:-$(dirname "$KERNEL_ROOT")/out}`. Verifier mencari `out/*-work` di direktori induk workspace secara otomatis; jika `--work-dir` berada di tempat lain, berikan `--vd-dir` dan `--od-dir` eksplisit ke hasil repack.
 
 Secara default, verifier memeriksa generasi KMI, page size, dan flag `vermagic`. Ini sesuai dengan kompatibilitas runtime GKI. Gunakan `--strict-vermagic` jika ingin string `vermagic` harus persis sama.
 
@@ -184,10 +194,10 @@ Ikuti langkah ini setiap kali GKI dinaikkan:
 
 1. Cocokkan tag atau SHA `kernel/common` dengan `manifest_<build-id>.xml` dan banner `boot-lz4.img` CI. Periksa `CLANG_VERSION`, `RUSTC_VERSION`, dan `KMI_GENERATION` di `build.config.constants`.
 2. Checkout GKI murni (tanpa edit) di `ws/kernel-6.12` atau `ws/common`. Audit `modules.bzl`, header yang dipakai DDK, dan `gki/aarch64/abi.stg.allowed_breaks`. Jika rule Kleaf belum mendukung target GKI, perbaiki rule di `build/kernel`, bukan di GKI.
-3. Build `mgk_64_k612_customer_modules_install.user` dengan kedua fragment X6871. Pakai `OUT_DIR` terpisah dari KMI sebelumnya.
+3. Build target `mgk_64_k6<minor>_customer_modules_install.user` (`mgk_64_k612` untuk 6.12, `mgk_64_k618` untuk 6.18) dengan kedua fragment X6871. Pakai `OUT_DIR` terpisah dari KMI sebelumnya.
 4. Repack dengan `./tools/repack-vendor-boot-latest.sh --skip-build --staging <staging-modul>` dan `./tools/repack-dlkm-latest.sh --staging <staging-modul>`. Jika build memakai `OUT_DIR` khusus, staging tidak ditemukan otomatis; arahkan `--staging` ke direktori `lib/modules/<versi>`. Opsi `--out-dir` pada skrip DLKM adalah folder hasil image, bukan root Bazel.
-5. Jalankan `./tools/verify-kmi-abi.py --out-dir <root-output-bazel>` dengan direktori modul hasil repack. Semua pemeriksaan harus lulus. CRC ekspor harus cocok dengan `vmlinux.symvers` dan `system_dlkm.erofs.img` dari CI yang sama.
-6. Setelah lulus, pin tag atau SHA yang sama di `local_manifest.xml`. Untuk uji di perangkat, pasangkan ketiga image modul dengan `boot-lz4.img` dan `system_dlkm.erofs.img` dari CI tersebut.
+5. Jalankan verifier dengan `--kver <versi>`, `--ws <workspace>`, `--out-dir <root-output-bazel>`, serta `--vb-dir`/`--vd-dir`/`--od-dir` ke hasil repack. Semua pemeriksaan harus lulus. CRC ekspor harus cocok dengan `vmlinux.symvers`, `Module.symvers`, dan `system_dlkm` dari set GKI yang sama maupun `abi.stg` GKI.
+6. Setelah lulus, pin tag atau SHA yang sama di manifest profil: `local_manifest.xml`, `local_manifest-6.18.xml`, atau `local_manifest-6.18-lts.xml`. Untuk 6.12 dan 6.18 default, pasangkan ketiga image modul dengan `boot-lz4.img` dan `system_dlkm.erofs.img` dari CI yang sama. Untuk 6.18-lts, gunakan `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari build GKI lokal yang sama.
 
 ## Konfigurasi
 
@@ -218,11 +228,11 @@ Untuk port berikutnya:
 - Pakai `=m` untuk implementasi modular dan `IS_ENABLED()` jika kode harus aktif untuk `y` maupun `m`.
 - Setelah pindah versi, cek `.config` akhir. Kconfig bisa membuang opsi jika dependensinya tidak terpenuhi.
 
-Validasi profil `mt6895` (`user`): daftar modul hasil build tidak berubah (553 file staging, 419 file flat). 488 modul yang ditargetkan lulus 8 pemeriksaan `verify-kmi-abi.py` terhadap GKI KMI 6.
+Validasi 6.12 (`user`, KMI 6): 553 file staging, 419 file flat; 488 modul di tiga image lulus 8 pemeriksaan `verify-kmi-abi.py`. Profil 6.18 memakai angka berbeda: staging 546 `.ko`, dengan 487 modul runtime. Status per profil KMI 5/KMI 6 ada di [STATUS.md](../6.18/STATUS.md).
 
 ### Build baseline MTK tanpa driver X6871
 
-Pakai langkah ini hanya untuk memverifikasi baseline MTK. Workspace baseline harus terpisah dari workspace port.
+Pakai langkah ini hanya untuk memverifikasi baseline MTK. Workspace baseline harus terpisah dari workspace port dan sudah di-sync dengan `local_manifest.xml`; contoh di bawah memakai root `~/x6871-mtk-baseline/kernel`.
 
 ```bash
 ~/x6871-kernel-manifest/scripts/reproduce-cleanup.sh ~/kernel-kernel_device_modules-6.12
@@ -292,16 +302,18 @@ TMPDIR=~/tmp BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1 \
 Bandingkan modul hasil build dengan modul stock:
 
 ```bash
-B=<dir-modul-staging>; F=<dir-modul-stock>
+B="/path/ke/dir-modul-staging"
+F="/path/ke/dir-modul-stock"
+M="nama_modul"
 # ekspor
-diff <(readelf -sW $B/<m>.ko | awk '$4=="FUNC"&&$7!="UND"&&$5=="GLOBAL"&&$8!=""{print $8}' | sort -u) \
-     <(readelf -sW $F/<m>.ko | awk '$4=="FUNC"&&$7!="UND"&&$5=="GLOBAL"&&$8!=""{print $8}' | sort -u)
+diff <(readelf -sW "$B/$M.ko" | awk '$4=="FUNC"&&$7!="UND"&&$5=="GLOBAL"&&$8!=""{print $8}' | sort -u) \
+     <(readelf -sW "$F/$M.ko" | awk '$4=="FUNC"&&$7!="UND"&&$5=="GLOBAL"&&$8!=""{print $8}' | sort -u)
 # impor
-diff <(readelf -sW $B/<m>.ko | awk '$7=="UND"{print $8}' | sort -u) \
-     <(readelf -sW $F/<m>.ko | awk '$7=="UND"{print $8}' | sort -u)
+diff <(readelf -sW "$B/$M.ko" | awk '$7=="UND"{print $8}' | sort -u) \
+     <(readelf -sW "$F/$M.ko" | awk '$7=="UND"{print $8}' | sort -u)
 # alias DT
-diff <(strings -a $B/<m>.ko | grep '^alias=' | sort) \
-     <(strings -a $F/<m>.ko | grep '^alias=' | sort)
+diff <(strings -a "$B/$M.ko" | grep '^alias=' | sort) \
+     <(strings -a "$F/$M.ko" | grep '^alias=' | sort)
 ```
 
 Catatan saat membandingkan:

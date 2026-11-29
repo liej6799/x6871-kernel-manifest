@@ -1,8 +1,12 @@
 # Patch SELinux `firmware_load` untuk Kernel 6.18
 
-Diperbarui: 2026-11-26
+Diperbarui: 2026-11-29
 
 **Untuk boot ke sistem Android dengan kernel 6.18, patch SELinux ini wajib dipasang.** Patch ini tidak mengubah kernel. Tanpa patch, WiFi, Bluetooth, dan GPU tidak berfungsi, dan sistem bisa reboot berulang.
+
+Panduan ini hanya membahas perubahan policy. Repo ini tidak menyediakan tooling untuk membangun, mem-pack, atau menandatangani ulang `system.img` dan `vendor.img`; langkah tersebut harus memakai tooling ROM yang sesuai. Jangan menaruh file CIL ini di partisi `boot` atau `vendor_boot`.
+
+String `permissive kernel;` pada base recovery OrangeFox hanya berlaku untuk TWRP. Itu bukan pengganti patch policy untuk Android.
 
 ## Kenapa perlu patch
 
@@ -36,7 +40,7 @@ File patch ada di [`patches/selinux-x6871-6.18.patch`](../../patches/selinux-x68
 Jika Anda sudah memasang versi lama patch (hanya mengizinkan `same_process_hal_file` dan `vendor_file`), tambahkan izin `connsys_vendor_file` dengan patch inkremental:
 
 ```bash
-cd <dir-berisi-vendor_sepolicy.cil-hasil-patch>
+cd "/path/ke/selinux-x6871"
 patch -p1 < "$HOME/x6871-kernel-manifest/patches/selinux-x6871-6.18-connsys.patch"
 ```
 
@@ -48,14 +52,28 @@ Ambil file dari image stock hasil ekstrak:
 - `vendor_sepolicy.cil` dan `vendor_file_contexts` dari `vendor.img`: `vendor/etc/selinux/`
 
 ```bash
+SYSTEM_EXTRACT="/path/ke/extract-system"
+VENDOR_EXTRACT="/path/ke/extract-vendor"
 mkdir -p selinux-x6871 && cd selinux-x6871
-cp <extract-system>/system/system/etc/selinux/plat_sepolicy.cil .
-cp <extract-vendor>/vendor/etc/selinux/vendor_sepolicy.cil .
-cp <extract-vendor>/vendor/etc/selinux/vendor_file_contexts .
+cp "$SYSTEM_EXTRACT/system/system/etc/selinux/plat_sepolicy.cil" .
+cp "$VENDOR_EXTRACT/vendor/etc/selinux/vendor_sepolicy.cil" .
+cp "$VENDOR_EXTRACT/vendor/etc/selinux/vendor_file_contexts" .
 patch -p1 < "$HOME/x6871-kernel-manifest/patches/selinux-x6871-6.18.patch"
 ```
 
-Kembalikan ketiga file ke lokasinya, lalu bangun ulang `system.img` dan `vendor.img`.
+Verifikasi hasil patch sebelum memakai file:
+
+```bash
+grep -c 'firmware_load' plat_sepolicy.cil vendor_sepolicy.cil
+grep -n 'haptic_ram.bin' vendor_file_contexts
+```
+
+Harapannya `plat_sepolicy.cil` berisi 1 kecocokan, `vendor_sepolicy.cil` 3 kecocokan, dan `vendor_file_contexts` memuat label `haptic_ram.bin`.
+
+Kembalikan ketiga file ke lokasinya, lalu bangun ulang `system.img` dan
+`vendor.img`. Pastikan build menghasilkan `precompiled_sepolicy` baru di
+partisi terkait; jika file precompiled lama masih dipakai, perubahan CIL tidak
+akan aktif. Jangan memakai `enforce=0` global sebagai pengganti patch policy.
 
 ### File mana yang di-patch
 
@@ -63,9 +81,17 @@ Kembalikan ketiga file ke lokasinya, lalu bangun ulang `system.img` dan `vendor.
 |---|---|
 | System stock X6871 (Android 16) | `plat_sepolicy.cil`, `vendor_sepolicy.cil`, dan `vendor_file_contexts` |
 | System Android 17 (sudah punya `firmware_load`) | Hanya bagian vendor. **Jangan** pakai patch `plat_sepolicy.cil`. |
-| ODM (`odm_dlkm`) | Jika ada `odm/etc/selinux/precompiled_sepolicy`, CIL diabaikan. Hapus atau ganti nama file tersebut hanya jika memang ingin policy dikompilasi dari CIL. |
+| Partisi ODM (bukan `odm_dlkm`) | Jika ada `odm/etc/selinux/precompiled_sepolicy`, perubahan CIL saja tidak cukup sampai precompiled policy dibangun ulang. `odm_dlkm` adalah partisi modul kernel, bukan tempat policy SELinux. |
 
-Jika `plat_sepolicy.cil` tidak di-patch, `secilc` gagal saat boot:
+Untuk Android 17 yang policy platform-nya sudah punya `firmware_load`, terapkan
+hanya bagian vendor dari direktori kerja yang sama:
+
+```bash
+git apply --include='*vendor_*' \
+  "$HOME/x6871-kernel-manifest/patches/selinux-x6871-6.18.patch"
+```
+
+Pada system stock Android 16, jika `plat_sepolicy.cil` tidak di-patch, `secilc` gagal saat boot:
 
 ```text
 Failed to resolve permission firmware_load
@@ -90,8 +116,10 @@ Hasil yang benar:
 
 | Tanggal | Build | Hasil |
 |---|---|---|
-| Tanggal tidak tercatat | Boot 6.18 dengan `vendor_boot-6.18-test12-twrpfix.img` | Boot lulus setelah patch SELinux (plat dan vendor) |
+| 2026-11-23 | Boot 6.18 dengan `vendor_boot-6.18-test12-twrpfix.img` | Boot lulus setelah patch SELinux (plat dan vendor) |
 | 2026-11-23 | Vendor dengan `vendor_sepolicy.cil` (md5 `5b0827a140e928900a4b91006fba301d`) | WiFi dan Bluetooth lulus (dikonfirmasi pengguna) |
 | 2026-11-25 | `6.18.65-android17-6-g39d19ad1a460-rama982-4k` | Tidak ada kegagalan `firmware_load`. Masalah AVC `tranhalconfig` adalah isu terpisah, lihat [tracker §5.5](../6.18/TRACKER.md#55-tranhalconfig--userspacesepolicy). |
+
+Status tabel ini khusus firmware/SELinux. Status kernel dan komposisi image terbaru ada di [STATUS.md](../6.18/STATUS.md).
 
 Touch dan vibrator di TWRP tidak memakai patch ini. Keduanya diperbaiki lewat policy TWRP di `vendor_boot`. Lihat [catatan bringup](../archive/6.18/BRINGUP-LOG.md#twrp-touch--vibrator-test12).

@@ -1,8 +1,8 @@
 # Audit Commit Awal 6.12 & Bringup 6.18 pada Repo Modul OOT
 
-Diperbarui: 2026-11-29 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, serta fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` sudah diterapkan
+Diperbarui: 2026-11-29 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, serta fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` sudah diterapkan; ditambah catatan stabilitas hang 29 November 2026
 
-> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), dan Batch 4 (`P1-4`/`P1-5`, setelah verifikasi ulang `.ko` stock) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18; belum ada uji perangkat. Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk status boot terkini lihat [`STATUS.md`](STATUS.md), daftar isu log di [`TRACKER.md`](TRACKER.md), dan audit API 6.13–6.18 sebelumnya di [`API-AUDIT.md`](API-AUDIT.md).
+> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), dan Batch 4 (`P1-4`/`P1-5`, setelah verifikasi ulang `.ko` stock) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18. Sebagian fix sudah diuji live di perangkat (lihat subbagian uji live); fix `spmi-mtk-pmif`/`tc_gauge` masih build-only, dan build uji proxy execution mengalami hang senyap 29 November 2026 ([`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)). Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk status boot terkini lihat [`STATUS.md`](STATUS.md), daftar isu log di [`TRACKER.md`](TRACKER.md), dan audit API 6.13–6.18 sebelumnya di [`API-AUDIT.md`](API-AUDIT.md).
 
 ## Kebijakan & Ringkasan
 
@@ -22,12 +22,16 @@ Diperbarui: 2026-11-29 (UTC) — Batch 1–4, follow-up review, tiga fix uji liv
 
 | Komponen | Branch / Posisi | Referensi |
 |---|---|---|
-| `alps-kernel_device_modules` (6.18) | `x6871-android17-6.18` | `175efc9f11d7` (178 commit di atas base Motorola `06079c22fb88`) |
-| `alps-kernel_device_modules` (6.12) | `x6871-android16-6.12` | `175263d9b928` |
-| `alps-vendor_mediatek_kernel_modules` (6.18) | `x6871-android17-6.18` | `e99fff9` (31 commit di atas `86edba6`) |
-| `alps-vendor_mediatek_kernel_modules` (6.12) | `x6871-android16-6.12` | `5e9b2d8` |
-| `x6871-kernel-manifest` | `main` | `53f7936` |
+| `alps-kernel_device_modules` (6.18) | `x6871-android17-6.18` | `c57b6faadd68` (214 commit di atas base Motorola `06079c22fb88`) |
+| `alps-kernel_device_modules` (6.12) | `x6871-android16-6.12` | `f2b01e7c` |
+| `alps-vendor_mediatek_kernel_modules` (6.18) | `x6871-android17-6.18` | `1a6f030` (36 commit di atas `86edba6`) |
+| `alps-vendor_mediatek_kernel_modules` (6.12) | `x6871-android16-6.12` | `74be11c` |
+| `x6871-kernel-manifest` | `main` | `76678b0` |
 | Alat statis (`tools/check-private-structs.py`) | 3 gerbang | **PASS 3/3** (`vb2_dc_buf`, 0 redefinisi struct tak terlacak, 110 entri `ack_headers.bzl`) |
+
+Baseline audit awal sebelum batch fix: `175efc9f11d7` (178 commit),
+`175263d9b928`, `e99fff9` (31 commit), `5e9b2d8`, dan `53f7936`. Baris tabel
+di atas menunjukkan HEAD saat dokumen ini diperbarui.
 
 ---
 
@@ -284,7 +288,7 @@ Verifikasi build, repack, & uji live `6.18` (`0f5b97affe91`):
   - `odm_dlkm.img`: `5a7163405eecdd5139ee4c4a9ba05e4e` (`4206592` B; `57` modul)
 - Checkpatch pesan commit: `0` error pada kedua branch `alps-kernel_device_modules`.
 - **Uji live perangkat (`vendor_dlkm.img` `54283b9f32b0f25a7f5a075f7235f834`):** **PASS** boot penuh ke sistem Android (`sys.boot_completed=1`, `vendor.all.modules.ready=1`, `505` modul dimuat termasuk `scheduler`/`task_turbo`/`mtk_fpsgo_v8`/`vip_engine`, layanan `fpsgo` aktif, `0` `put_prev_entity`/`set_next_entity`/`WARNING:`/`Oops` baru di `dmesg`).
-- Status belum diuji: branch `6.12` (`1e21bf056aa0`..`fb1b344d97c2`) **belum** di-build, dan kestabilan harian jangka panjang (`6.18`) tetap dipantau.
+- Status belum diuji: branch `6.12` (`1e21bf056aa0`..`fb1b344d97c2`) **belum** di-build. Pada 29 November 2026 (WIB) build ini mengalami hang senyap setelah ±`39m22s` tanpa panic/KE baru; penyebab belum diketahui dan uji stabilitas perlu diulang ([`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)).
 
 ### Fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` (6.18.65)
 

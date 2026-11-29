@@ -1,6 +1,6 @@
 # Audit API 6.18 pada Modul OOT X6871
 
-Diperbarui: 2026-11-27
+Diperbarui: 2026-11-29
 
 > Catatan: audit statis awal dilakukan sebelum bringup di perangkat, lalu diperbarui dengan temuan runtime 6.18. Untuk status boot dan hasil uji terkini, lihat [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).
 
@@ -76,7 +76,7 @@ warning pada jalur berikut:
   `dvfsrc_get_required_opp_peak_bw` (WLAN, ccmni, mmc);
 - sinkronisasi `synchronize_rcu_tasks_trace` pada
   `ufs-mediatek-dbg.ko` dan `mtk_core_ctl.ko`;
-- jalur M4U di `iommu_debug.ko` (`CONFIG_DEVICE_MODULES_ARM_SMMU_V3` & `io-pgtable` privat dinonaktifkan di `X6871.config` melalui `10b7f43af200`; build pembersihan header & pengerasan `74f1812dda2d`/`27d69789e37d`/`e99fff9` lulus `8/8` `verify-kmi-abi.py`, uji boot langsung belum dijalankan);
+- jalur M4U di `iommu_debug.ko` (`CONFIG_DEVICE_MODULES_ARM_SMMU_V3` & `io-pgtable` privat dinonaktifkan di `X6871.config` melalui `10b7f43af200`; build pembersihan header & pengerasan `74f1812dda2d`/`27d69789e37d`/`e99fff9` lulus `8/8` `verify-kmi-abi.py` dan sudah tercakup uji boot `6.18.65` berikutnya tanpa WARN/Oops pada jalur terkait);
 - runtime hwparams dan DAPM audio (`snd-soc-mt6895-afe`,
   `snd-soc-mt6368`, speaker & amplifier aktif);
 - `bridge`/panel dan IOMMU display (termasuk `mtk_iommu_hw_program()` untuk

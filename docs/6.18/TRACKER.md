@@ -911,12 +911,16 @@ Catatan bukti: snapshot console berisi `210` baris rusak dari `1.801` baris
 rusak/`0` NUL; `ramoops` di perangkat ini memakai `ecc=0`. Penyebab korupsi
 buffer ini belum dijelaskan dan bisa jadi petunjuk terpisah.
 
-Status: **terbuka, penyebab belum diketahui.** Langkah berikutnya: reproduksi
-dengan menunggu `hang_detect` minimal `300` detik sebelum reset; bila `adb`
-masih hidup saat hang, ambil `dmesg` dan `/proc/<pid>/stack` lebih dulu;
-setelah reboot ambil `pstore` segera; untuk isolasi, uji dengan
-`echo 0 > /sys/kernel/sched_proxy_exec/enable` dan bandingkan build sebelum
-fix proxy execution.
+Status: **empat perbaikan sudah diterapkan dan di-build pada `6.18` (lulus `8/8` `verify-kmi-abi.py` dan `scan-cfi-tracepoints.py`, belum diuji live di perangkat); port `6.12` sudah di-commit (belum di-build).**
+
+Audit statis tumpukan `scheduler` mengidentifikasi akar masalah hang senyap terkuat bersama tiga cacat sinkronisasi tambahan (`COMMIT-AUDIT` batch pasca-hang):
+
+1. **Deadlock AB-BA `sem->wait_lock` + `RWSEM_SPIN_LOCK` ↔ `rq->lock` (`task_turbo` `6fbdc0abdbe2` / `00806f0a`):** `rwsem_start_turbo_inherit()` / `rwsem_stop_turbo_inherit()` dipanggil dengan `sem->wait_lock` (IRQ off) aktif dan menahan `RWSEM_SPIN_LOCK` lalu memanggil `set_user_nice()` (`pi_lock` → `rq->lock`), berinversi dengan `find_proxy_task()` (`rq->lock` → `sem->wait_lock`). Diperbaiki dengan memindahkan `set_scheduler_tuning()`/`unset_scheduler_tuning()` ke workqueue `system_highpri_wq` lewat `irq_work_queue()` lockless dan ring buffer 32 slot serta fast-path `!READ_ONCE(sem->android_vendor_data1)`.
+2. **Entitas `sched_delayed` di `probe_android_rvh_rtmutex_prepare_setprio()` (`task_turbo` `57abc18fa3ec` / `19883831`):** flush `p->se.sched_delayed` (`DEQUEUE_SLEEP | DEQUEUE_DELAYED | DEQUEUE_NOCLOCK`) sebelum `DEQUEUE_SAVE`/`ENQUEUE_RESTORE`.
+3. **Leak refcount & overwrite `runnable_vip` (`vip.c` `5a4588b24d7d` / `ac07c45b`):** validasi `task_current_donor()`, `task_is_blocked()`, `sched_delayed`, `vip_push_head`, dan `balance_push_callback` di `vip_queue_push_callback()`, serta kosongkan `per_cpu(runnable_vip, src_rq->cpu)` di `vip_push_runnable()`.
+4. **Loop tak berujung `migrate_tasks()` saat `__migrate_task()` dibatalkan (`core_pause.c` `ce7029e8c275` / `4d4b3c5c`):** detach ke `percpu_kthreads` ketika `__migrate_task()` mengembalikan `dead_rq`.
+
+**Uji belum selesai:** verifikasi boot dan ketahanan jangka panjang di perangkat dengan image repack terbaru (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm` `8451185081b81f123677c4a733971bc0`). Jika hang tetap berulang, tunggu `hang_detect` minimal `300` detik sebelum reset, tangkap `dmesg` + `/proc/<pid>/stack` bila `adb` masih hidup, serta uji isolasi `echo 0 > /sys/kernel/sched_proxy_exec/enable`.
 
 ## 6. Error Minor/Rendah
 
@@ -995,10 +999,12 @@ Status verifikasi pada uji live `6.18.65-android17-6-g39d19ad1a460-rama982-4k`:
     (`175efc9f11d7`, `175263d9b928`, `vendor_boot.img`
     `56f9d11ba8a44c348d96de2b8cabdc43`) lulus `8/8` KMI/ABI, **belum diuji
     live reboot TWRP**.
-12. Stabilitas pasca-fix proxy execution — **belum PASS**: boot 28 November
+12. Stabilitas pasca-fix proxy execution — **perlu verifikasi live pasca-fix**: boot 28 November
     berhasil (`505` modul), tetapi sistem hang senyap 29 November setelah
-    `39m22s` tanpa panic/KE (§5.10). Ulangi uji dengan menunggu `hang_detect`
-    minimal `300` detik dan isolasi `sched_proxy_exec` bila perlu.
+    `39m22s` tanpa panic/KE (§5.10). Ke-4 fix scheduler/`task_turbo`
+    (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI + `0`
+    mismatch KCFI); uji kestabilan jangka panjang di perangkat **belum
+    dijalankan**.
 
 ## 8. Urutan Kerja yang Disarankan
 
@@ -1010,7 +1016,7 @@ Status verifikasi pada uji live `6.18.65-android17-6-g39d19ad1a460-rama982-4k`:
 | P1 | Pastikan DTB/DTBO stock yang dipakai, bukan DT tree | **Selesai (PASS di `6.18.65`)** — ADSP `disabled` sesuai stock |
 | P1 | Thermal LVTS: verifikasi fix di device | **Selesai (PASS di `6.18.65`)** — 40 zone aktif, `soc_max` responsif |
 | P1 | `tranhalconfig` | **Terbuka (userspace)** — `222` AVC & `audit_lost: 21`, perlu fix vendor/sepolicy |
-| P1 | Stabilitas 6.18 (hang senyap) | **Terbuka** — build 28 November boot PASS, tetapi hang 29 November setelah `39m22s` tanpa panic/KE (§5.10); belum direproduksi |
+| P1 | Stabilitas 6.18 (hang senyap) | **Fix diterapkan & terbuild (`8/8` KMI/ABI), belum diuji live** — `6fbdc0abdbe2`..`ce7029e8c275` (§5.10); uji kestabilan di device menunggu flash |
 | P1 | DPE `v4l2_fh`: verifikasi fix isp_70 di device | **Selesai (PASS di `6.18.65`)** — `0` `v4l2_open` WARN |
 | P1 | Touch GT9916 (`adaptive-ts` + `gt9916_common`) | **PASS di `6.18.65`**; sisa ukur recovery sleep/wake pada `report_rate_switch=1` |
 | P3 | CMDQ `vote mminfra`: verifikasi di device | **Selesai (PASS di `6.18.65`)** — `0` `vote mminfra on err` |

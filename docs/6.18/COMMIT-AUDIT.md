@@ -1,8 +1,8 @@
 # Audit Commit Awal 6.12 & Bringup 6.18 pada Repo Modul OOT
 
-Diperbarui: 2026-11-29 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, serta fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` sudah diterapkan; ditambah catatan stabilitas hang 29 November 2026
+Diperbarui: 2026-11-29 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan
 
-> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), dan Batch 4 (`P1-4`/`P1-5`, setelah verifikasi ulang `.ko` stock) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18. Sebagian fix sudah diuji live di perangkat (lihat subbagian uji live); fix `spmi-mtk-pmif`/`tc_gauge` masih build-only, dan build uji proxy execution mengalami hang senyap 29 November 2026 ([`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)). Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk status boot terkini lihat [`STATUS.md`](STATUS.md), daftar isu log di [`TRACKER.md`](TRACKER.md), dan audit API 6.13–6.18 sebelumnya di [`API-AUDIT.md`](API-AUDIT.md).
+> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Sebagian fix awal sudah diuji live; build terbaru (mencakup `spmi-mtk-pmif`/`tc_gauge` dan 4 fix scheduler/`task_turbo` untuk [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) belum diuji live di perangkat. Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk status boot terkini lihat [`STATUS.md`](STATUS.md), daftar isu log di [`TRACKER.md`](TRACKER.md), dan audit API 6.13–6.18 sebelumnya di [`API-AUDIT.md`](API-AUDIT.md).
 
 ## Kebijakan & Ringkasan
 
@@ -22,11 +22,11 @@ Diperbarui: 2026-11-29 (UTC) — Batch 1–4, follow-up review, tiga fix uji liv
 
 | Komponen | Branch / Posisi | Referensi |
 |---|---|---|
-| `alps-kernel_device_modules` (6.18) | `x6871-android17-6.18` | `c57b6faadd68` (214 commit di atas base Motorola `06079c22fb88`) |
-| `alps-kernel_device_modules` (6.12) | `x6871-android16-6.12` | `f2b01e7c` |
+| `alps-kernel_device_modules` (6.18) | `x6871-android17-6.18` | `ce7029e8c275` (218 commit di atas base Motorola `06079c22fb88`) |
+| `alps-kernel_device_modules` (6.12) | `x6871-android16-6.12` | `4d4b3c5c` |
 | `alps-vendor_mediatek_kernel_modules` (6.18) | `x6871-android17-6.18` | `1a6f030` (36 commit di atas `86edba6`) |
 | `alps-vendor_mediatek_kernel_modules` (6.12) | `x6871-android16-6.12` | `74be11c` |
-| `x6871-kernel-manifest` | `main` | `76678b0` |
+| `x6871-kernel-manifest` | `main` | `45f0372` (diikuti commit dokumentasi ini) |
 | Alat statis (`tools/check-private-structs.py`) | 3 gerbang | **PASS 3/3** (`vb2_dc_buf`, 0 redefinisi struct tak terlacak, 110 entri `ack_headers.bzl`) |
 
 Baseline audit awal sebelum batch fix: `175efc9f11d7` (178 commit),
@@ -314,11 +314,35 @@ Verifikasi dan catatan:
 - Build `user` `6.18` sukses; tidak ada compiler warning baru (warning
   `-Wmissing-prototypes` pada `tc_gauge.c` sudah ada sebelumnya).
 - Checkpatch keempat commit: `0` error, `0` warning.
-- Belum diuji live: image belum di-repack/flash, dan branch `6.12` belum
+- Belum diuji live: image belum di-repack/flash pada saat itu, dan branch `6.12` belum
   di-build.
 - Fix `spmi` menutup ketiga pemanggil. Fix `tc_gauge` bergantung urutan
   probe: hanya aktif bila `mt6375-gauge` sudah mendaftarkan power supply-nya;
   bila urutan berubah, WARN dapat muncul dari sisi `mt6375-gauge`.
+
+### Fix Deadlock & Race Scheduler Stack Pasca-Hang (`task_turbo`, `vip`, `core_pause`)
+
+Audit statis tumpukan scheduler (`scheduler.ko`, `task_turbo.ko`, `vip_engine.ko`, `core_ctl`, `cpufreq_sugov_ext.ko`, `mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_game.ko`, `frs.ko`) setelah hang senyap 29 November 2026 ([`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) menemukan empat cacat sinkronisasi aktif di jalur X6871 pada kedua branch:
+
+| Topik | Ringkasan Perbaikan | Commit 6.18 | Commit 6.12 |
+|---|---|---|---|
+| `task_turbo`: deadlock AB-BA `rwsem` ↔ `rq->lock` | `rwsem_start_turbo_inherit()` / `rwsem_stop_turbo_inherit()` dipanggil saat pemanggil slowpath menahan `sem->wait_lock` (IRQ off), lalu memanggil `set_user_nice()` (`pi_lock` → `rq->lock`) dan berinversi dengan `find_proxy_task()` (`rq->lock` → `sem->wait_lock`). Tuning kini ditunda ke `system_highpri_wq` lewat `irq_work_queue()` lockless dan ring buffer 32 slot, dengan fast-path `!READ_ONCE(sem->android_vendor_data1)` dan `put_task_struct()` di luar `RWSEM_SPIN_LOCK` (`Fixes: 15f1d45f4597`). | `6fbdc0abdbe2` | `00806f0a` |
+| `task_turbo`: flush `sched_delayed` di `rtmutex_prepare_setprio` | Flush entitas EEVDF `p->se.sched_delayed` dengan `DEQUEUE_SLEEP \| DEQUEUE_DELAYED \| DEQUEUE_NOCLOCK` sebelum `task_on_rq_queued()` dan pasangan `DEQUEUE_SAVE`/`ENQUEUE_RESTORE` (`Fixes: dc443da0ca87`). | `57abc18fa3ec` | `19883831` |
+| `sched: eas`: cegah leak refcount `runnable_vip` | Gabungkan kedua cabang `vip_sched_switch()` ke `vip_queue_push_callback()`, cek `task_current_donor()`, `task_is_blocked()`, `sched_delayed`, `runnable_vip`, `vip_push_head`, dan `balance_push_callback` sebelum `get_task_struct()`, serta kosongkan `per_cpu(runnable_vip, src_rq->cpu)` di awal `vip_push_runnable()` (`Fixes: 81a1c918cf19`). | `5a4588b24d7d` | `ac07c45b` |
+| `sched: eas`: cegah spin `migrate_tasks()` saat pause CPU | Jika `__migrate_task()` mengembalikan `dead_rq` karena `is_cpu_allowed()` berubah false bersamaan saat `migrate_tasks()` menahan `rq_lock_irqsave`, detach sementara ke `percpu_kthreads` alih-alih berputar di `for (;;)` (`Fixes: 11fb1d34ade8`). | `ce7029e8c275` | `4d4b3c5c` |
+
+Verifikasi build & keamanan ABI `6.18` (`ce7029e8c275`):
+
+- `tools/check-private-structs.py`: **PASS 3/3** (`vb2_dc_buf`, `0` redefinisi struct tak terlacak, `110` entri `ack_headers.bzl`).
+- Build `user` `6.18`: selesai sukses (`11` aksi inkremental, `0` compiler warning baru pada baris ubahan `task_turbo.c`, `vip.c`, dan `core_pause.c`).
+- Repack & `tools/verify-kmi-abi.py`: **PASS 8/8** (`GKI release: 6.18.65-android17-6-gc985884f48da-4k`, `9877` simbol ABI, `0` mismatch, `487` modul).
+- `tools/scan-cfi-tracepoints.py`: **PASS** (`487` modul, `99` pasangan diperiksa, `9` nama tidak berpasangan, `0` mismatch KCFI).
+- MD5 artefak repack terbaru (`6.18`):
+  - `vendor_boot.img`: `514e4b59e6482123c23bc60f920c926b` (`221` modul)
+  - `vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)
+  - `odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)
+- Checkpatch pesan commit: `0` error (`0` warning) pada kedua branch `alps-kernel_device_modules`.
+- **Belum diuji / diverifikasi:** uji flash, boot, serta ketahanan kestabilan jangka panjang di perangkat untuk build `ce7029e8c275` **belum dijalankan**, dan branch `6.12` (`00806f0a`..`4d4b3c5c`) **belum** di-build.
 
 ---
 

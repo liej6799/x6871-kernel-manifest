@@ -48,8 +48,9 @@ modul termuat, `8/8` `verify-kmi-abi.py` PASS):
   execution (lihat [`TRACKER.md`
   §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)); isu tersisa
   `tranhalconfig` userspace (`222` AVC, `audit_lost: 21`); fix IRQ
-  `spmi-mtk-pmif` dan class `tc_gauge` masih **build-only**; TEE/Widevine
-  masuk kategori skip.
+  `spmi-mtk-pmif`, class `tc_gauge`, dan 4 fix deadlock/race scheduler/`task_turbo`
+  (`6fbdc0abdbe2`..`ce7029e8c275`) berstatus **build-only** (lulus `8/8`
+  KMI/ABI, belum diuji live di perangkat); TEE/Widevine masuk kategori skip.
 
 | Image Teruji (`6.18.65-android17-6-g39d19ad1a460-rama982-4k`) | MD5 |
 |---|---|
@@ -83,9 +84,14 @@ live penuh adalah `6.18.65-android17-6-g39d19ad1a460-rama982-4k`).
   setelah hang, di bawah timeout `hang_detect` `300` detik. Penyebab belum
   diketahui — lihat [`TRACKER.md`
   §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
-- **Build-only:** fix IRQ `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`) dan
-  class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`) lulus build 6.18, belum
-  di-repack/di-flash.
+- **Build-only / siap uji live (`ce7029e8c275`):** mencakup fix IRQ `spmi-mtk-pmif`
+  (`efe9fd0a24e5` / `64711ac3`), class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`),
+  dan 4 fix deadlock/race scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275` /
+  `00806f0a`..`4d4b3c5c`); lulus build `6.18`, `3/3` `check-private-structs.py`,
+  `8/8` `verify-kmi-abi.py` (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`,
+  `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm`
+  `8451185081b81f123677c4a733971bc0`), dan `scan-cfi-tracepoints.py` (`0`
+  mismatch), **belum diuji live di perangkat** (`6.12` belum di-build).
 
 ## Status Subsistem Saat Ini
 
@@ -102,7 +108,7 @@ live penuh adalah `6.18.65-android17-6-g39d19ad1a460-rama982-4k`).
 | DPE `v4l2_fh` & CMDQ `vote mminfra` | **PASS di device** | `b83dca0` (`0` `v4l2_open` WARN, `[DPE]DPE open`/`release` bersih) & `a71cfd2` (`0` `vote mminfra on err`) |
 | Video VP8 / VP9 / AV1 | **PASS di device** | `213a184315ef` + `a719a23cee6d` + `ac2e63fe0411` (`VDEC_VP8 = 5`); VP9 (`25` sesi s.d. `1080x1920`), VP8 720p (`c2.mtk.vpx.decoder`, 120/120 frame, `132.0 fps`), dan AV1 720p/1080p (`c2.mtk.av1.decoder`, 120/120 frame, `228.0 / 110.5 fps`) PASS (`0` error) |
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel siap uji** | C3D (`ac19f94d5e3e` / `b0786849b492` di `6.12`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928` di `6.12`, `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43`) lulus `8/8` KMI/ABI, belum diuji live |
-| Stabilitas jangka panjang | **Terbuka** | Hang senyap 29 November 2026 pada build proxy execution setelah `39m22s`; tanpa panic/KE; penyebab belum diketahui ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
+| Stabilitas jangka panjang | **Fix terbuild, siap uji live** | Hang senyap 29 November 2026 (`39m22s`); 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI), **belum diuji di perangkat** ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; saat early boot `t=5.77s` modul tetap mencetak 1x `adsp_system_bootup fail ret(-14)` dan 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 

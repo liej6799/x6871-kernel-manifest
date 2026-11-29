@@ -43,7 +43,14 @@ out_bazel/*/execroot/_main/bazel-out/k8-fastbuild/bin/kernel_device_modules-6.12
 
 ### Build pratinjau 6.18
 
-Gunakan workspace terpisah dari `6.12`:
+Ada dua profil 6.18. Gunakan workspace terpisah dari `6.12`.
+
+| Profil | Manifest | GKI | Kernel | KMI | Dipakai untuk |
+|---|---|---|---|---|---|
+| Default | `local_manifest-6.18.xml` | `android17-6.18-2026-09_r13` (pure GKI) | `6.18.32` | 5 | Baseline build |
+| `6.18-lts` | `local_manifest-6.18-lts.xml` | `android17-6.18-lts` (build GKI lokal) | `6.18.65` | 6 | **Uji live terakhir** |
+
+Profil default:
 
 ```bash
 mkdir -p ~/x6871-6.18/ws && cd ~/x6871-6.18/ws
@@ -57,7 +64,7 @@ KVER=6.18 ~/x6871-kernel-manifest/setup.sh
 KVER=6.18 ~/x6871-kernel-manifest/build.sh user
 ```
 
-Untuk opsi build GKI lokal `6.18-lts` dan perintah verifikasi lanjutan, lihat [profil `6.18-lts`](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61865-kmi-6-build-gki-lokal) serta [status eksekusi 6.18](docs/6.18/STATUS.md#perintah-kerja).
+Untuk profil `6.18-lts`, ikuti [langkah di BUILD.md](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61865-kmi-6-build-gki-lokal). Perintah verifikasi lanjutan ada di [status eksekusi 6.18](docs/6.18/STATUS.md#perintah-kerja). Jangan mencampur image dari kedua profil.
 
 ## Sebelum flash
 

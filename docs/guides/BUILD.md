@@ -185,7 +185,7 @@ satu set build.
 
 ### Konfigurasi X6871
 
-Refaktor ini ada di commit modul perangkat [`0fba8e7`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/0fba8e7f20f47dc5814acd28fba14d6854b00520). Build uji KMI 6 dengan fragment X6871 dibangun dari revisi awal `f8198be`.
+Refaktor ini ada di branch `x6871-android16-6.12` pada `alps-kernel_device_modules`. Catatan lama menyebut commit `0fba8e7`, tetapi hash tersebut tidak ditemukan di repo lokal maupun remote saat ini (belum terverifikasi). Build uji KMI 6 dengan fragment X6871 dibangun dari revisi awal `f8198be` (belum terverifikasi).
 `entry_level_legacy.config` tetap dipakai untuk modul legacy MT6895.
 `X6871.config` diterapkan sesudahnya untuk fitur perangkat. Simbol baru
 dideklarasikan di `kernel/configs/Kconfig.x6871` dan dibaca melalui
@@ -195,7 +195,7 @@ juga dipakai di `kernel_device_modules-6.18/kernel/configs/` untuk build
 6.18. Gunakan kedua fragment saat membangun branch port X6871. `OVERLAYS=""`
 ditujukan untuk checkout baseline MTK yang dijelaskan di bawah.
 
-Audit 106 commit modul perangkat (`06079c2..fa18f7f`):
+Audit 106 commit modul perangkat (`06079c2..fa18f7f`; rentang hash belum terverifikasi di repo saat ini):
 
 | Asal override | Di build X6871 |
 | --- | --- |
@@ -215,7 +215,7 @@ branch yang sudah memakai fragment ini.
 Validasi profil baru (`mt6895`, `user`): daftar modul hasil build tidak
 berubah (553 file staging, 419 file flat). Semua 488 modul yang ditargetkan
 untuk paket lulus delapan pemeriksaan `verify-kmi-abi.py` terhadap GKI KMI 6.
-Maintainer melaporkan bahwa build uji KMI 6 dengan `X6871.config` (`f8198be`)
+Maintainer melaporkan bahwa build uji KMI 6 dengan `X6871.config` (revisi `f8198be`, belum terverifikasi)
 sudah diuji langsung di X6871. Rincian hasil uji per fitur belum dicatat.
 
 **Untuk port berikutnya:** deklarasikan opsi baru di Kconfig tree modul dan
@@ -263,8 +263,8 @@ vendor tidak berubah. Untuk mengganti SoC build, set `PLATFORM` (default `mt6895
 | DLKM (`vendor_dlkm` + `odm_dlkm`) | **266** `.ko` (`209` + `57`) dibangun dari kode sumber (KMI 6, tanpa bentrok `CONFIG_MODULE_SIG_PROTECT`) |
 | Build target | `//kernel_device_modules-6.12:mgk_64_k612_customer_modules_install.user` |
 | Build terakhir | sukses (clean KMI 6 + trimmed X6871 allowlist), 2026-11-22 |
-| Revisi modul perangkat untuk build dari source | [`0fba8e7`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/0fba8e7f20f47dc5814acd28fba14d6854b00520) (`x6871-android16-6.12`, referensi build uji `v19-kmi6` memakai `fa18f7f`; backport lintas-branch terbaru hingga `f2b01e7c`, belum dibuild ulang) |
-| Vendor MTK modules HEAD | `74be11c` (`alps-vendor_mediatek_kernel_modules`, `x6871-android16-6.12`; saat uji `v19-kmi6` memakai `83b4fa6`; belum dibuild ulang) |
+| Revisi modul perangkat untuk build dari source | Branch `x6871-android16-6.12` (HEAD `4d4b3c5c`; backport lintas-branch terbaru hingga `f2b01e7c`, belum dibuild ulang). Hash `0fba8e7` dan `fa18f7f` dari catatan lama belum terverifikasi. |
+| Vendor MTK modules HEAD | `74be11c` (`alps-vendor_mediatek_kernel_modules`, `x6871-android16-6.12`; saat uji `v19-kmi6` memakai `83b4fa6`, belum terverifikasi; belum dibuild ulang) |
 | Active clean workspace | `~/x6871-kernel` |
 | Runtime | **Lulus boot di GKI KMI 6 (`android16-6.12-2026-09_r16`, `v19-kmi6`)** dengan `boot-lz4.img` + `system_dlkm.erofs.img` resmi Google (0 mismatch CRC vs `abi.stg` `10.630` simbol, 0 kolisi `CONFIG_MODULE_SIG_PROTECT`, 0 unresolved symbol). Rincian log fitur berasal dari KMI 5; konfirmasi uji langsung oleh maintainer dicatat pada build uji `v19-kmi6` (GitHub Release lama sudah dihapus). |
 

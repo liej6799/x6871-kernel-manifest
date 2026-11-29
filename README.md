@@ -8,16 +8,23 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 
 ## Pilih versi
 
-| Versi | Status | Cocok untuk |
+| Versi | Status | Catatan |
 |---|---|---|
-| **6.12** (KMI 6) | **Stabil** | Pemakaian harian |
-| **6.18** (KMI 6, profil `6.18-lts`) | **Pratinjau** | Hanya untuk pengujian |
+| **6.18** (KMI 6, profil `6.18-lts`) | **Pemakaian harian** (pengalaman pengguna) | Cukup stabil, dengan catatan hang di bawah |
+| **6.12** (KMI 6) | **Belum diuji ulang** | Commit sudah disamakan dengan 6.18, tetapi belum dibangun dan diuji ulang |
 
-Untuk pemakaian sehari-hari, gunakan **6.12**.
+Jika Anda ingin kernel yang paling banyak diuji di perangkat, pakai **6.18-lts**. Jika ingin kernel dasar yang sudah lama dipakai, pakai **6.12** dan siap melakukan pengujian sendiri.
 
 ## Yang sudah teruji
 
-**6.12** sudah boot ke Android dan TWRP dengan GKI resmi `android16-6.12-2026-09_r16` (`6.12.92`). Fitur yang sudah berfungsi:
+**6.18-lts** sudah boot ke Android dan TWRP, dan dipakai sebagai perangkat harian oleh maintainer. Fitur yang sudah berfungsi:
+
+- TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio
+- Kamera foto dan rekam video 1080p
+- Pemutaran video H.264, VP8, VP9, dan AV1
+- Sensor suhu, layar sentuh
+
+**6.12** pernah boot ke Android dan TWRP dengan GKI resmi `android16-6.12-2026-09_r16` (`6.12.92`) pada build sebelum penyamaan commit. Fitur yang tercatat berfungsi pada build tersebut:
 
 - Layar hingga 144 Hz dan Always-On Display (AOD)
 - GPU, Wi-Fi, audio speaker dan earpiece
@@ -25,21 +32,14 @@ Untuk pemakaian sehari-hari, gunakan **6.12**.
 - Ketuk dua kali untuk membangunkan layar
 - Sidik jari di layar, pengisian daya cepat
 
-Riwayat lengkapnya ada di [riwayat pengujian](docs/archive/6.12/HANDOFF-HISTORY.md#hasil-uji-perangkat-sebelum-migrasi-kmi-5).
-
-**6.18** sudah bisa boot dengan patch SELinux (lihat di bawah). Fitur yang sudah berfungsi:
-
-- TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio
-- Kamera foto dan rekam video 1080p
-- Pemutaran video H.264, VP8, VP9, dan AV1
-- Sensor suhu, layar sentuh
+Angka dan rincian lengkapnya ada di [riwayat pengujian](docs/archive/6.12/HANDOFF-HISTORY.md#hasil-uji-perangkat-sebelum-migrasi-kmi-5). Hasil itu belum berlaku untuk commit 6.12 yang sekarang.
 
 ## Yang perlu diketahui sebelum memakai 6.18
 
 - **Perlu patch SELinux** `firmware_load` agar sistem bisa boot. Lihat [panduan patch SELinux](docs/guides/SELINUX-6.18.md).
-- **Pernah hang tanpa panic** pada 29 November 2026, setelah sekitar 39 menit. Penyebabnya belum diketahui. Jangan dipakai sebagai perangkat harian.
-- **Sebagian perbaikan belum diuji di perangkat.** Perbaikan scheduler dan panel layar sudah dibangun dan lulus verifikasi ABI, tetapi belum diuji langsung. Daftar lengkapnya ada di [status 6.18](docs/6.18/STATUS.md).
-- **Belum ada uji pemakaian jangka panjang.**
+- **Pernah hang tanpa panic** pada 29 November 2026, setelah sekitar 39 menit, pada build uji. Empat perbaikan scheduler sudah diterapkan, dan sejak itu perangkat belum hang lagi. Penyebab hang asli belum dibuktikan. Jika hang terjadi lagi, catat kondisinya sesuai [tracker](docs/6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
+- **Perbaikan panel layar sudah diuji beberapa kali.** Reboot dari TWRP sudah dilakukan beberapa kali dan semuanya aman, tetapi jumlah uji masih sedikit sehingga belum yakin sepenuhnya. Daftar lengkapnya ada di [status 6.18](docs/6.18/STATUS.md).
+- **Belum ada uji pemakaian jangka panjang yang terdokumentasi.**
 
 ## Persiapan build
 
@@ -128,6 +128,6 @@ Port ini memakai:
 - Modul tambahan dari [OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12)
 - Driver Transsion dari [Infinix Open Source Center](https://opensource.dev.infinixmobility.com/)
 
-Kode port ada di repo [modul perangkat](https://github.com/ramabondanp/alps-kernel_device_modules) dan [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules). Branch `x6871-android16-6.12` berisi versi stabil, dan `x6871-android17-6.18` berisi pratinjau 6.18.
+Kode port ada di repo [modul perangkat](https://github.com/ramabondanp/alps-kernel_device_modules) dan [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules). Branch `x6871-android16-6.12` berisi port 6.12, dan `x6871-android17-6.18` berisi port 6.18.
 
 Repo ini berlisensi [GPL-2.0](LICENSE).

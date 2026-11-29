@@ -4,20 +4,20 @@ Repo ini berisi manifest dan skrip untuk membangun **kernel Linux** untuk Infini
 
 Hasil build dipasang di atas firmware bawaan X6871. `dtb` dan `dtbo.img` tetap memakai bawaan perangkat.
 
-Port ini bukan produk resmi. Driver diadaptasi dari source donor, lalu sebagian bagian yang tidak dipublikasikan direkonstruksi dari modul `.ko` bawaan X6871. Dasarnya adalah kernel GKI dari AOSP: image resmi Google untuk 6.12, dan build GKI lokal untuk profil 6.18-lts.
+Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian yang tidak dipublikasikan direkonstruksi dari modul `.ko` bawaan X6871. Kernel dasarnya adalah GKI dari AOSP: image resmi Google untuk 6.12, dan build GKI lokal untuk 6.18-lts.
 
 ## Pilih versi
 
 | Versi | Status | Cocok untuk |
 |---|---|---|
 | **6.12** (KMI 6) | **Stabil** | Pemakaian harian |
-| **6.18** (KMI 6, profil `6.18-lts`) | **Pratinjau** | Pengujian saja |
+| **6.18** (KMI 6, profil `6.18-lts`) | **Pratinjau** | Hanya untuk pengujian |
 
-Jika Anda hanya ingin kernel yang stabil, pakai **6.12**.
+Untuk pemakaian sehari-hari, gunakan **6.12**.
 
 ## Yang sudah teruji
 
-**6.12** sudah boot ke Android dan TWRP dengan GKI resmi `android16-6.12-2026-09_r16` (`6.12.92`). Yang sudah berfungsi:
+**6.12** sudah boot ke Android dan TWRP dengan GKI resmi `android16-6.12-2026-09_r16` (`6.12.92`). Fitur yang sudah berfungsi:
 
 - Layar hingga 144 Hz dan Always-On Display (AOD)
 - GPU, Wi-Fi, audio speaker dan earpiece
@@ -27,7 +27,7 @@ Jika Anda hanya ingin kernel yang stabil, pakai **6.12**.
 
 Riwayat lengkapnya ada di [riwayat pengujian](docs/archive/6.12/HANDOFF-HISTORY.md#hasil-uji-perangkat-sebelum-migrasi-kmi-5).
 
-**6.18** sudah boot dengan patch SELinux (lihat di bawah). Yang sudah berfungsi:
+**6.18** sudah bisa boot dengan patch SELinux (lihat di bawah). Fitur yang sudah berfungsi:
 
 - TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio
 - Kamera foto dan rekam video 1080p
@@ -37,9 +37,9 @@ Riwayat lengkapnya ada di [riwayat pengujian](docs/archive/6.12/HANDOFF-HISTORY.
 ## Yang perlu diketahui sebelum memakai 6.18
 
 - **Perlu patch SELinux** `firmware_load` agar sistem bisa boot. Lihat [panduan patch SELinux](docs/guides/SELINUX-6.18.md).
-- **Pernah hang diam-diam** pada 29 November 2026, tanpa panic dan tanpa jejak di log. Penyebabnya belum diketahui. Jangan dipakai sebagai perangkat harian.
-- **Beberapa perbaikan belum diuji di perangkat.** Perbaikan scheduler dan panel layar sudah dibangun dan lulus verifikasi ABI, tetapi belum diuji langsung. Daftar lengkapnya ada di [status 6.18](docs/6.18/STATUS.md).
-- **Uji pemakaian jangka panjang belum dilakukan.**
+- **Pernah hang tanpa panic** pada 29 November 2026, setelah sekitar 39 menit. Penyebabnya belum diketahui. Jangan dipakai sebagai perangkat harian.
+- **Sebagian perbaikan belum diuji di perangkat.** Perbaikan scheduler dan panel layar sudah dibangun dan lulus verifikasi ABI, tetapi belum diuji langsung. Daftar lengkapnya ada di [status 6.18](docs/6.18/STATUS.md).
+- **Belum ada uji pemakaian jangka panjang.**
 
 ## Persiapan build
 
@@ -66,7 +66,7 @@ repo sync
 ~/x6871-kernel-manifest/build.sh user
 ```
 
-Modul hasil build ada di folder berikut, relatif terhadap `~/x6871-kernel`:
+Modul hasil build ada di folder ini, relatif terhadap `~/x6871-kernel`:
 
 ```text
 out_bazel/*/execroot/_main/bazel-out/k8-fastbuild/bin/kernel_device_modules-6.12/mgk_64_k612_customer_modules_install.user/
@@ -80,7 +80,7 @@ Gunakan workspace terpisah dari 6.12. Ada dua profil:
 
 | Profil | Manifest | Kernel | KMI | Catatan |
 |---|---|---|---|---|
-| `6.18-lts` | `local_manifest-6.18-lts.xml` | `6.18.65` | 6 | Yang dipakai untuk uji terakhir |
+| `6.18-lts` | `local_manifest-6.18-lts.xml` | `6.18.65` | 6 | Dipakai untuk uji terakhir |
 | Default | `local_manifest-6.18.xml` | `6.18.32` | 5 | Sebagai pembanding |
 
 Untuk profil default:
@@ -106,9 +106,9 @@ Hasil build berupa modul dan image partisi (`vendor_boot`, `vendor_dlkm`, dan `o
 **Aturan penting:**
 
 - **Jangan campur versi.** Jangan mencampur image dari 6.12 dengan 6.18, atau dari KMI 5 dengan KMI 6.
-- **6.12:** pasangkan dengan `boot-lz4.img` dan `system_dlkm.erofs.img` dari [artefak GKI resmi Google `android16-6.12-2026-09_r16`](https://ci.android.com/builds/submitted/16901051/kernel_aarch64/latest).
-- **6.18 (`6.18-lts`):** flash seluruh set 5 image hasil build lokal, termasuk `boot-lz4.img` dan `system_dlkm.flatten.erofs.img`.
-- **`dtb` dan `dtbo.img`:** tetap pakai bawaan perangkat. Jangan diganti.
+- **6.12:** gunakan `boot-lz4.img` dan `system_dlkm.erofs.img` dari [artefak GKI resmi Google `android16-6.12-2026-09_r16`](https://ci.android.com/builds/submitted/16901051/kernel_aarch64/latest).
+- **6.18 (`6.18-lts`):** flash semua 5 image hasil build lokal, termasuk `boot-lz4.img` dan `system_dlkm.flatten.erofs.img`.
+- **`dtb` dan `dtbo.img`:** tetap pakai bawaan perangkat, jangan diganti.
 - **Cadangkan data** dan siapkan image bawaan untuk rollback sebelum flash. Lihat [komposisi image dan checksum](docs/guides/FLASH-AND-TEST.md#1-komposisi-artefak-612-kmi-6) serta [panduan flash dan rollback](docs/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
 
 ## Dokumentasi lanjutan

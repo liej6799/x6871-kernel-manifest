@@ -32,8 +32,10 @@ detail tersebut di sini.
   berlaku untuk kedua kernel, commit langsung ke kedua branch
   (`x6871-android17-6.18` dan `x6871-android16-6.12`), tetapi tidak perlu build
   **6.12** kecuali diminta.
-- 6.12 dipakai untuk penggunaan harian; 6.18 masih pratinjau dan belum punya
-  image rilis publik.
+- Status pemakaian: **6.18-lts** dipakai sebagai perangkat harian oleh
+  maintainer dan dinilai cukup stabil, tetapi belum punya image rilis publik.
+  **6.12** pernah teruji di perangkat sebelum commit disamakan dengan 6.18,
+  dan belum dibangun atau diuji ulang sejak itu.
 - Jangan mencampur image antar versi kernel maupun antar generasi/set build
   KMI (**6.12 KMI 6**, **6.18 `r13` KMI 5**, dan **6.18-lts KMI 6 build GKI
   lokal**).
@@ -253,7 +255,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 
 ## 10. Checklist agen
 
-- [ ] Build difokuskan ke 6.18; jika fix berlaku untuk kedua kernel, sudah di-commit ke branch 6.18 dan 6.12 tanpa perlu build 6.12.
+- [ ] Build difokuskan ke 6.18-lts; jika fix berlaku untuk kedua kernel, sudah di-commit ke branch 6.18 dan 6.12 tanpa perlu build 6.12. Status 6.12 yang belum diuji ulang dinyatakan di laporan.
 - [ ] Perubahan hanya pada topik yang diminta.
 - [ ] GKI (`common`/`kernel-6.12`) tidak diedit (kecuali patch SHA-gated `6.18-lts` via `setup.sh`).
 - [ ] DTB/DTBO stock tidak diubah dan tidak menambah node/zone/event di luar stock.

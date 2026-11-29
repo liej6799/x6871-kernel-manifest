@@ -109,7 +109,7 @@ Hasil build berupa modul dan image partisi (`vendor_boot`, `vendor_dlkm`, dan `o
 - **6.12:** gunakan `boot-lz4.img` dan `system_dlkm.erofs.img` dari [artefak GKI resmi Google `android16-6.12-2026-09_r16`](https://ci.android.com/builds/submitted/16901051/kernel_aarch64/latest).
 - **6.18 (`6.18-lts`):** flash semua 5 image hasil build lokal, termasuk `boot-lz4.img` dan `system_dlkm.flatten.erofs.img`.
 - **`dtb` dan `dtbo.img`:** tetap pakai bawaan perangkat, jangan diganti.
-- **Cadangkan data** dan siapkan image bawaan untuk rollback sebelum flash. Lihat [komposisi image dan checksum](docs/guides/FLASH-AND-TEST.md#1-komposisi-artefak-612-kmi-6) serta [panduan flash dan rollback](docs/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
+- **Cadangkan data** dan siapkan image bawaan untuk rollback sebelum flash. Lihat [komposisi image dan checksum](docs/guides/FLASH-AND-TEST.md#1-komposisi-artefak) serta [panduan flash dan rollback](docs/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
 
 ## Dokumentasi lanjutan
 

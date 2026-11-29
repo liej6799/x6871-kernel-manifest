@@ -130,7 +130,7 @@ Hal yang wajib diperhatikan:
 
 - **Gunakan satu set build.** `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara. Keduanya harus berasal dari build yang sama, dan jangan dicampur dengan KMI 5.
 - **Patch sementara.** Upstream `6.18.63` ke atas menghapus guard NULL di `blk_plug_invalidate_ts()`, sehingga dapat memicu NULL pointer dereference saat IRQ masuk di `blk_finish_plug`. `setup.sh` menerapkan `patches/common-6.18-blk-plug-invalidate-ts.patch` hanya pada pin `c22205f6c5bc`. Patch ini dihapus setelah upstream memperbaikinya.
-- **Verifikasi wajib.** Jalankan `./tools/verify-kmi-abi.py --kver 6.18` dengan `--staging` dan `--out-dir` mengarah ke `out_bazel_6.18_lts/`. Hasilnya harus 8/8 PASS.
+- **Verifikasi wajib.** Setelah repack, jalankan verifier dengan `--kver 6.18`, `--ws "$PWD"`, `--out-dir "$PWD/out_bazel_6.18_lts"`, serta `--vb-dir`, `--vd-dir`, dan `--od-dir` yang menunjuk hasil repack. Hasilnya harus 8/8 PASS. Verifier tidak punya opsi `--staging`; staging hanya dipakai skrip repack. Contoh perintah lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 - **Build terakhir.** Pada pin dan patch di atas, build `vendor_boot.img` dengan MD5 `56f9d11ba8a44c348d96de2b8cabdc43` adalah build pertama yang memuat fix panel. Repack terbaru `2b0728cc9b7b5ff1f6603fa4cb990dc7` sudah boot penuh tetapi mengalami hang senyap pada 29 November 2026. Lihat [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
 - **Set uji terakhir yang lulus penuh.** `6.18.65-android17-6-g39d19ad1a460-rama982-4k` (`4cc5bb220b50` + `39d19ad1a460`) lulus boot, kamera, video, DPE, CMDQ, thermal, dan touch tanpa panic atau Oops.
 - **Opsional:** `patches/kleaf-localversion-suffix.patch` menambah env `LOCALVERSION_SUFFIX`. Tanpa env ini, tidak ada efek.
@@ -185,8 +185,8 @@ Ikuti langkah ini setiap kali GKI dinaikkan:
 1. Cocokkan tag atau SHA `kernel/common` dengan `manifest_<build-id>.xml` dan banner `boot-lz4.img` CI. Periksa `CLANG_VERSION`, `RUSTC_VERSION`, dan `KMI_GENERATION` di `build.config.constants`.
 2. Checkout GKI murni (tanpa edit) di `ws/kernel-6.12` atau `ws/common`. Audit `modules.bzl`, header yang dipakai DDK, dan `gki/aarch64/abi.stg.allowed_breaks`. Jika rule Kleaf belum mendukung target GKI, perbaiki rule di `build/kernel`, bukan di GKI.
 3. Build `mgk_64_k612_customer_modules_install.user` dengan kedua fragment X6871. Pakai `OUT_DIR` terpisah dari KMI sebelumnya.
-4. Repack dengan `./tools/repack-vendor-boot-latest.sh --skip-build` dan `./tools/repack-dlkm-latest.sh`. Keduanya memakai `--staging` dari build baru.
-5. Jalankan `./tools/verify-kmi-abi.py` dengan `--out-dir` dan direktori modul hasil repack. Semua pemeriksaan harus lulus. CRC ekspor harus cocok dengan `vmlinux.symvers` dan `system_dlkm.erofs.img` dari CI yang sama.
+4. Repack dengan `./tools/repack-vendor-boot-latest.sh --skip-build --staging <staging-modul>` dan `./tools/repack-dlkm-latest.sh --staging <staging-modul>`. Jika build memakai `OUT_DIR` khusus, staging tidak ditemukan otomatis; arahkan `--staging` ke direktori `lib/modules/<versi>`. Opsi `--out-dir` pada skrip DLKM adalah folder hasil image, bukan root Bazel.
+5. Jalankan `./tools/verify-kmi-abi.py --out-dir <root-output-bazel>` dengan direktori modul hasil repack. Semua pemeriksaan harus lulus. CRC ekspor harus cocok dengan `vmlinux.symvers` dan `system_dlkm.erofs.img` dari CI yang sama.
 6. Setelah lulus, pin tag atau SHA yang sama di `local_manifest.xml`. Untuk uji di perangkat, pasangkan ketiga image modul dengan `boot-lz4.img` dan `system_dlkm.erofs.img` dari CI tersebut.
 
 ## Konfigurasi

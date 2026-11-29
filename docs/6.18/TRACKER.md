@@ -23,7 +23,7 @@ Diperbarui: 2026-11-29 (UTC)
 - **Terbuka (userspace/SELinux):** service `tranhalconfig` vendor belum aktif (`222` AVC, `audit_lost: 21` di `6.18.65` — §5.5).
 - **Terbuka (stabilitas):** build uji 28 November (`6.18.65`, `vendor_dlkm` `54283b9f32b0f25a7f5a075f7235f834`) hang senyap setelah `39m22s` tanpa panic/KE; penyebab belum diketahui (§5.10).
 - **Build-only:** fix IRQ `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`) dan class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`) lulus build 6.18, belum di-repack/di-flash (§6).
-- **Belum diuji terpisah:** pengukuran recovery report rate touch GT9916 pasca sleep/wake pada kondisi `report_rate_switch=1` (§5.8), serta uji live reboot dari TWRP untuk fix `panel-rm69220-vdo-x6871` (`175efc9f11d7` / `175263d9b928`) dan pemantauan harian C3D (§5.9).
+- **Belum diuji terpisah:** pengukuran recovery report rate touch GT9916 pasca sleep/wake pada kondisi `report_rate_switch=1` (§5.8), serta penambahan jumlah uji reboot dari TWRP untuk fix `panel-rm69220-vdo-x6871` (`175efc9f11d7` / `175263d9b928`; sudah beberapa kali aman, §5.9) dan pemantauan harian C3D (§5.9).
 - **Known limitation / skip:** ADSP (`disabled` di DTB stock — §4), wrapper `fpsgo.ko`/`trans_sched.ko` tanpa source (§5.6), serta TEE/Widevine (isu provisioning/TA — §5.7).
 
 Seluruh crash/Oops, RCU stall/MIUMPU, VP8/VP9/AV1, H.264/VENC, kamera/AIE, DPE `v4l2_fh`, CMDQ `vote mminfra`, thermal LVTS, dan error minor kernel (`kthread_run_worker`, `/proc/mtk_typec`) sudah **terverifikasi PASS** di perangkat nyata (`6.18.65`). Fix C3D dual-pipe juga **boot & PQ PASS** di perangkat (`6.18.65`), tinggal pemantauan harian agar gejala intermiten dipastikan tidak kambuh. Build uji 28 November (`gc985884f48da`) boot normal (`505` modul), tetapi stabilitas jangka panjangnya **belum PASS** karena hang senyap 29 November (§5.10).
@@ -38,7 +38,7 @@ Seluruh crash/Oops, RCU stall/MIUMPU, VP8/VP9/AV1, H.264/VENC, kamera/AIE, DPE `
 | CMDQ/GCE + MML | **Terverifikasi PASS di device** | `0` `vote mminfra on err` di boot `6.18.65`; display, kamera, codec, MML normal |
 | Thermal `lvts`/`soc_max` | **Terverifikasi PASS di device** | `0` `Failed to register lvts tz`; 40 zone aktif (`soc_max` `59.5°C` -> `72.6°C`) |
 | Touch (`gt9916_common` + `adaptive-ts`) | **Terverifikasi PASS di device** | Node & `vendor.hardware.trantp-service` aktif, `~352–354 Hz`, charger anti-noise PASS; sisa ukur sleep/wake pada `report_rate_switch=1` |
-| Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | **C3D boot PASS; fix panel TWRP-reboot siap uji** | C3D (`ac19f94d5e3e` / `b0786849b492`) aktif normal (`0` `skip flip`/`SRAM config`/`flush failed`); fix `panel-rm69220` (`175efc9f11d7` / `175263d9b928`, `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43`) lolos `8/8` KMI/ABI, belum diuji reboot TWRP |
+| Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | **C3D boot PASS; fix panel TWRP-reboot aman beberapa kali, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) aktif normal (`0` `skip flip`/`SRAM config`/`flush failed`); fix `panel-rm69220` (`175efc9f11d7` / `175263d9b928`, `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43`) lolos `8/8` KMI/ABI; reboot dari TWRP sudah beberapa kali dan aman, jumlah uji masih sedikit |
 | `tranhalconfig` | **Terbuka, userspace** | Masih `222` AVC & `audit_lost: 21` di `6.18.65`; perlu fix service/sepolicy vendor |
 | `fpsgo`/`trans_sched` | **Known limitation; skip di 6.18** | Jangan buat stub palsu; core FPSGO tetap jalan |
 | TEE/Widevine | **Skip (known limitation)** | Provisioning/TA, bukan DT/driver (sama dengan 6.12 port); cek `DRM Info`/DRM di-skip |
@@ -882,9 +882,12 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `56f9d11ba8a44c348d96de2b8cabdc43`, `221` modul, `dtb` identik stock
   `ead6a965b0aaacc2a9c520721693f342`): lolos **8/8** `verify-kmi-abi.py`
   (`9.877` simbol ABI, `487` modul) dan `check-private-structs.py` PASS.
-- **Uji belum selesai:** uji live reboot berulang dari TWRP pada `vendor_boot.img`
-  baru (dan bila masih pernah muncul sebelum screen off/on, tangkap `dmesg` +
-  `mtkfb diagnose` saat gejala masih aktif).
+- **Hasil uji:** reboot berulang dari TWRP pada `vendor_boot.img` ini sudah
+  dilakukan beberapa kali dan semuanya aman. Jumlah pasti dan durasi belum
+  dicatat, sehingga belum dianggap terverifikasi penuh.
+- **Uji belum selesai:** tambah jumlah reboot TWRP dan catat hasilnya. Bila
+  gejala muncul lagi sebelum screen off/on, tangkap `dmesg` + `mtkfb diagnose`
+  saat gejala masih aktif.
 
 ### 5.10 Stabilitas: hang senyap 29 November 2026
 
@@ -911,7 +914,7 @@ Catatan bukti: snapshot console berisi `210` baris rusak dari `1.801` baris
 rusak/`0` NUL; `ramoops` di perangkat ini memakai `ecc=0`. Penyebab korupsi
 buffer ini belum dijelaskan dan bisa jadi petunjuk terpisah.
 
-Status: **empat perbaikan sudah diterapkan dan di-build pada `6.18` (lulus `8/8` `verify-kmi-abi.py` dan `scan-cfi-tracepoints.py`, belum diuji live di perangkat); port `6.12` sudah di-commit (belum di-build).**
+Status: **empat perbaikan sudah diterapkan dan di-build pada `6.18` (lulus `8/8` `verify-kmi-abi.py` dan `scan-cfi-tracepoints.py`); sejak diterapkan, perangkat belum hang lagi menurut pengalaman pemakaian harian (belum ada log durasi uji); port `6.12` sudah di-commit (belum di-build).**
 
 Audit statis tumpukan `scheduler` mengidentifikasi akar masalah hang senyap terkuat bersama tiga cacat sinkronisasi tambahan (`COMMIT-AUDIT` batch pasca-hang):
 
@@ -920,7 +923,7 @@ Audit statis tumpukan `scheduler` mengidentifikasi akar masalah hang senyap terk
 3. **Leak refcount & overwrite `runnable_vip` (`vip.c` `5a4588b24d7d` / `ac07c45b`):** validasi `task_current_donor()`, `task_is_blocked()`, `sched_delayed`, `vip_push_head`, dan `balance_push_callback` di `vip_queue_push_callback()`, serta kosongkan `per_cpu(runnable_vip, src_rq->cpu)` di `vip_push_runnable()`.
 4. **Loop tak berujung `migrate_tasks()` saat `__migrate_task()` dibatalkan (`core_pause.c` `ce7029e8c275` / `4d4b3c5c`):** detach ke `percpu_kthreads` ketika `__migrate_task()` mengembalikan `dead_rq`.
 
-**Uji belum selesai:** verifikasi boot dan ketahanan jangka panjang di perangkat dengan image repack terbaru (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm` `8451185081b81f123677c4a733971bc0`). Jika hang tetap berulang, tunggu `hang_detect` minimal `300` detik sebelum reset, tangkap `dmesg` + `/proc/<pid>/stack` bila `adb` masih hidup, serta uji isolasi `echo 0 > /sys/kernel/sched_proxy_exec/enable`.
+**Uji belum selesai:** catat durasi dan hasil pemakaian harian dengan image repack terbaru (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm` `8451185081b81f123677c4a733971bc0`). Jika hang tetap berulang, tunggu `hang_detect` minimal `300` detik sebelum reset, tangkap `dmesg` + `/proc/<pid>/stack` bila `adb` masih hidup, serta uji isolasi `echo 0 > /sys/kernel/sched_proxy_exec/enable`.
 
 ## 6. Error Minor/Rendah
 
@@ -1012,7 +1015,7 @@ Status verifikasi pada uji live `6.18.65-android17-6-g39d19ad1a460-rama982-4k`:
 |---|---|---|
 | P0 | Verifikasi crash/EMI pasca-fix dengan log baru | **Selesai (PASS di `6.18.65`)** — 7 Oops + RCU stall + EMI `0` kemunculan |
 | P0 | Video VP9 / VP8 / AV1 | **Selesai (PASS di `6.18.65`)** — VP9, VP8 720p, dan AV1 720p/1080p terverifikasi PASS (`0` error) |
-| P1 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | **C3D boot PASS; panel fix siap uji** (`175efc9f11d7`, `175263d9b928`, `56f9d11ba8a44c348d96de2b8cabdc43`); sisa uji live reboot dari TWRP |
+| P1 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | **C3D boot PASS; panel fix aman beberapa kali di reboot TWRP** (`175efc9f11d7`, `175263d9b928`, `56f9d11ba8a44c348d96de2b8cabdc43`); sisa menambah jumlah uji dan mencatat hasilnya |
 | P1 | Pastikan DTB/DTBO stock yang dipakai, bukan DT tree | **Selesai (PASS di `6.18.65`)** — ADSP `disabled` sesuai stock |
 | P1 | Thermal LVTS: verifikasi fix di device | **Selesai (PASS di `6.18.65`)** — 40 zone aktif, `soc_max` responsif |
 | P1 | `tranhalconfig` | **Terbuka (userspace)** — `222` AVC & `audit_lost: 21`, perlu fix vendor/sepolicy |

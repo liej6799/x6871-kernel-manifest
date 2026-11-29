@@ -37,10 +37,15 @@ modul termuat, `8/8` `verify-kmi-abi.py` PASS):
   config`/`flush failed`); pemakaian harian tetap dipantau. Fix
   `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) sudah
   dibuild pada `gc985884f48da` (`vendor_boot.img` MD5
-  `56f9d11ba8a44c348d96de2b8cabdc43`, `8/8` KMI/ABI PASS) dan siap uji live;
-  fix ini juga sudah termasuk di build uji terbaru
-  `2b0728cc9b7b5ff1f6603fa4cb990dc7`.
-- **Terbuka / belum diuji / skip:** uji live reboot berulang dari TWRP untuk
+  `56f9d11ba8a44c348d96de2b8cabdc43`, `8/8` KMI/ABI PASS). Reboot dari TWRP
+  sudah dilakukan beberapa kali dan semuanya aman; jumlah uji masih sedikit,
+  sehingga belum dianggap terverifikasi penuh. Fix ini juga sudah termasuk di
+  build uji terbaru `2b0728cc9b7b5ff1f6603fa4cb990dc7`.
+- **Pemakaian harian 6.18-lts:** dipakai sebagai perangkat harian oleh
+  maintainer dan dinilai cukup stabil. Belum ada catatan durasi atau log uji
+  yang terdokumentasi. Empat perbaikan scheduler sudah diterapkan, dan sejak
+  itu belum ada hang yang tercatat.
+- **Terbuka / belum diuji / skip:** uji reboot TWRP yang lebih banyak untuk
   fix `panel-rm69220` (sudah termasuk build terbaru
   `2b0728cc9b7b5ff1f6603fa4cb990dc7`); pengukuran terpisah recovery report rate
   pasca sleep/wake pada `report_rate_switch=1`; pemantauan harian jangka
@@ -107,8 +112,8 @@ live penuh adalah `6.18.65-android17-6-g39d19ad1a460-rama982-4k`).
 | Thermal LVTS (`soc_temp_lvts`) | **PASS di device** | Tabel 25 sensor stock (`cbabf0ea8c34`); `0` `Failed to register lvts tz`, `40` thermal zone aktif (`soc_max` `59.5°C` -> `72.6°C`; `apu2` `No data available` saat idle; `camera0..4` belum didaftarkan `imgsensor`) |
 | DPE `v4l2_fh` & CMDQ `vote mminfra` | **PASS di device** | `b83dca0` (`0` `v4l2_open` WARN, `[DPE]DPE open`/`release` bersih) & `a71cfd2` (`0` `vote mminfra on err`) |
 | Video VP8 / VP9 / AV1 | **PASS di device** | `213a184315ef` + `a719a23cee6d` + `ac2e63fe0411` (`VDEC_VP8 = 5`); VP9 (`25` sesi s.d. `1080x1920`), VP8 720p (`c2.mtk.vpx.decoder`, 120/120 frame, `132.0 fps`), dan AV1 720p/1080p (`c2.mtk.av1.decoder`, 120/120 frame, `228.0 / 110.5 fps`) PASS (`0` error) |
-| Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel siap uji** | C3D (`ac19f94d5e3e` / `b0786849b492` di `6.12`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928` di `6.12`, `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43`) lulus `8/8` KMI/ABI, belum diuji live |
-| Stabilitas jangka panjang | **Fix terbuild, siap uji live** | Hang senyap 29 November 2026 (`39m22s`); 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI), **belum diuji di perangkat** ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
+| Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492` di `6.12`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928` di `6.12`, `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43`) lulus `8/8` KMI/ABI; reboot TWRP beberapa kali aman, jumlah uji masih sedikit |
+| Stabilitas jangka panjang | **Fix terpasang; belum hang lagi sejak itu** | Hang senyap 29 November 2026 (`39m22s`); 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian. Belum ada log durasi uji yang terdokumentasi ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; saat early boot `t=5.77s` modul tetap mencetak 1x `adsp_system_bootup fail ret(-14)` dan 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 

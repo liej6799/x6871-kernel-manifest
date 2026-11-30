@@ -261,10 +261,10 @@ Hal berikut **bukan** bug:
 
 - **20 modul stock tidak ada di build.** Penyebabnya: 2 driver panel, 3 modul MMC/SD, 7 fork storage/UFS, 4 modul yang butuh `transsion_tranlog`, dan 3 fitur independen (`tkv_recovery`, `tran_rhi`, `tran_expand_key`).
 - **Storage memakai stack GKI/MTK**, bukan fork Transsion. `ufs-mediatek-mod.ko` hanya bergantung pada `ufs-mediatek-dbg`, `irq-dbg`, `blocktag`, dan `rpmb`.
-- **`modules.load` 165 entri dan `modules.load.recovery` 216 entri.** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
+- **`modules.load` 165 entri dan `modules.load.recovery` 216 entri (`215` di 6.18 karena `mkp.ko` dihapus).** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
 - **`mtk-socinfo.ko` ada dua kali** (di `kernel/` dan `extra/`). Skrip sengaja memilih salinan `kernel/`, karena itu yang sudah terbukti boot.
 - **Staging KMI 6 berisi 553 file / 552 nama unik** setelah pemangkasan. Daftar 222 modul `vendor_boot` dikunci oleh `tools/recovery-modules.txt`, bukan dari nama stock.
-- **Set runtime 6.18-lts memuat 487 modul** = 221 `vendor_boot` + 209 `vendor_dlkm` + 57 `odm_dlkm`; staging penuh berisi 546 `.ko`. Angka ini berbeda dari 6.12 karena profil dan daftar modulnya berbeda.
+- **Set runtime 6.18-lts memuat 487 modul** = 221 `vendor_boot` + 209 `vendor_dlkm` + 57 `odm_dlkm`; staging penuh berisi 548 `.ko` (`547` unik pada pin `c22205f6c5bc`; 546 `.ko` pada baseline `r13`). Angka ini berbeda dari 6.12 karena profil dan daftar modulnya berbeda.
 - **DTB dari base recovery dan DTBO bawaan** dipakai apa adanya. Jika driver melaporkan properti Device Tree yang tidak dikenal, cek apakah properti itu cocok dengan driver yang dibangun.
 - **API hardware baru** di `clk-common`, `tran_ldo`, dan `tran_usb_ctrl`. Pantau probe-nya.
 

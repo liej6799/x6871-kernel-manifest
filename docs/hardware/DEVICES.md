@@ -23,7 +23,11 @@ Kolom **Asal** dihasilkan otomatis:
 Contoh ini mereproduksi pemetaan DT dengan dump DT dan direktori modul
 lokal; input tersebut tidak disertakan di repo. Sesuaikan `W`, `DT_DIR`,
 `WORK`, `KD`, dan direktori modul dengan artefak yang ingin diaudit.
-Tabel ini memetakan driver, bukan hasil uji runtime (lihat [riwayat hasil uji](../archive/6.12/HANDOFF-HISTORY.md)).
+`dt-device-table.py` membaca `KERNEL_VER` dan path `SRC_DIRS`/`STOCK_DIRS`
+(default `$TMPDIR/twrp-src/lib/modules/$KERNEL_VER`, `$TMPDIR/dlkm-src/...`,
+`$TMPDIR/twrp-set2/...`, `$TMPDIR/stock-dlkm/...`) untuk menentukan asal modul.
+Tabel ini merupakan snapshot awal `6.12` (terlihat dari path `kernel-6.12/...`)
+dan memetakan driver, bukan hasil uji runtime (lihat [riwayat hasil uji](../archive/6.12/HANDOFF-HISTORY.md)).
 
 ```sh
 M=x6871-kernel-manifest/tools

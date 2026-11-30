@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-11-29 (UTC)
+Diperbarui: 2026-11-30 (UTC)
 
 Dokumen ini merangkum status port **6.18** dari rencana awal
 ([`PLAN-INITIAL.md`](../archive/6.18/PLAN-INITIAL.md)). Baseline stabil harian
@@ -47,15 +47,17 @@ modul termuat, `8/8` `verify-kmi-abi.py` PASS):
   itu belum ada hang yang tercatat.
 - **Terbuka / belum diuji / skip:** uji reboot TWRP yang lebih banyak untuk
   fix `panel-rm69220` (sudah termasuk build terbaru
-  `2b0728cc9b7b5ff1f6603fa4cb990dc7`); pengukuran terpisah recovery report rate
-  pasca sleep/wake pada `report_rate_switch=1`; pemantauan harian jangka
-  panjang fix C3D dual-pipe; hang senyap 29 November 2026 pada build proxy
-  execution (lihat [`TRACKER.md`
+  `2b0728cc9b7b5ff1f6603fa4cb990dc7` dan `ce7029e8c275`); pengukuran terpisah
+  recovery report rate pasca sleep/wake pada `report_rate_switch=1`; pemantauan
+  harian jangka panjang fix C3D dual-pipe; akar hang senyap 29 November 2026
+  pada build proxy execution (lihat [`TRACKER.md`
   §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)); isu tersisa
-  `tranhalconfig` userspace (`222` AVC, `audit_lost: 21`); fix IRQ
-  `spmi-mtk-pmif`, class `tc_gauge`, dan 4 fix deadlock/race scheduler/`task_turbo`
-  (`6fbdc0abdbe2`..`ce7029e8c275`) berstatus **build-only** (lulus `8/8`
-  KMI/ABI, belum diuji live di perangkat); TEE/Widevine masuk kategori skip.
+  `tranhalconfig` userspace (`222` AVC, `audit_lost: 21`); build `ce7029e8c275`
+  (fix IRQ `spmi-mtk-pmif`, class `tc_gauge`, dan 4 fix scheduler/`task_turbo`
+  `6fbdc0abdbe2`..`ce7029e8c275`) lulus `8/8` KMI/ABI dan sudah dipakai harian
+  di perangkat, tetapi verifikasi `dmesg` boot awal (`spmi-mtk-pmif`/`tc_gauge`)
+  dan catatan durasi stabilitasnya belum terdokumentasi; TEE/Widevine masuk
+  kategori skip.
 
 | Image Teruji (`6.18.65-android17-6-g39d19ad1a460-rama982-4k`) | MD5 |
 |---|---|
@@ -72,31 +74,37 @@ pin saat ini menunjuk ke `c22205f6c5bc` dengan patch SHA-gated tunggal
 `patches/common-6.18-blk-plug-invalidate-ts.patch` (`c985884f48da`, sudah
 dibuild & lulus `8/8` `verify-kmi-abi.py` dengan `9.877` simbol ABI;
 `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43` adalah build pertama
-dengan fix panel; build terbaru `2b0728cc9b7b5ff1f6603fa4cb990dc7` sudah boot,
-tetapi uji live reboot TWRP tetap pending. Set 5 image terakhir yang teruji
-live penuh adalah `6.18.65-android17-6-g39d19ad1a460-rama982-4k`).
+dengan fix panel (reboot dari TWRP sudah beberapa kali aman, tetapi jumlah uji
+belum dicatat sehingga belum dianggap terverifikasi penuh); build
+`2b0728cc9b7b5ff1f6603fa4cb990dc7` ikut memuatnya dan sudah boot ke Android.
+Set 5 image terakhir dengan uji live penuh terdokumentasi adalah
+`6.18.65-android17-6-g39d19ad1a460-rama982-4k`).
 
 ## Uji Boot 28–29 November 2026 (`gc985884f48da`, proxy execution)
 
-- Build `6.18.65-android17-6-gc985884f48da-rama982-4k` dengan repack
-  `vendor_boot` `2b0728cc9b7b5ff1f6603fa4cb990dc7`, `vendor_dlkm`
+- Kernel `6.18.65-android17-6-gc985884f48da-rama982-4k` dengan modul repack
+  `6.18.65-android17-6-gc985884f48da-4k` (`vendor_boot`
+  `2b0728cc9b7b5ff1f6603fa4cb990dc7`, `vendor_dlkm`
   `54283b9f32b0f25a7f5a075f7235f834`, dan `odm_dlkm`
-  `5a7163405eecdd5139ee4c4a9ba05e4e`: `8/8` `verify-kmi-abi.py` PASS, boot
+  `5a7163405eecdd5139ee4c4a9ba05e4e`): `8/8` `verify-kmi-abi.py` PASS, boot
   penuh ke Android (`505` modul termuat, `sys.boot_completed=1`,
   `vendor.all.modules.ready=1`, `0` `WARNING:`/`Oops` baru).
 - **Stabilitas:** pada boot yang sama sistem hang senyap setelah `39m22s`
-  (`t=2362.409636`) tanpa panic/KE baru; long-press `01:14:23` WIB hanya `193` detik
+  (`t=2362.409636`, boot `00:31:48` WIB) tanpa panic/KE baru; long-press `01:14:23` WIB hanya `193` detik
   setelah hang, di bawah timeout `hang_detect` `300` detik. Penyebab belum
   diketahui — lihat [`TRACKER.md`
   §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
-- **Build-only / siap uji live (`ce7029e8c275`):** mencakup fix IRQ `spmi-mtk-pmif`
-  (`efe9fd0a24e5` / `64711ac3`), class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`),
-  dan 4 fix deadlock/race scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275` /
-  `00806f0a`..`4d4b3c5c`); lulus build `6.18`, `3/3` `check-private-structs.py`,
-  `8/8` `verify-kmi-abi.py` (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`,
-  `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm`
+- **Dipakai harian, verifikasi log tertunda (`ce7029e8c275`):** mencakup fix IRQ
+  `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`), class `tc_gauge` (`c57b6faadd68` /
+  `f2b01e7c`), dan 4 fix deadlock/race scheduler/`task_turbo`
+  (`6fbdc0abdbe2`..`ce7029e8c275` / `00806f0a`..`4d4b3c5c`); lulus build `6.18`,
+  `3/3` `check-private-structs.py`, `8/8` `verify-kmi-abi.py` (`vendor_boot`
+  `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm`
+  `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm`
   `8451185081b81f123677c4a733971bc0`), dan `scan-cfi-tracepoints.py` (`0`
-  mismatch), **belum diuji live di perangkat** (`6.12` belum di-build).
+  mismatch). Set ini dipakai sebagai perangkat harian oleh maintainer dan belum
+  hang lagi, tetapi verifikasi `dmesg` (`spmi-mtk-pmif`/`tc_gauge`) dan catatan
+  durasi stabilitasnya belum terdokumentasi (`6.12` belum di-build).
 
 ## Status Subsistem Saat Ini
 
@@ -134,7 +142,7 @@ Rincian langkah verifikasi dan prioritas P0–P3 ada di [`TRACKER.md`](TRACKER.m
 ## Komposisi Build & Verifikasi 8 Gerbang
 
 - **Target build:** `//kernel_device_modules-6.18:mgk_64_k618_customer_modules_install.user`
-- **Staging penuh:** 546 `.ko` (379 device OOT + 39 vendor OOT + 128 GKI)
+- **Staging penuh:** `548` `.ko` (`547` unik) pada pin `6.18-lts` `c22205f6c5bc` (`379` device OOT + `39` vendor OOT + `130` GKI); `547` `.ko` (`129` GKI) pada set uji live `g39d19ad1a460`; `546` `.ko` (`128` GKI) pada baseline `r13`
 - **Set runtime:** 487 `.ko` = **221** `vendor_boot` (tanpa `mkp.ko`) + **209** `vendor_dlkm` + **57** `odm_dlkm`
 - **Verifier (`tools/verify-kmi-abi.py --kver 6.18`):** **8/8 PASS** pada kedua profil (0 mismatch CRC, 0 impor `vmlinux` non-KMI, 0 kolisi `CONFIG_MODULE_SIG_PROTECT`, 0 unresolved symbol):
   - Baseline default `r13` (`6.18.32-android17-5-gecdaacc9a0ee-4k`, KMI 5): `abi.stg` `9.593` simbol.

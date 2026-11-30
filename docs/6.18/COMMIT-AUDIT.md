@@ -1,8 +1,8 @@
 # Audit Commit Awal 6.12 & Bringup 6.18 pada Repo Modul OOT
 
-Diperbarui: 2026-11-29 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan
+Diperbarui: 2026-11-30 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan
 
-> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Sebagian fix awal sudah diuji live; build terbaru (mencakup `spmi-mtk-pmif`/`tc_gauge` dan 4 fix scheduler/`task_turbo` untuk [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) belum diuji live di perangkat. Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk status boot terkini lihat [`STATUS.md`](STATUS.md), daftar isu log di [`TRACKER.md`](TRACKER.md), dan audit API 6.13–6.18 sebelumnya di [`API-AUDIT.md`](API-AUDIT.md).
+> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Sebagian fix awal sudah diverifikasi lewat `dmesg`; build terbaru `ce7029e8c275` (mencakup `spmi-mtk-pmif`/`tc_gauge` dan 4 fix scheduler/`task_turbo` untuk [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) sudah dipakai harian oleh maintainer tanpa hang berulang, tetapi verifikasi `dmesg` dan durasi uji terstruktur belum didokumentasikan. Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk status boot terkini lihat [`STATUS.md`](STATUS.md), daftar isu log di [`TRACKER.md`](TRACKER.md), dan audit API 6.13–6.18 sebelumnya di [`API-AUDIT.md`](API-AUDIT.md).
 
 ## Kebijakan & Ringkasan
 
@@ -314,8 +314,7 @@ Verifikasi dan catatan:
 - Build `user` `6.18` sukses; tidak ada compiler warning baru (warning
   `-Wmissing-prototypes` pada `tc_gauge.c` sudah ada sebelumnya).
 - Checkpatch keempat commit: `0` error, `0` warning.
-- Belum diuji live: image belum di-repack/flash pada saat itu, dan branch `6.12` belum
-  di-build.
+- Belum diverifikasi via `dmesg`: pada saat commit dibuat image belum di-repack/flash; kedua fix kemudian ikut terkemas pada build `ce7029e8c275` (`514e4b59e6482123c23bc60f920c926b`) yang dipakai harian, namun tangkapan `dmesg` boot awal belum didokumentasikan, dan branch `6.12` belum di-build.
 - Fix `spmi` menutup ketiga pemanggil. Fix `tc_gauge` bergantung urutan
   probe: hanya aktif bila `mt6375-gauge` sudah mendaftarkan power supply-nya;
   bila urutan berubah, WARN dapat muncul dari sisi `mt6375-gauge`.
@@ -342,7 +341,7 @@ Verifikasi build & keamanan ABI `6.18` (`ce7029e8c275`):
   - `vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)
   - `odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)
 - Checkpatch pesan commit: `0` error (`0` warning) pada kedua branch `alps-kernel_device_modules`.
-- **Belum diuji / diverifikasi:** uji flash, boot, serta ketahanan kestabilan jangka panjang di perangkat untuk build `ce7029e8c275` **belum dijalankan**, dan branch `6.12` (`00806f0a`..`4d4b3c5c`) **belum** di-build.
+- **Status uji & batasan:** build `ce7029e8c275` sudah di-flash dan dipakai sebagai perangkat harian oleh maintainer (sejak itu belum ada hang yang tercatat), tetapi catatan durasi uji terstruktur serta verifikasi `dmesg` untuk `spmi-mtk-pmif`/`tc_gauge` belum didokumentasikan, dan branch `6.12` (`00806f0a`..`4d4b3c5c`) **belum** di-build.
 
 ---
 

@@ -9,7 +9,7 @@ Sebelum mulai, baca [panduan build](BUILD.md). Untuk status terbaru 6.18, lihat 
 | Versi | Peran | Rujukan status & catatan |
 |---|---|---|
 | **6.12** (KMI 6) | Baseline GKI resmi `android16-6.12-2026-09_r16` | Pernah boot pada build `v19-kmi6`; status terkini lihat [STATUS.md](../6.18/STATUS.md) |
-| **6.18** (`6.18-lts`) | Profil uji & harian lokal | Status uji terkini & MD5 build lihat [STATUS.md](../6.18/STATUS.md); butuh [patch SELinux `firmware_load`](SELINUX-6.18.md) |
+| **6.18** (`6.18-lts`) | Profil uji & harian lokal | Status uji terkini & MD5 build lihat [STATUS.md](../6.18/STATUS.md); patch kernel `firmware_load` dipasang oleh `setup.sh` pada profil lts |
 
 **Aturan utama:**
 
@@ -46,8 +46,9 @@ sama karena keduanya memakai kunci signing sementara.
 | `odm_dlkm.img` | `tools/repack-dlkm-latest.sh` | Partisi `odm_dlkm` |
 
 `dtbo.img` tidak termasuk set ini. Tetap gunakan DTBO stock dan jangan
-mem-flash-nya. Boot sistem 6.18 juga membutuhkan
-[patch SELinux `firmware_load`](SELINUX-6.18.md).
+mem-flash-nya. Untuk profil `6.18-lts`, `setup.sh` sudah memasang patch kernel
+kompatibilitas `firmware_load`, sehingga system Android 16 tidak perlu diubah.
+Kernel 6.18 lain tetap memerlukan [patch policy SELinux](SELINUX-6.18.md).
 
 Checksum MD5 build teruji & harian terbaru dirawat di
 [STATUS.md](../6.18/STATUS.md); untuk hasil repack lokal, selalu verifikasi

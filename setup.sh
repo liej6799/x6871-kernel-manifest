@@ -151,19 +151,38 @@ if [ "$KVER" = "6.18" ]; then
     die 'patch kleaf-localversion-suffix tidak dapat diterapkan; cek perubahan lokal build/kernel'
   fi
 
-  # Profil uji 6.18-lts: patch bug blk_finish_plug/blk_plug_invalidate_ts
-  # via git am agar common tetap bersih (tanpa -dirty). Dihapus saat upstream fix masuk.
-  COMMON_LTS_PATCH=$HERE/patches/common-6.18-blk-plug-invalidate-ts.patch
-  [ -f "$COMMON_LTS_PATCH" ] || die "$COMMON_LTS_PATCH tidak ada"
-  COMMON_HEAD=$(git -C common rev-parse HEAD 2>/dev/null || true)
-  if git -C common apply --reverse --check "$COMMON_LTS_PATCH" 2>/dev/null; then
-    echo 'common: patch blk_plug_invalidate_ts sudah terpasang'
-  elif [ "$COMMON_HEAD" = c22205f6c5bc5c483d45ffd8d39340a505976a2a ]; then
+  # Profil uji 6.18-lts: patch SHA-gated via git am agar common tetap bersih
+  # (tanpa -dirty). Patch hanya berlaku pada pin lts; profil 6.18 default
+  # memakai HEAD lain dan tidak menerima patch ini.
+  apply_common_lts_patch() {
+    local patch=$1 label=$2 base=$3 head
+
+    [ -f "$patch" ] || die "$patch tidak ada"
+    if git -C common apply --reverse --check "$patch" 2>/dev/null; then
+      echo "common: patch $label sudah terpasang"
+      return
+    fi
+
+    head=$(git -C common rev-parse HEAD 2>/dev/null || true)
+    if [ "$head" != "$base" ]; then
+      echo "common: patch $label dilewati (HEAD $head bukan pin lts $base)" >&2
+      return
+    fi
+
     git -C common -c core.hooksPath=/dev/null \
       -c user.name="Rama Bondan Prakoso" -c user.email="ramanarubp@gmail.com" \
-      am --committer-date-is-author-date "$COMMON_LTS_PATCH"
-    echo 'common: patch blk_plug_invalidate_ts terpasang (git am)'
-  fi
+      am --committer-date-is-author-date "$patch"
+    echo "common: patch $label terpasang (git am)"
+  }
+
+  apply_common_lts_patch \
+    "$HERE/patches/common-6.18-blk-plug-invalidate-ts.patch" \
+    blk_plug_invalidate_ts c22205f6c5bc5c483d45ffd8d39340a505976a2a
+  # Pin setelah patch blk di atas. Patch ini membuat firmware_load jatuh ke
+  # perilaku 6.12 bila policy Android 16 belum mendefinisikan permission itu.
+  apply_common_lts_patch \
+    "$HERE/patches/common-6.18-selinux-firmware-load-compat.patch" \
+    selinux_firmware_load_compat c985884f48da556c8a735d49171b56de69e73327
 fi
 
 echo

@@ -1,0 +1,100 @@
+From b150aac9f827aed6255dc6f88319728397d72d55 Mon Sep 17 00:00:00 2001
+From: Rama Bondan Prakoso <ramanarubp@gmail.com>
+Date: Mon, 30 Nov 2026 17:41:24 +0000
+Subject: [PATCH] selinux: skip firmware_load check when policy lacks
+ permission
+
+Android 16 vendor policies predate the firmware_load permission.  With
+kernel 6.18, SELinux maps the unknown permission to zero and denies
+every kernel firmware read, so firmware loading fails with -EACCES on
+systems that use an unmodified Android 16 policy.
+
+Keep the old behavior only when the loaded policy does not define the
+permission.  Policies that define firmware_load still enforce it, so
+Android 17 and later policies are unaffected.
+
+Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>
+---
+ security/selinux/hooks.c            | 11 ++++++++++-
+ security/selinux/include/security.h |  1 +
+ security/selinux/ss/services.c      | 30 +++++++++++++++++++++++++++++
+ 3 files changed, 41 insertions(+), 1 deletion(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 5616531a52730..19f2d7e29fe38 100644
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -4303,7 +4303,16 @@ static int selinux_kernel_read_file(struct file *file,
+ 
+ 	switch (id) {
+ 	case READING_FIRMWARE:
+-		rc = selinux_kernel_load_from_file(file, SYSTEM__FIRMWARE_LOAD);
++		/*
++		 * Android 16 policies predate the firmware_load permission.
++		 * The kernel did not check it before 6.15, so keep the old
++		 * behavior when the loaded policy does not define it.  A
++		 * policy that defines the permission is still enforced.
++		 */
++		if (security_policy_perm_defined(SECCLASS_SYSTEM,
++			    SYSTEM__FIRMWARE_LOAD))
++			rc = selinux_kernel_load_from_file(file,
++				   SYSTEM__FIRMWARE_LOAD);
+ 		break;
+ 	case READING_MODULE:
+ 	case READING_MODULE_COMPRESSED:
+diff --git a/security/selinux/include/security.h b/security/selinux/include/security.h
+index 2696662e78467..2dda3d5d960f8 100644
+--- a/security/selinux/include/security.h
++++ b/security/selinux/include/security.h
+@@ -336,6 +336,7 @@ int security_get_permissions(struct selinux_policy *policy, const char *class,
+ 			     char ***perms, u32 *nperms);
+ int security_get_reject_unknown(void);
+ int security_get_allow_unknown(void);
++bool security_policy_perm_defined(u16 tclass, u32 perm);
+ 
+ #define SECURITY_FS_USE_XATTR	 1 /* use xattr */
+ #define SECURITY_FS_USE_TRANS	 2 /* use transition SIDs, e.g. devpts/tmpfs */
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index 0dad9483f9e99..eda86236e1a6b 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -3401,6 +3401,36 @@ int security_get_permissions(struct selinux_policy *policy,
+ 	return rc;
+ }
+ 
++/**
++ * security_policy_perm_defined - Check whether a kernel permission is mapped
++ * @tclass: kernel security class value
++ * @perm: kernel permission bit to look up
++ *
++ * Some kernel permissions are newer than the policy loaded by older Android
++ * releases.  The SELinux mapping records zero for an unknown permission and
++ * then denies it.  Callers can use this helper to distinguish an unknown
++ * permission from a permission that is defined but denied by policy.
++ */
++bool security_policy_perm_defined(u16 tclass, u32 perm)
++{
++	struct selinux_policy *policy;
++	unsigned int bit;
++	bool defined = false;
++
++	if (!perm || !selinux_initialized())
++		return false;
++
++	bit = __ffs(perm);
++	rcu_read_lock();
++	policy = rcu_dereference(selinux_state.policy);
++	if (policy && tclass < policy->map.size &&
++		    bit < policy->map.mapping[tclass].num_perms)
++		defined = policy->map.mapping[tclass].perms[bit] != 0;
++	rcu_read_unlock();
++
++	return defined;
++}
++
+ int security_get_reject_unknown(void)
+ {
+ 	struct selinux_policy *policy;
+-- 
+2.43.0
+

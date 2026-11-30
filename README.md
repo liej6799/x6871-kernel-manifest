@@ -36,7 +36,7 @@ Angka dan rincian lengkapnya ada di [riwayat pengujian](docs/archive/6.12/HANDOF
 
 ## Yang perlu diketahui sebelum memakai 6.18
 
-- **Perlu patch SELinux** `firmware_load` agar sistem bisa boot. Lihat [panduan patch SELinux](docs/guides/SELINUX-6.18.md).
+- **SELinux `firmware_load`:** profil `6.18-lts` memasang patch kompatibilitas kernel lewat `setup.sh`, jadi system Android 16 tidak perlu diubah. Catatan keamanan dan patch policy ada di [panduan SELinux](docs/guides/SELINUX-6.18.md).
 - **Catatan stabilitas:** pernah terjadi hang tanpa panic pada build uji 29 November 2026 ([tracker](docs/6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)); perbaikan scheduler sudah diterapkan dan sejak itu belum hang lagi.
 - **Status uji terkini & keterbatasan:** daftar fitur teruji, item yang masih memerlukan verifikasi lanjutan atau catatan durasi, serta MD5 build rujukan dirawat di [status 6.18](docs/6.18/STATUS.md).
 

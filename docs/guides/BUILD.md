@@ -136,7 +136,9 @@ KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
 Hal yang wajib diperhatikan:
 
 - **Gunakan satu set build.** `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara. Keduanya harus berasal dari build yang sama, dan jangan dicampur dengan KMI 5.
-- **Patch sementara.** Upstream `6.18.63` ke atas menghapus guard NULL di `blk_plug_invalidate_ts()`, sehingga dapat memicu NULL pointer dereference saat IRQ masuk di `blk_finish_plug`. `setup.sh` menerapkan `patches/common-6.18-blk-plug-invalidate-ts.patch` hanya pada pin `c22205f6c5bc`. Patch ini dihapus setelah upstream memperbaikinya.
+- **Patch sementara.** `setup.sh` menerapkan patch SHA-gated hanya pada pin `c22205f6c5bc`:
+  - `patches/common-6.18-blk-plug-invalidate-ts.patch`: guard NULL untuk `blk_plug_invalidate_ts()`; upstream `6.18.63` ke atas menghapus guard tersebut dan dapat memicu NULL pointer dereference saat IRQ masuk di `blk_finish_plug`.
+  - `patches/common-6.18-selinux-firmware-load-compat.patch`: membuat firmware dapat dibaca saat policy Android 16 belum mendefinisikan permission `firmware_load`. Policy yang sudah mendefinisikannya tetap diperiksa. Detail dan catatan keamanan ada di [SELINUX-6.18.md](SELINUX-6.18.md).
 - **Verifikasi wajib.** Setelah repack, jalankan verifier dengan `--kver 6.18`, `--ws "$PWD"`, `--out-dir "$PWD/out_bazel_6.18_lts"`, serta `--vb-dir`, `--vd-dir`, dan `--od-dir` yang menunjuk hasil repack. Hasilnya harus 8/8 PASS. Verifier tidak punya opsi `--staging`; staging hanya dipakai skrip repack. Contoh perintah lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 - **Status uji & MD5 build rujukan.** Status uji terkini `6.18-lts` (termasuk status fix panel, tindak lanjut stabilitas di [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026), dan MD5 build terbaru) dirawat terpusat di [STATUS.md](../6.18/STATUS.md).
 - **Opsional:** `patches/kleaf-localversion-suffix.patch` menambah env `LOCALVERSION_SUFFIX`. Tanpa env ini, tidak ada efek.

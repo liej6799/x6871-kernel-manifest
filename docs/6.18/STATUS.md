@@ -15,7 +15,8 @@ Diperbarui: 2026-11-30 (UTC)
   harian oleh maintainer pada build **`ce7029e8c275`** (cukup stabil; sejak
   ke-4 fix scheduler/`task_turbo` diterapkan belum ada hang lagi). Profil
   manifest `local_manifest-6.18-lts.xml` menunjuk ke `c22205f6c5bc` dengan
-  patch SHA-gated tunggal `patches/common-6.18-blk-plug-invalidate-ts.patch`.
+  dua patch SHA-gated: `patches/common-6.18-blk-plug-invalidate-ts.patch` dan
+  `patches/common-6.18-selinux-firmware-load-compat.patch`.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
   diuji ulang** pasca-penyamaan commit (`4d4b3c5c` / `74be11c`).
@@ -46,6 +47,10 @@ Diperbarui: 2026-11-30 (UTC)
   pasca sleep/wake belum dijalankan.
 - **`tranhalconfig` (terbuka, userspace/SELinux):** `222` AVC & `audit_lost:
   21` ([`TRACKER.md` §5.5](TRACKER.md#55-tranhalconfig--userspacesepolicy)).
+- **Patch kernel `firmware_load` (6.18-lts):** sudah masuk `setup.sh` dan
+  lolos apply/build, tetapi boot Android 16 **tanpa** patch policy
+  `system`/`vendor` belum diuji di perangkat. Status PASS di tabel bawah masih
+  berasal dari boot dengan patch policy.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
 - **Known limitation / skip:** ADSP (`disabled` di DTB stock), wrapper
   `fpsgo`/`trans_sched`, dan TEE/Widevine (`DRM Info` & DRM playback dilewati).
@@ -55,7 +60,7 @@ Diperbarui: 2026-11-30 (UTC)
 | Subsistem / Area | Status | Keterangan |
 |---|---|---|
 | Boot GKI 6.18 + TWRP (touch Goodix & vibrator) | **PASS di device** | Memakai policy TWRP `kernel` permissive di `vendor_boot` (`test12`/`test13-clean`) |
-| Boot Android + SELinux `firmware_load` | **PASS di device** | Wajib patch `plat_sepolicy.cil` / `vendor_sepolicy.cil` / `vendor_file_contexts` ([SELINUX-6.18.md](../guides/SELINUX-6.18.md)) |
+| Boot Android + SELinux `firmware_load` | **PASS via patch policy; patch kernel lts belum uji boot** | Boot PASS memakai `plat_sepolicy.cil` / `vendor_sepolicy.cil` / `vendor_file_contexts` ([SELINUX-6.18.md](../guides/SELINUX-6.18.md)); patch kernel lts untuk boot tanpa ubah OS sudah build-tested, belum boot-tested |
 | Wi-Fi & Bluetooth (`conninfra`) | **PASS di device** | Berfungsi setelah allow `connsys_vendor_file` (`firmware_load`) |
 | Audio (`mt6895-mt6368`, FS1599) | **PASS di device** | Fix 17 link DPCM dua arah di `mt6895-mt6368.c`; speaker & amplifier aktif |
 | Touch (`gt9916_common` + `adaptive-ts`) | **PASS di device** | `~352–354 Hz` (`getevent -lt`), `/proc/report_rate_switch`, `/proc/tp_report_rate_switch`, `/proc/border_suppression`, `/dev/tppolldrv`, `vendor.hardware.trantp-service`, dan `charger mode in/out` + `resume restore charger mode` PASS (`004169f83006`..`80f4abf529e2`, `0` error kirim); recovery sleep/wake pada `report_rate_switch=1` belum diukur terpisah |
@@ -150,9 +155,12 @@ cd "$HOME/x6871-kernel-manifest"
 - `kernel-6.18` / `common` **tidak boleh diedit** untuk adaptasi modul; seluruh
   adaptasi berada di device modules, vendor modules, atau overlay manifest
   (pengecualian sementara hanya untuk profil uji `6.18-lts`: `setup.sh`
-  menerapkan patch SHA-gated `patches/common-6.18-blk-plug-invalidate-ts.patch`
-  hingga upstream fix masuk).
-- Boot ke sistem 6.18 memerlukan patch SELinux `firmware_load` ([`SELINUX-6.18.md`](../guides/SELINUX-6.18.md)).
+  menerapkan patch SHA-gated
+  `patches/common-6.18-blk-plug-invalidate-ts.patch` dan
+  `patches/common-6.18-selinux-firmware-load-compat.patch`).
+- Profil `6.18-lts` memakai patch kernel `firmware_load` agar policy Android 16
+  tidak perlu diubah; kernel 6.18 lain tetap memerlukan patch policy
+  ([`SELINUX-6.18.md`](../guides/SELINUX-6.18.md)).
 
 ## Dokumen 6.18 terkait
 

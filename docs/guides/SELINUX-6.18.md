@@ -1,12 +1,31 @@
 # Patch SELinux `firmware_load` untuk Kernel 6.18
 
-Diperbarui: 2026-11-29
+Diperbarui: 2026-11-30
 
-**Untuk boot ke sistem Android dengan kernel 6.18, patch SELinux ini wajib dipasang.** Patch ini tidak mengubah kernel. Tanpa patch, WiFi, Bluetooth, dan GPU tidak berfungsi, dan sistem bisa reboot berulang.
+Ada dua jalur yang bisa dipakai:
 
-Panduan ini hanya membahas perubahan policy. Repo ini tidak menyediakan tooling untuk membangun, mem-pack, atau menandatangani ulang `system.img` dan `vendor.img`; langkah tersebut harus memakai tooling ROM yang sesuai. Jangan menaruh file CIL ini di partisi `boot` atau `vendor_boot`.
+- **Profil `6.18-lts` build lokal (repo ini):** `setup.sh` sudah memasang patch
+  kompatibilitas kernel. Untuk system Android 16 yang belum diubah, patch ini
+  membuat firmware dibaca seperti perilaku kernel 6.12 saat policy belum
+  mendefinisikan `firmware_load`. Tidak perlu mengubah `system.img` atau
+  `vendor.img`.
+- **Kernel 6.18 lain, atau jika policy ingin diperbaiki di userspace:** pasang
+  patch policy di bawah. Ini adalah perbaikan yang paling tepat karena tetap
+  mempertahankan pemeriksaan SELinux.
 
-String `permissive kernel;` pada base recovery OrangeFox hanya berlaku untuk TWRP. Itu bukan pengganti patch policy untuk Android.
+Patch kernel tersebut hanya diterapkan oleh `setup.sh` pada pin profil
+`6.18-lts`; profil 6.18 lain tidak menerimanya. Jika policy sudah punya
+permission `firmware_load` (misalnya Android 17), patch kernel tidak melewati
+pemeriksaan dan policy tetap berlaku. Status uji boot patch kernel dicatat di
+[STATUS.md](../6.18/STATUS.md).
+
+Panduan policy ini hanya membahas perubahan policy. Repo ini tidak menyediakan
+tooling untuk membangun, mem-pack, atau menandatangani ulang `system.img` dan
+`vendor.img`; langkah tersebut harus memakai tooling ROM yang sesuai. Jangan
+menaruh file CIL ini di partisi `boot` atau `vendor_boot`.
+
+String `permissive kernel;` pada base recovery OrangeFox hanya berlaku untuk
+TWRP. Itu bukan pengganti patch policy untuk Android.
 
 ## Kenapa perlu patch
 
@@ -27,9 +46,41 @@ Akibatnya:
 - **GPU (Mali):** firmware gagal dimuat, SurfaceFlinger crash berulang, zygote restart terus, lalu `hang_detect` me-reboot perangkat.
 - **WiFi dan Bluetooth:** `conninfra.cfg` tidak terbaca, sehingga `conninfra` tidak bisa menyala.
 
-## Isi patch
+## Patch kernel untuk profil `6.18-lts`
 
-File patch ada di [`patches/selinux-x6871-6.18.patch`](../../patches/selinux-x6871-6.18.patch):
+File patch ada di
+[`patches/common-6.18-selinux-firmware-load-compat.patch`](../../patches/common-6.18-selinux-firmware-load-compat.patch).
+`setup.sh` menerapkannya dengan `git am` hanya saat `kernel/common` berada di
+pin `6.18-lts`:
+
+```bash
+cd "$HOME/x6871-6.18/ws"
+KVER=6.18 "$HOME/x6871-kernel-manifest/setup.sh"
+git -C common log --oneline -2
+```
+
+Yang dilakukan patch:
+
+| File | Perubahan |
+|---|---|
+| `security/selinux/hooks.c` | Pemeriksaan `firmware_load` dilewati hanya jika permission itu tidak ada di policy yang dimuat. |
+| `security/selinux/ss/services.c` | Helper untuk membedakan permission yang tidak dikenal dari permission yang ada tetapi ditolak policy. |
+| `security/selinux/include/security.h` | Deklarasi helper tersebut. |
+
+Artinya Android 16 yang policy-nya belum punya `firmware_load` kembali ke
+perilaku 6.12, sedangkan Android 17 yang sudah punya permission tersebut tetap
+diperiksa. Patch ini hanya mengubah image `boot-lz4.img`; tidak ada perubahan
+pada partisi sistem atau vendor.
+
+**Catatan keamanan:** pada system Android 16 lama, firmware yang dibaca kernel
+tidak lagi diisolasi oleh permission `firmware_load`. Ini adalah kompromi
+kompatibilitas untuk kernel 6.18 di atas policy lama. Jika Anda membangun
+ulang system/vendor image, gunakan patch policy di bawah dan jangan andalkan
+patch kernel ini.
+
+## Isi patch policy
+
+File patch policy ada di [`patches/selinux-x6871-6.18.patch`](../../patches/selinux-x6871-6.18.patch):
 
 | File | Perubahan |
 |---|---|
@@ -116,6 +167,7 @@ Hasil yang benar:
 
 | Tanggal | Build | Hasil |
 |---|---|---|
+| 2026-11-30 | `6.18-lts` pin `c22205f6c5bc` + `common-6.18-selinux-firmware-load-compat.patch` | Apply patch dan `./build.sh gki` PASS; boot Android 16 tanpa patch policy **belum diuji di perangkat** |
 | 2026-11-23 | Boot 6.18 dengan `vendor_boot-6.18-test12-twrpfix.img` | Boot lulus setelah patch SELinux (plat dan vendor) |
 | 2026-11-23 | Vendor dengan `vendor_sepolicy.cil` (md5 `5b0827a140e928900a4b91006fba301d`) | WiFi dan Bluetooth lulus (dikonfirmasi pengguna) |
 | 2026-11-25 | `6.18.65-android17-6-g39d19ad1a460-rama982-4k` | Tidak ada kegagalan `firmware_load`. Masalah AVC `tranhalconfig` adalah isu terpisah, lihat [tracker §5.5](../6.18/TRACKER.md#55-tranhalconfig--userspacesepolicy). |

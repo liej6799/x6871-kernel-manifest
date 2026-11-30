@@ -2,10 +2,10 @@
 
 Panduan ini menjelaskan cara membangun modul kernel X6871 untuk dua jalur:
 
-| Jalur | Status | Untuk siapa |
+| Jalur | Peran | Rujukan status uji |
 |---|---|---|
-| **6.12** (KMI 6) | Belum diuji ulang | Pernah lulus boot sebelumnya; belum dibangun dan diuji ulang sejak penyamaan commit |
-| **6.18** (`6.18-lts`) | Dipakai harian oleh maintainer | Pengguna yang ingin versi terbaru |
+| **6.12** (KMI 6) | Baseline awal sebelum pembaruan 6.18 | Status rilis di [README](../../README.md); ringkasan terkini di [STATUS.md](../6.18/STATUS.md) |
+| **6.18** (`6.18-lts`) | Pengembangan aktif & profil harian | Status uji terkini dan MD5 build rujukan di [STATUS.md](../6.18/STATUS.md) |
 
 Setelah build selesai, lanjut ke [panduan flash dan uji](FLASH-AND-TEST.md). Status terbaru 6.18 ada di [STATUS.md](../6.18/STATUS.md).
 
@@ -138,9 +138,7 @@ Hal yang wajib diperhatikan:
 - **Gunakan satu set build.** `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara. Keduanya harus berasal dari build yang sama, dan jangan dicampur dengan KMI 5.
 - **Patch sementara.** Upstream `6.18.63` ke atas menghapus guard NULL di `blk_plug_invalidate_ts()`, sehingga dapat memicu NULL pointer dereference saat IRQ masuk di `blk_finish_plug`. `setup.sh` menerapkan `patches/common-6.18-blk-plug-invalidate-ts.patch` hanya pada pin `c22205f6c5bc`. Patch ini dihapus setelah upstream memperbaikinya.
 - **Verifikasi wajib.** Setelah repack, jalankan verifier dengan `--kver 6.18`, `--ws "$PWD"`, `--out-dir "$PWD/out_bazel_6.18_lts"`, serta `--vb-dir`, `--vd-dir`, dan `--od-dir` yang menunjuk hasil repack. Hasilnya harus 8/8 PASS. Verifier tidak punya opsi `--staging`; staging hanya dipakai skrip repack. Contoh perintah lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
-- **Fix panel.** `vendor_boot.img` MD5 `56f9d11ba8a44c348d96de2b8cabdc43` adalah build pertama yang memuat fix panel. Repack `2b0728cc9b7b5ff1f6603fa4cb990dc7` sudah memuatnya; reboot dari TWRP sudah beberapa kali aman, tetapi jumlah uji masih sedikit.
-- **Stabilitas.** Repack `2b0728cc9b7b5ff1f6603fa4cb990dc7` boot penuh lalu hang senyap setelah `39m22s` pada 29 November 2026. Empat fix scheduler sudah dibuild (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm` `8451185081b81f123677c4a733971bc0`), lulus `8/8`, dan dipakai harian oleh maintainer tanpa hang lagi, tetapi catatan durasi uji terstruktur belum didokumentasikan. Lihat [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
-- **Set uji terakhir yang lulus penuh.** `6.18.65-android17-6-g39d19ad1a460-rama982-4k` (`4cc5bb220b50` + `39d19ad1a460`) lulus boot, kamera, video, DPE, CMDQ, thermal, dan touch tanpa panic atau Oops.
+- **Status uji & MD5 build rujukan.** Status uji terkini `6.18-lts` (termasuk status fix panel, tindak lanjut stabilitas di [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026), dan MD5 build terbaru) dirawat terpusat di [STATUS.md](../6.18/STATUS.md).
 - **Opsional:** `patches/kleaf-localversion-suffix.patch` menambah env `LOCALVERSION_SUFFIX`. Tanpa env ini, tidak ada efek.
 
 ## Repack image
@@ -261,7 +259,7 @@ Langkah ini mengganti tree `kernel_device_modules-6.12` dengan baseline MTK. Man
 | Modul DLKM | 266 (209 `vendor_dlkm` + 57 `odm_dlkm`) |
 | Target build | `//kernel_device_modules-6.12:mgk_64_k612_customer_modules_install.user` |
 | Build terakhir | Sukses, 2026-11-22 |
-| Runtime | Lulus boot di GKI resmi KMI 6 (`v19-kmi6`) |
+| Runtime (`v19-kmi6`) | Lulus boot di GKI resmi KMI 6 sebelum penyamaan commit; status terkini lihat [STATUS.md](../6.18/STATUS.md) |
 
 Klaim "dibangun dari source" berlaku untuk 488 modul `.ko` di tiga image rilis X6871, bukan seluruh isi image. Tidak ada `.ko` stock yang disalin. Image GKI Google dipakai tanpa modifikasi.
 

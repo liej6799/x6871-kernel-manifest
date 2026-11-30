@@ -6,10 +6,10 @@ Sebelum mulai, baca [panduan build](BUILD.md). Untuk status terbaru 6.18, lihat 
 
 ## Ringkasan
 
-| Versi | Status | Catatan |
+| Versi | Peran | Rujukan status & catatan |
 |---|---|---|
-| **6.12** (KMI 6) | Pernah lulus boot dengan GKI resmi `android16-6.12-2026-09_r16` | Belum diuji ulang sejak penyamaan commit |
-| **6.18** (`6.18-lts`) | Dipakai harian oleh maintainer | Butuh [patch SELinux `firmware_load`](SELINUX-6.18.md) agar boot |
+| **6.12** (KMI 6) | Baseline GKI resmi `android16-6.12-2026-09_r16` | Pernah boot pada build `v19-kmi6`; status terkini lihat [STATUS.md](../6.18/STATUS.md) |
+| **6.18** (`6.18-lts`) | Profil uji & harian lokal | Status uji terkini & MD5 build lihat [STATUS.md](../6.18/STATUS.md); butuh [patch SELinux `firmware_load`](SELINUX-6.18.md) |
 
 **Aturan utama:**
 
@@ -31,27 +31,28 @@ Buat tiga image modul X6871 lewat [bagian 2](#2-membuat-image-vendor_boot--dlkm)
 lalu pasangkan dengan dua image GKI. Jangan mencampur image dari set build atau
 generasi KMI yang berbeda.
 
-### 6.18-lts (KMI 6, profil harian)
+### 6.18-lts (KMI 6, profil lokal)
 
-Set uji live penuh terakhir adalah
-`6.18.65-android17-6-g39d19ad1a460-rama982-4k`. Kelima image di bawah berasal
-dari satu set build lokal.
+Satu set build penuh terdiri atas 5 image berikut. Pastikan `boot-lz4.img`
+dan `system_dlkm.flatten.erofs.img` berasal dari build `./build.sh gki` yang
+sama karena keduanya memakai kunci signing sementara.
 
-| Artefak | Sumber | MD5 set uji live penuh |
+| Artefak | Sumber | Partisi / catatan |
 |---|---|---|
-| `boot-lz4.img` | `KVER=6.18 ./build.sh gki` | `b62605570ef07c9ffe5a7fe4aaf1040d` |
-| `system_dlkm.flatten.erofs.img` | `KVER=6.18 ./build.sh gki` | `8857cbd0d7de0bbaf087cbe80e0253ec` |
-| `vendor_boot.img` | `tools/repack-vendor-boot-latest.sh` | `d66511af5d0b1df39a3f670fd5d7f938` |
-| `vendor_dlkm.img` | `tools/repack-dlkm-latest.sh` | `540b0a7cda2cf90ed2197ee061f1be78` |
-| `odm_dlkm.img` | `tools/repack-dlkm-latest.sh` | `c1f97ae3fe5cf030f2b9e3e416055e58` |
+| `boot-lz4.img` | `KVER=6.18 ./build.sh gki` | Partisi `boot` (sepasang dengan `system_dlkm`) |
+| `system_dlkm.flatten.erofs.img` | `KVER=6.18 ./build.sh gki` | Partisi `system_dlkm` |
+| `vendor_boot.img` | `tools/repack-vendor-boot-latest.sh` | Partisi `vendor_boot` (`dtb` & `bootconfig` stock/base) |
+| `vendor_dlkm.img` | `tools/repack-dlkm-latest.sh` | Partisi `vendor_dlkm` |
+| `odm_dlkm.img` | `tools/repack-dlkm-latest.sh` | Partisi `odm_dlkm` |
 
 `dtbo.img` tidak termasuk set ini. Tetap gunakan DTBO stock dan jangan
 mem-flash-nya. Boot sistem 6.18 juga membutuhkan
 [patch SELinux `firmware_load`](SELINUX-6.18.md).
 
-MD5 di atas adalah checksum set uji live penuh terakhir, bukan checksum build
-berikutnya. Setelah repack, catat MD5 dari file `<out>.buildinfo`; build dengan
-fix tambahan akan menghasilkan checksum berbeda.
+Checksum MD5 build teruji & harian terbaru dirawat di
+[STATUS.md](../6.18/STATUS.md); untuk hasil repack lokal, selalu verifikasi
+checksum dari `<out>.buildinfo` dan pastikan `tools/verify-kmi-abi.py` lulus
+8/8.
 
 ### 6.12 (KMI 6, baseline)
 

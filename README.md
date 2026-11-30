@@ -37,9 +37,8 @@ Angka dan rincian lengkapnya ada di [riwayat pengujian](docs/archive/6.12/HANDOF
 ## Yang perlu diketahui sebelum memakai 6.18
 
 - **Perlu patch SELinux** `firmware_load` agar sistem bisa boot. Lihat [panduan patch SELinux](docs/guides/SELINUX-6.18.md).
-- **Pernah hang tanpa panic** pada 29 November 2026, setelah sekitar 39 menit, pada build uji. Empat perbaikan scheduler sudah diterapkan, dan sejak itu perangkat belum hang lagi. Penyebab hang asli belum dibuktikan. Jika hang terjadi lagi, catat kondisinya sesuai [tracker](docs/6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
-- **Perbaikan panel layar sudah diuji beberapa kali.** Reboot dari TWRP sudah dilakukan beberapa kali dan semuanya aman, tetapi jumlah uji masih sedikit sehingga belum yakin sepenuhnya. Daftar lengkapnya ada di [status 6.18](docs/6.18/STATUS.md).
-- **Belum ada uji pemakaian jangka panjang yang terdokumentasi.**
+- **Catatan stabilitas:** pernah terjadi hang tanpa panic pada build uji 29 November 2026 ([tracker](docs/6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)); perbaikan scheduler sudah diterapkan dan sejak itu belum hang lagi.
+- **Status uji terkini & keterbatasan:** daftar fitur teruji, item yang masih memerlukan verifikasi lanjutan atau catatan durasi, serta MD5 build rujukan dirawat di [status 6.18](docs/6.18/STATUS.md).
 
 ## Persiapan build
 

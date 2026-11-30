@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adapt the X6871 device-module tree for the PLAN-6.18 profile.
+"""Adapt the X6871 device-module tree for the 6.18 profile.
 
 Run from a workspace root after `repo sync`, with the device modules checked out
 at `kernel_device_modules-6.18`:

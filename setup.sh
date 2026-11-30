@@ -3,7 +3,7 @@
 # Jalankan dari root workspace.
 #
 #   ./setup.sh                 # KVER=6.12 (default, produksi)
-#   KVER=6.18 ./setup.sh       # profil PLAN-6.18, GKI di path bawaan `common`
+#   KVER=6.18 ./setup.sh       # profil 6.18, GKI di path bawaan `common`
 #
 # Melakukan (idempotent, aman dijalankan berulang):
 #   1. MODULE.bazel  <- mgk.MODULE.bazel (root AOSP tidak memuat MGK)

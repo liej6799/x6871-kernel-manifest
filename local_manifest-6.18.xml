@@ -5,7 +5,7 @@
   Jalankan dari root workspace kernel:
 
     repo init -u https://android.googlesource.com/kernel/manifest \
-              -b common-android17-6.18-2026-09 depth 1
+              -b common-android17-6.18-2026-09 --depth=1
     mkdir -p .repo/local_manifests
     cp ~/x6871-kernel-manifest/local_manifest-6.18.xml \
        .repo/local_manifests/x6871-6.18.xml
@@ -32,7 +32,7 @@
                   revision="refs/tags/android17-6.18-2026-09_r13"
                   upstream="android17-6.18-2026-09" />
 
-  <!-- Repo berat non-DDK (lihat PLAN-6.18 Fase 0). -->
+  <!-- Repo berat non-DDK (lihat docs/archive/6.18/PLAN-INITIAL.md Fase 0). -->
   <remove-project name="platform/bootable/libbootloader" />
   <remove-project name="platform/prebuilts/fuchsia_sdk" />
   <remove-project name="device/google/cuttlefish_vmm" />

@@ -3,7 +3,7 @@
 # Jalankan dari root workspace kernel.
 #
 #   ./build.sh                              # user, mt6895, overlay X6871 (KVER=6.12)
-#   KVER=6.18 ./build.sh user               # profil PLAN-6.18 (GKI common, KMI 5)
+#   KVER=6.18 ./build.sh user               # profil 6.18 default (GKI common, KMI 5)
 #   KVER=6.18 ./build.sh gki                # build lokal boot-lz4.img + system_dlkm 6.18
 #   ./build.sh userdebug                    # userdebug, mt6895, overlay X6871
 #   OVERLAYS="" ./build.sh user             # tanpa overlay (untuk baseline MTK murni)

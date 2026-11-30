@@ -69,7 +69,8 @@ Dari sisi pengguna, hal penting yang perlu diketahui dibanding firmware bawaan:
      patch Transsion pada `sensorhub` (`tran-cwb-support`, `un_als_support`,
      `ml_lcm_info`, dan info kecerahan/*refresh rate* ke sensor), sehingga
      auto-brightness atau true-tone bisa kurang akurat dibanding firmware
-     bawaan.
+     bawaan (rincian hasil RE & rencana porting ada di
+     [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md)).
 - **ADSP nonaktif bawaan pabrik:** node ADSP berstatus `disabled` di DTB stock
   X6871; jalur audio normal berjalan lewat driver sound card dan amplifier
   FS15xx.
@@ -103,7 +104,7 @@ data/flag atau memiliki perilaku identik dengan stock (`tc_pe5`):
 | Node | compatible | Yang memakai | Dampak | Perlu tindakan? |
 |---|---|---|---|---|
 | `frag@37/tc_trancare` | `tc,trancare` | `tc_trancare.ko` (stock, tidak ada source) | battery health/`bat_cycle`, `tc_upload_battery_health_percent_msg` hilang | ya, kalau fitur battery care dibutuhkan |
-| `/tran_sensor_cust` | `mediatek,tran_sensor` | `sensorhub.ko` versi Transsion | patch sensorhub (`tran-cwb-support`, `un_als_support`, `ml_lcm_info`, brightness/vrefresh ke sensor) hilang -> auto-brightness/true-tone kurang akurat | bisa, tapi patch tidak ada di donor 6.1 |
+| `/tran_sensor_cust` | `mediatek,tran_sensor` | `sensorhub.ko` versi Transsion | patch sensorhub (`tran-cwb-support`, `un_als_support`, `ml_lcm_info`, brightness/vrefresh ke sensor) hilang -> auto-brightness/true-tone kurang akurat | layak; rincian hasil RE ada di [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) |
 | `frag@37/tc_adapter_control` | `transsion, adapter_control` | `tc_misc_intf.c` (`of_find_compatible_node`), `tc_basic_charger.c`, `tc_auto_test.c` | **tidak ada** — node data, konsumennya sudah ada di source kita | tidak |
 | `frag@31` | `tc_pe5` | `tc_pep50.ko` (kita build) | **tidak ada** — DT vendor menulis `tc_pe5` tanpa koma, sedangkan driver (stock maupun source kita) mencocokkan `tc,pe5`; jadi perilakunya sama dengan stock | tidak |
 | `frag@73` | `mediatek,md1_sim1_hot_plug_eint-eint` | eint controller (`mediatek,eint`) | **tidak ada** — node anak EINT, ditangani induknya | tidak |

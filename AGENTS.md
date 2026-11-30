@@ -251,6 +251,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/6.18/TRACKER.md` — analisis akar masalah, bukti log, commit fix, dan *known limitation* 6.18
   - `docs/6.18/COMMIT-AUDIT.md` — audit statis commit modul OOT (`P0`–`P3`)
   - `docs/6.18/API-AUDIT.md` — audit perubahan semantik API 6.13–6.18 & scan KCFI
+  - `docs/6.18/SENSORHUB-RE.md` — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) & kelayakan porting X6871
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji
   - `docs/guides/SELINUX-6.18.md` — patch SELinux `firmware_load` untuk boot 6.18

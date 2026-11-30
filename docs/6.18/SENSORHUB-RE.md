@@ -16,7 +16,7 @@ Seluruh kustomisasi `sensorhub` Transsion pada Infinix GT 20 Pro (**X6871**) tid
 |---|---|---|
 | **DT `/soc/tran_sensor_cust`** (`fragment@23`) | Hanya mengaktifkan **4 jalur aktif** (brightness -> SCP, vrefresh flag, under-display ALS CWB, restore NV ALS) + diagnosa 4 sensor aktif; 10 fitur lain bernilai `0` atau absen. | **Sangat layak**, karena lingkup aktif X6871 jauh lebih kecil daripada total isi biner `sensorhub.ko` stock. |
 | **Brightness -> SCP & scaling LED** | `leds-mtk.ko` mengonversi kecerahan 13-bit (`max_brightness = 0x13ff` / `5119`) ke `g_tran_brightness_level`; `sensorhub.ko` mengirimkannya ke SCP via IPI `cmd = 12` (`SENS_COMM_CTRL_DEBUG_CMD`). | **Mudah / risiko rendah** (protokol IPI standar, tidak menyentuh pipeline display). |
-| **Under-display ALS CWB** | `sensorhub.ko` mengaktifkan capture ROI display `(836, 46, 58, 58)` via API `transsion_cwb_*` di `mediatek_drm_v1.ko`, menerima rata-rata RGB, lalu mengirim IPI `cmd = 13` atau menerima dorongan HWC via ioctl `0x4008610b`. | **Layak tetapi berisiko sedang**: API dasar `mtk_drm_cwb_*` & pemetaan dual-pipe `MMSYS_MT6895` (`WDMA0` -> `WDMA1`) sudah ada di `6.18`, tetapi writeback WDMA harus diuji cermat pada panel dual-pipe X6871. |
+| **Under-display ALS CWB** | `sensorhub.ko` mengaktifkan capture ROI display `(836, 46, 58, 58)` via API `transsion_cwb_*` di `mediatek_drm_v1.ko`, menerima rata-rata RGB, lalu mengirim IPI `cmd = 13` atau menerima dorongan HWC via ioctl `0x4008610b`. | **Layak tetapi berisiko sedang**: API dasar `mtk_drm_cwb_*` & pemetaan dual-pipe `MMSYS_MT6895` (`WDMA0` -> `WDMA2`) sudah ada di `6.18`, tetapi writeback WDMA (`x = 836 >= 540` di pipe kanan) + guard ukuran buffer `49.152` B harus diuji cermat pada panel dual-pipe X6871. |
 | **Pemulihan kalibrasi NV (`ml_nv_info`)** | Menyimpan payload `config_cali` (`cmd = 4`) untuk ALS (`5` / `0x55`) serta PS (`8`) dan mengirim ulang saat SCP restart (`transceiver_restore_sensor`). | **Mudah / risiko rendah** (murni kernel-to-SCP state cache). |
 | **Ekstensi `hf_manager.ko`** | Menambah `SENSOR_TYPE_SENSOR_MAX = 106` (`69` di `6.18`), 5 ioctl kustom (`0x4008610b`, `0x40186301`, `0x6302`, `0xc0186303`, `0x6304`), `gsen_fifo_x/y/z`, dan notifier charger SAR (`aw_sar_ps_*`). | **Layak**; wajib cocok jika HAL sensor userspace stock (`libhfmanager*.so`) memanggil ioctl atau tipe sensor `> 68`. |
 | **Telemetri & logging Transsion** | `tranlog_local`, `trancare_sensor_sendData` (`libtid`), `tran_aee_notifier_call` (`tnek`), dan `sensorhub_cloud_engine_*`. | **Skip** (sesuai prinsip `AGENTS.md`: modul dependensi eksternal tanpa fungsi hardware nyata tidak perlu di-stub). |
@@ -60,14 +60,14 @@ Fungsi `tran_sensor_get_dts_info()` dan `tran_sensor_probe()` pada `sensorhub.ko
 Properti berikut tetap ada di kode `sensorhub.ko` stock untuk kompatibilitas perangkat Transsion lain, namun **bernilai `0x00` atau tidak didefinisikan (default `0`)** pada X6871:
 
 - **Explisit `0x00` di DTBO X6871:**
-  - `sensor-get-screen-power-state` (`sensor_props+0x00`): mematikan pengawalan kalibrasi khusus tipe `0x48` di `transceiver_calibration()`.
+  - `sensor-get-screen-power-state` (`sensor_props+0x00`): diparsing di `tran_sensor_get_dts_info()` dan tidak dibaca fungsi lain di biner `sensorhub.ko` stock.
   - `tran-charger-poll` (`sensor_props+0x04`): menonaktifkan polling power-supply charger (`charger_wq` / `charger_work_func()`, IPI `sensor_type = 2`, `cmd = 12`).
   - `tran-sensor-debug` (`sensor_props+0x20`): menonaktifkan log/mode debug tambahan (`g_tran_debug_mode`).
 - **Absen di DTBO X6871 (otomatis `0` / dilewati saat probe):**
   - `tran-360-als-support` (`sensor_props+0x08`)
   - `tran-get-hall` (`sensor_props+0x14`, `hall_wq` untuk `g_tran_hall_sensor_type = 0x4f` / `79`)
   - `tran-cloud-tracking-sensor-data` (`sensor_props+0x18`, `sensorhub_cloud_engine_*`)
-  - `tran-sar-debug` (`sensor_props+0x1c`, `accdet` raw notifier `0x470`)
+  - `tran-sar-debug` (`sensor_props+0x1c`, `accdet` raw notifier `0x470` serta pengawalan kalibrasi khusus tipe `0x48` di `transceiver_calibration()`)
   - `tran-tnek-support` (`sensor_props+0x28`)
   - `tran-disp-notif-support` (`sensor_props+0x2c`, `mtk_disp_notifier_register("Sensor")` -> `tran_disp_work_func()`)
   - `tran-lcm-supplier-info-support` (`sensor_props+0x30`, membaca `/chosen` `touch,lcm_name` / `bootargs` `lcm_name=` dan membandingkan `supplier-%d` -> IPI `cmd = 14`, `len = 12`)
@@ -109,7 +109,8 @@ ALS enable (5) ──▶ transceiver_handle_als_enable()                        
                                                         ├─ mtk_drm_set_cwb_roi(836, 46, 58, 58)
                                                         ├─ mtk_drm_cwb_enable(1, &user_cwb_funcs, IMAGE_ONLY)
                                                         ├─ mtk_drm_set_cwb_user_buf(buf_48KB, IMAGE_ONLY)
-                                                        └─ user_copy_done_function() -> rata-rata RGB ROI + ring
+                                                        ├─ tran_get_buffer() [.get_buffer] -> buf_48KB kontinyu
+                                                        └─ user_copy_done_function() [.copy_done] -> rata-rata RGB ROI + ring
 ```
 
 Detail teknis yang terverifikasi dari disassembly:
@@ -119,7 +120,8 @@ Detail teknis yang terverifikasi dari disassembly:
    - `tran_sensor_cwb_register()` mendaftarkan tiap entri `cust_sensor_info[0..3]` aktif ke `transsion_cwb_registor()`. Pada X6871 hanya indeks `0` (`lcm_id = 0`, `offset_x = 836`, `offset_y = 46`, `clip_w = 58`, `clip_h = 58`) yang aktif.
 2. **Siklus hidup capture (`cwb_timer_func` / `cwb_work_func` & `transsion_cwb_enable`):**
    - Saat ALS (`sensor_type = 5`) diaktifkan, `transceiver_handle_als_enable()` mengaktifkan `brightness_work` dan memulai `cwb_timer` (`0x1312d00 ns = 20 ms`). `cwb_timer_func()` mengantrekan `cwb_work` (maks `50` / `0x32` percobaan) hingga `transsion_cwb_enable(1, lcm_id)` berhasil.
-   - Pada `mediatek_drm_v1.ko`, `transsion_cwb_enable()` memanggil fungsi standar MTK: `mtk_drm_set_cwb_roi()`, `mtk_drm_cwb_enable(en, &user_cwb_funcs, IMAGE_ONLY)`, lalu mengisi buffer statis `.bss` berukuran **`49.152` byte (`0xc000`)** via `mtk_drm_set_cwb_user_buf(buf, IMAGE_ONLY)`. Karena `mtk_drm_cwb_copy_buf()` di driver MTK mengosongkan pointer `cwb_info->user_buffer` setelah frame selesai disalin, sisi sensor memanggil ulang `transsion_cwb_enable` saat diperlukan pengambilan sampel baru.
+   - Pada `mediatek_drm_v1.ko`, `transsion_cwb_enable()` memanggil fungsi standar MTK: `mtk_drm_set_cwb_roi()`, `mtk_drm_cwb_enable(en, &user_cwb_funcs, IMAGE_ONLY)`, lalu mengisi buffer statis `.bss` berukuran **`49.152` byte (`0xc000`, `cwb_buffer`)** sekali via `mtk_drm_set_cwb_user_buf(buf, IMAGE_ONLY)` bila `cwb_info->user_buffer` masih kosong. Relokasi `.rodata` pada `user_cwb_funcs` mengisi `.get_buffer = tran_get_buffer()` (mengembalikan `cwb_buffer`) dan `.copy_done = user_copy_done_function()`. Karena `mtk_drm_cwb_give_buf()` memprioritaskan `funcs->get_buffer` daripada `cwb_info->user_buffer`, capture WDMA tetap berjalan kontinyu setiap frame selama CWB aktif tanpa perlu dipanggil ulang dari `brightness_work_func()`.
+   - Baik pada biner stock maupun tree `6.18` (`mtk_drm_crtc.c`), `DDP_MUTEX_UNLOCK(&mtk_crtc->lock)` dijalankan sebelum memanggil `funcs->copy_done()`, sehingga jalur `cwb_roi_check` / multi-ROI di `user_copy_done_function()` yang memanggil `mtk_drm_cwb_enable()` + `msleep(50)` tidak langsung memicu self-deadlock `mtk_crtc->lock` (tetapi memblokir thread monitor CWB `>= 50 ms`).
    - Ketika ALS dimatikan, `transceiver_handle_als_disable()` menghentikan timer/workqueue dan `transceiver_handle_cwb_disable()` memanggil `tran_sensor_cwb_enable(type, 0)`.
 3. **Perhitungan RGB & debugfs (`mediatek_drm_v1.ko`):**
    - `user_copy_done_function()` mengekstrak channel R/G/B pada ROI utama serta mendukung mode ring (`transsion_cwb_get_rgb_with_sensor`, dihitung bila `extra_ml_lcm_info` dikonfigurasi).
@@ -157,17 +159,26 @@ Bagian berikut hadir di `stock-sensorhub.ko`, tetapi **tidak aktif di DTBO X6871
 
 ---
 
-## 6. Risiko & Urutan Porting Bertahap (Jika Diimplementasikan Nanti)
+## 6. Keamanan Hardware, Guard Wajib, & Urutan Porting Bertahap
 
-Jika suatu saat fitur kalibrasi `sensorhub` Transsion diputuskan untuk di-porting ke `x6871-android17-6.18` (dan `x6871-android16-6.12`), pendekatan pragmatis yang disarankan adalah:
+Hasil audit statis terhadap biner stock dan source `6.18` menyimpulkan **tidak ada jalur kerusakan hardware fisik/permanen** pada rancangan porting ini:
+
+- **`leds-mtk.ko`:** nilai `trans_level` yang diteruskan ke `mtk_set_hw_brightness()` tidak diubah; patch hanya memperbarui variabel RAM `g_tran_brightness_level`.
+- **`sensorhub.ko` & `hf_manager.ko`:** tabel simbol `UND` tidak memanggil regulator, PMIC, GPIO, I2C, PWM, maupun perintah DSI panel. IPI `cmd = 4`, `12`, dan `13` hanya berbicara ke firmware `scp.img` stock di SRAM; bila payload/firmware tidak cocok, dampaknya adalah timeout `100 ms` (`-ETIMEDOUT`) atau `scp_wdt_reset` yang pulih saat reboot.
+- **`mediatek_drm_v1.ko` (CWB):** hanya melakukan writeback memory-to-memory lewat `WDMA`; risiko nyata berupa stabilitas software/display sementara (freeze, glitch tampilan, fault EMIMPU/MIUMPU, atau voter `mtk_vidle` `DISP_VIDLE_USER_CRTC` tertahan), bukan kerusakan panel OLED.
+
+Jika suatu saat fitur kalibrasi `sensorhub` Transsion diputuskan untuk di-porting ke `x6871-android17-6.18` (dan `x6871-android16-6.12`), pendekatan pragmatis dan guard wajibnya adalah:
 
 1. **Verifikasi prasyarat userspace (`libhfmanager*.so` & HAL sensor stock):** cek apakah HAL userspace stock X6871 memanggil ioctl `'c' 1..4` (`state_monitor`), `'a' 11` (`0x4008610b`), atau tipe sensor `> 68` (misalnya `0x55`, `0x56`, `0x63`). Tanpa kebutuhan ioctl tersebut, ekstensi `hf_manager.ko` yang tidak terpakai (terutama `aw_sar_ps_notify`) dapat dipertimbangkan ulang atau dijaga tetap aman bila charger power supply belum tersedia saat probe awal.
 2. **Tahap 1 — Sync Brightness & Backup NV (risiko terendah):**
    - Tambahkan `g_tran_brightness_level` dan `update_tran_brightness()` dengan scaling 13-bit (`max_brightness == 0x13ff`) di `leds-mtk.c` (serta panggilan dari `mediatek_drm_v1` bila perlu).
    - Port `tran_sensor_get_dts_info()`, `brightness_work_func()` (`hrtimer` `25 ms`, IPI `cmd = 12`), dan `transceiver_handle_sensor_config()` / `transceiver_restore_config()` (`cmd = 4`, 3x36B NV ALS) ke `sensorhub`.
 3. **Tahap 2 — Under-display ALS CWB (`mediatek_drm_v1` + `sensorhub`):**
-   - Port wrapper `transsion_cwb_*`, ROI `(836, 46, 58, 58)`, kalkulasi RGB di `user_copy_done_function()`, `/proc/rgb_screeninfo`, dan ioctl `0x4008610b` (`hf_device+0x58`).
-   - **Risiko wajib diuji di perangkat:** pada tree `6.18`, `mtk_drm_cwb_info_init()` dan `dual_comp_map_mt6895()` sudah memetakan `DDP_COMPONENT_WDMA0` <-> `DDP_COMPONENT_WDMA1` saat `mtk_crtc->is_dual_pipe` aktif, namun jalur WDMA writeback **belum pernah diuji runtime pada panel dual-pipe DSC RM69220 X6871**. Uji fokus pada stabilitas `mtk_crtc->lock`, `cmdq` timeout, konsumsi daya (`mtk_vidle`), serta kecocokan perilaku CWB dengan firmware `scp.img` stock.
+   - Port wrapper `transsion_cwb_*`, ROI `(836, 46, 58, 58)`, `tran_get_buffer()`, kalkulasi RGB di `user_copy_done_function()`, `/proc/rgb_screeninfo`, dan ioctl `0x4008610b` (`hf_device+0x58`).
+   - **Guard kode yang wajib ditambahkan pada `6.18`:**
+     - Cek batas atas **`size <= sizeof(cwb_buffer)` (`49.152` B)** sebelum `memcpy()` di `mtk_drm_cwb_copy_buf()`, agar `.bss` `mediatek_drm_v1.ko` tidak meluap jika ROI belum terpotong (`1080x2436`) atau `format = 1` (`ARGB2101010`).
+     - Tambahkan *null-check* hasil `mtk_drm_gem_create()` pada `set_cwb_info_buffer()` (alokasi 2 framebuffer layar penuh `~15,8 MB` pada `1080x2436` RGB888) serta perbaiki return `bool mtk_drm_cwb_enable()` yang mengembalikan `-EINVAL` (terbaca `true`) saat `drm_dev` `NULL`.
+   - **Risiko wajib diuji di perangkat:** pada tree `6.18`, `dual_comp_map_mt6895()` memetakan `DDP_COMPONENT_WDMA0` -> **`DDP_COMPONENT_WDMA2`** (`mt6895_addon_main_dual` / `mt6895_addon_wdma2_data`). Pada panel dual-pipe `1080x2436`, ROI `(836, 46, 58, 58)` (`836 >= 540`) jatuh seluruhnya di pipe kanan (`WDMA2` memproses `dst_roi_r.x = 296`, sementara `WDMA0` diset `width = 0`). Jalur writeback WDMA ini **belum pernah diuji runtime pada panel dual-pipe DSC RM69220 X6871**; uji fokus pada stabilitas `mtk_crtc->lock`, `cmdq` timeout, konsumsi daya (`mtk_vidle` / `DISP_VIDLE_USER_CRTC = 16`), serta kecocokan perilaku CWB dengan firmware `scp.img` stock.
 4. **Tahap 3 — Verifikasi build & ABI (`AGENTS.md` §6–§7):**
-   - Jangan mengubah header/tree `common` (`kernel-6.18`); perubahan `struct hf_device` dan konstanta hanya boleh berada di tree modul OOT.
+   - Jangan mengubah header/tree `common` (`kernel-6.18`); perubahan `struct hf_device` dan konstanta (`SENSOR_TYPE_SENSOR_MAX`) hanya boleh berada di tree modul OOT, dan **seluruh pemakai `hf_manager.h` harus dikompilasi ulang dalam satu set build** untuk mencegah trap KCFI akibat pergeseran layout struct.
    - Setiap perubahan ekspor simbol lintas modul (`g_tran_brightness_level`, `transsion_cwb_*`, `tran_get_g_sensor_val`) harus lulus `tools/verify-kmi-abi.py` (**8/8**), `tools/scan-cfi-tracepoints.py`, dan pengecekan *compiler warning* (`0` warning baru).

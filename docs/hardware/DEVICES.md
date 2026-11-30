@@ -61,16 +61,21 @@ Dari sisi pengguna, hal penting yang perlu diketahui dibanding firmware bawaan:
 
 - **Lampu flash kamera sudah diperbaiki:** sebelumnya flash LED tidak aktif
   karena perbedaan nama `of_match`, dan masalah tersebut sudah beres.
-- **Hanya 2 fitur khusus Transsion yang kehilangan komponen dari stock:**
-  1. **Battery care / kesehatan baterai (`tc,trancare`):** berasal dari modul
-     stock `tc_trancare.ko` tanpa source publik, sehingga data *battery care* /
-     *battery cycle* (`tc_upload_battery_health_percent_msg`) tidak tersedia.
-  2. **Kalibrasi tambahan sensorhub (`mediatek,tran_sensor`):** membutuhkan
-     patch Transsion pada `sensorhub` (`tran-cwb-support`, `un_als_support`,
-     `ml_lcm_info`, dan info kecerahan/*refresh rate* ke sensor), sehingga
-     auto-brightness atau true-tone bisa kurang akurat dibanding firmware
-     bawaan (rincian hasil RE & rencana porting ada di
-     [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md)).
+- **Hanya 1 komponen khusus Transsion yang masih kehilangan patch dari stock:**
+  - **Kalibrasi tambahan sensorhub (`mediatek,tran_sensor`):** membutuhkan
+    patch Transsion pada `sensorhub` (`tran-cwb-support`, `un_als_support`,
+    `ml_lcm_info`, dan info kecerahan/*refresh rate* ke sensor), sehingga
+    auto-brightness atau true-tone bisa kurang akurat dibanding firmware
+    bawaan (rincian hasil RE & rencana porting ada di
+    [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md)).
+- **Kesehatan baterai (`battery_health`) tetap tersedia tanpa `tc,trancare`:**
+  hasil *reverse engineering* biner `tc_trancare.ko` stock (`33.016` B)
+  memastikan modul ini **bukan** penyedia fitur *Battery Care*, melainkan hanya
+  jembatan telemetri charger menuju `transsion_tranlog.ko` (ekosistem
+  `com.transsion.trancare` / Athena, di-skip sesuai prinsip repo). Node sysfs
+  `battery_health_percent`, `battery_health_level`, dan `tran_battery_cycle`
+  tetap disediakan langsung oleh `tc_charger_framework` (`tc_charger_attr.c`
+  / `tc_charger.c`).
 - **ADSP nonaktif bawaan pabrik:** node ADSP berstatus `disabled` di DTB stock
   X6871; jalur audio normal berjalan lewat driver sound card dan amplifier
   FS15xx.
@@ -97,13 +102,14 @@ Sudah diverifikasi: alias modul hasil build sekarang memuat kedua bentuk.
 
 ### 2. Node tanpa driver sendiri (7) — mana yang penting
 
-Ketujuhnya **bukan** node yang butuh driver baru. Hanya `tc,trancare` dan
-`mediatek,tran_sensor` yang berdampak pada fitur; lima sisanya hanya node
-data/flag atau memiliki perilaku identik dengan stock (`tc_pe5`):
+Ketujuhnya **bukan** node yang butuh driver baru. Hanya `mediatek,tran_sensor`
+yang berdampak pada fitur; `tc,trancare` hanya jembatan telemetri proprietary
+(`skip`), dan lima sisanya hanya node data/flag atau memiliki perilaku identik
+dengan stock (`tc_pe5`):
 
 | Node | compatible | Yang memakai | Dampak | Perlu tindakan? |
 |---|---|---|---|---|
-| `frag@37/tc_trancare` | `tc,trancare` | `tc_trancare.ko` (stock, tidak ada source) | battery health/`bat_cycle`, `tc_upload_battery_health_percent_msg` hilang | ya, kalau fitur battery care dibutuhkan |
+| `frag@37/tc_trancare` | `tc,trancare` | `tc_trancare.ko` (stock, tanpa source; bergantung `transsion_tranlog.ko`) | **tidak ada pada hardware/fitur baterai** — hanya mengirim metrik charger ke telemetri `tranlog` (`device_chg_chg` / `BSP_CHARGER` / `USD_HW_CHG_CHECK`); `battery_health_percent`, `battery_health_level`, dan `tran_battery_cycle` tetap disediakan `tc_charger_framework` | **tidak (skip)** — telemetri tanpa fungsi hardware |
 | `/tran_sensor_cust` | `mediatek,tran_sensor` | `sensorhub.ko` versi Transsion | patch sensorhub (`tran-cwb-support`, `un_als_support`, `ml_lcm_info`, brightness/vrefresh ke sensor) hilang -> auto-brightness/true-tone kurang akurat | layak; rincian hasil RE ada di [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) |
 | `frag@37/tc_adapter_control` | `transsion, adapter_control` | `tc_misc_intf.c` (`of_find_compatible_node`), `tc_basic_charger.c`, `tc_auto_test.c` | **tidak ada** — node data, konsumennya sudah ada di source kita | tidak |
 | `frag@31` | `tc_pe5` | `tc_pep50.ko` (kita build) | **tidak ada** — DT vendor menulis `tc_pe5` tanpa koma, sedangkan driver (stock maupun source kita) mencocokkan `tc,pe5`; jadi perilakunya sama dengan stock | tidak |

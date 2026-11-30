@@ -24,11 +24,14 @@ terpisah.
   agar cocok dengan `dtbo.img` stock; chip display **Pixelworks Iris**
   (`frag@45/pixelworks@22` dan `@26`) terkompilasi langsung di dalam modul
   `mediatek_drm_v1.ko`.
-- **Satu-satunya fitur yang hilang di daftar ini:** dari 4 node tanpa driver
-  (`tc_adapter_control`, `tc_trancare`, `tc_pe5`,
-  `md1_sim1_hot_plug_eint-eint`), hanya **`tc,trancare`** (*battery health* /
-  *battery care*) yang benar-benar kehilangan fungsi karena tidak ada source
-  modul stock-nya. Penjelasan lengkap ada di [DEVICES §Temuan](DEVICES.md#temuan).
+- **Semua komponen fungsional di overlay sudah tercover:** dari 4 node tanpa
+  driver terpisah (`tc_adapter_control`, `tc_trancare`, `tc_pe5`,
+  `md1_sim1_hot_plug_eint-eint`), tidak ada yang menghilangkan fungsi hardware
+  maupun *battery health*. Hasil RE biner `tc_trancare.ko` stock memastikan
+  `tc,trancare` hanya jembatan telemetri ke `transsion_tranlog.ko` (**skip**),
+  sementara *battery health* dan `bat_cycle` tetap disediakan langsung oleh
+  `tc_charger_framework`. Penjelasan lengkap ada di
+  [DEVICES §Temuan](DEVICES.md#temuan).
 
 ## Tabel Perangkat Overlay
 

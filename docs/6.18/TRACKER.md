@@ -2,11 +2,8 @@
 
 Diperbarui: 2026-11-30 (UTC)
 
-> Dokumen ini adalah lanjutan dari [`STATUS.md`](STATUS.md).
-> Fokusnya bukan menambah fitur, tetapi menutup temuan dari log boot 6.18:
-> crash yang sudah punya fix, error non-fatal yang masih berulang, dan
-> keputusan mana yang **tidak boleh** dikejar karena memang disabled di
-> device tree stock.
+> Dokumen ini berfokus pada **analisis akar masalah, bukti log, commit fix, dan *known limitation*** pada port 6.18.
+> Untuk **status uji perangkat terkini, checklist item yang belum terverifikasi penuh, dan MD5 build terbaru**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
 >
 > Prinsip utama: **image selalu memakai DTB/DTBO stock**. DT di tree tidak
 > dipakai untuk membuat image, jadi jangan mengubah DT tree untuk mengejar
@@ -18,39 +15,20 @@ Diperbarui: 2026-11-30 (UTC)
 
 ## 1. Ringkasan
 
-### Yang Masih Terbuka & Belum Diuji
+Daftar topik dan keputusan teknis di dokumen ini (status uji perangkat terkini
+dirawat terpusat di [`STATUS.md`](STATUS.md)):
 
-- **Terbuka (userspace/SELinux):** service `tranhalconfig` vendor belum aktif (`222` AVC, `audit_lost: 21` di `6.18.65` — §5.5).
-- **Terbuka (stabilitas):** build uji 28 November (`6.18.65`, `vendor_dlkm` `54283b9f32b0f25a7f5a075f7235f834`) hang senyap setelah `39m22s` tanpa panic/KE; penyebab belum diketahui (§5.10).
-- **Verifikasi log tertunda:** fix IRQ `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`) dan class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`) sudah masuk image `ce7029e8c275` yang dipakai harian (§5.10), tetapi tangkapan `dmesg` boot awal pasca-fix belum didokumentasikan (§6).
-- **Belum diuji terpisah:** pengukuran recovery report rate touch GT9916 pasca sleep/wake pada kondisi `report_rate_switch=1` (§5.8), serta penambahan jumlah uji reboot dari TWRP untuk fix `panel-rm69220-vdo-x6871` (`175efc9f11d7` / `175263d9b928`; sudah beberapa kali aman, §5.9) dan pemantauan harian C3D (§5.9).
-- **Known limitation / skip:** ADSP (`disabled` di DTB stock — §4), wrapper `fpsgo.ko`/`trans_sched.ko` tanpa source (§5.6), serta TEE/Widevine (isu provisioning/TA — §5.7).
-
-Seluruh crash/Oops, RCU stall/MIUMPU, VP8/VP9/AV1, H.264/VENC, kamera/AIE, DPE `v4l2_fh`, CMDQ `vote mminfra`, thermal LVTS, dan error minor kernel (`kthread_run_worker`, `/proc/mtk_typec`) sudah **terverifikasi PASS** di perangkat nyata (`6.18.65`). Fix C3D dual-pipe juga **boot & PQ PASS** di perangkat (`6.18.65`), tinggal pemantauan harian agar gejala intermiten dipastikan tidak kambuh. Build uji 28 November (`gc985884f48da`) boot normal (`505` modul), tetapi stabilitas jangka panjangnya **belum PASS** karena hang senyap 29 November (§5.10).
-
-| Kategori | Status | Tindakan |
+| Bagian | Topik | Fokus dokumen |
 |---|---|---|
-| Oops/panic/RCU stall | **Terverifikasi PASS di device** | `0` kemunculan `Internal error`/`WARNING: CPU`/RCU stall/`[MIUMPU]srinfo_r 3` di boot `6.18.65` |
-| EMI MPU `SRINFO=3` + RCU stall | **Terverifikasi PASS di device** | `6ebc4934a74a` terkonfirmasi bersih di boot `6.18.65` (`EMIMPU: 0`) |
-| ADSP | **Known limitation / skip (stock DTB disabled)** | DTB stock `disabled` (`total 0` core); early boot `t=5.77s` masih mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` saat init lalu berhenti; audio `fs15xx` aktif |
-| Video VP8 / VP9 / AV1 | **Terverifikasi PASS di device** | VP9 (25 sesi s.d. 1080x1920), VP8 720p (120/120 frame, `132.0 fps`), AV1 720p/1080p (120/120 frame, `228.0 / 110.5 fps`), dan VENC 1080p@30fps PASS (`0` error) |
-| DPE `v4l2_fh` | **Terverifikasi PASS di device** | `0` `v4l2_open` WARN; `[DPE]DPE open`/`release` bersih di `6.18.65` |
-| CMDQ/GCE + MML | **Terverifikasi PASS di device** | `0` `vote mminfra on err` di boot `6.18.65`; display, kamera, codec, MML normal |
-| Thermal `lvts`/`soc_max` | **Terverifikasi PASS di device** | `0` `Failed to register lvts tz`; 40 zone aktif (`soc_max` `59.5°C` -> `72.6°C`) |
-| Touch (`gt9916_common` + `adaptive-ts`) | **Terverifikasi PASS di device** | Node & `vendor.hardware.trantp-service` aktif, `~352–354 Hz`, charger anti-noise PASS; sisa ukur sleep/wake pada `report_rate_switch=1` |
-| Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | **C3D boot PASS; fix panel TWRP-reboot aman beberapa kali, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) aktif normal (`0` `skip flip`/`SRAM config`/`flush failed`); fix `panel-rm69220` (`175efc9f11d7` / `175263d9b928`, `vendor_boot.img` `56f9d11ba8a44c348d96de2b8cabdc43`) lolos `8/8` KMI/ABI; reboot dari TWRP sudah beberapa kali dan aman, jumlah uji masih sedikit |
-| `tranhalconfig` | **Terbuka, userspace** | Masih `222` AVC & `audit_lost: 21` di `6.18.65`; perlu fix service/sepolicy vendor |
-| `fpsgo`/`trans_sched` | **Known limitation; skip di 6.18** | Jangan buat stub palsu; core FPSGO tetap jalan |
-| TEE/Widevine | **Skip (known limitation)** | Provisioning/TA, bukan DT/driver (sama dengan 6.12 port); cek `DRM Info`/DRM di-skip |
-| Error minor | **4 item fixed (2 PASS via log, 2 belum dicek dmesg); 9 item skip** | `kthread_run_worker` (`7d92fc24ce41`, `611ad1f`) & `/proc/mtk_typec` (`112de113630b`, `587a0a7`) PASS di `6.18.65`; IRQ `spmi-mtk-pmif` (`efe9fd0a24e5` / `64711ac3`) & class `tc_gauge` (`c57b6faadd68` / `f2b01e7c`) sudah masuk build `ce7029e8c275` yang dipakai harian, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
-
-Tidak ada `am_crash` atau `am_anr` di logcat historis yang dianalisis. Pada
-uji live penuh terakhir (25 November,
-`6.18.65-android17-6-g39d19ad1a460-rama982-4k`), seluruh fix kernel di atas
-sudah terverifikasi di perangkat nyata. Build uji 28 November
-(`gc985884f48da`) boot PASS, tetapi stabilitasnya belum PASS karena hang
-senyap 29 November (§5.10); item yang belum diuji atau masih terbuka
-ditandai eksplisit pada tiap subbagian.
+| §3 | Crash / Oops & EMI MPU / RCU stall | Analisis 7 Oops, RCU stall, `EMIMPU` + bukti `0` kemunculan di `6.18.65` (**ditutup**) |
+| §4 | ADSP | Keputusan **skip** karena `disabled` di DTB stock (`total 0` core) |
+| §5.1–§5.4 | Video VP8/VP9/AV1, VENC/AIE, DPE `v4l2_fh`, CMDQ, Thermal LVTS | Akar masalah, commit fix, dan bukti PASS di `6.18.65` (**ditutup**) |
+| §5.5 | `tranhalconfig` | Isu userspace/SELinux (`222` AVC, `audit_lost: 21` di boot `6.18.65`) |
+| §5.6–§5.7 | `fpsgo`/`trans_sched` & TEE/Widevine | **Known limitation / skip** (tanpa source wrapper / isu provisioning TEE) |
+| §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
+| §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
+| §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
+| §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
 
@@ -537,7 +515,7 @@ with stock DTB`) terkonfirmasi aktif di perangkat (`vendor_dlkm.img` md5
 
 ### 5.5 `tranhalconfig` — userspace/sepolicy
 
-**Status:** **Terbuka (userspace/SELinux)** (`222` AVC dan `audit_lost: 21` di `6.18.65`).
+**Status temuan (boot `6.18.65`):** **Terbuka (userspace/SELinux)** (`222` AVC dan `audit_lost: 21`; status terkini dicatat di [`STATUS.md`](STATUS.md)).
 
 **Gejala:**
 
@@ -710,7 +688,7 @@ provisioning TEE; cek `DRM Info` dan playback DRM dilewati).
 
 ### 5.8 Touch (`gt9916_common` + `adaptive-ts`) — dynamic report rate, `tppolldrv`, dan charger anti-noise
 
-**Status:** **PASS di `6.18.65`** (`~352–354 Hz` & charger anti-noise aktif; sisa ukur recovery sleep/wake pada `report_rate_switch=1`).
+**Status verifikasi awal (`6.18.65`):** **PASS** (`~352–354 Hz` & charger anti-noise aktif; status pengukuran `report_rate_switch=1` dicatat di [`STATUS.md`](STATUS.md)).
 
 **Gejala:** pergerakan sentuh di port terasa kurang mulus dibandingkan stock
 pada panel 120/144 Hz meskipun kecepatan SPI (`8 MHz`), resolusi 16x, dan
@@ -782,8 +760,7 @@ runtime, `9.843` simbol ABI).
     `GTP-ERR`: `0`); log resume mencatat
     `[GTP-INF][goodix_report_rate_switch:191] Enter 0 game report rate successful!`.
   - Nilai `/proc/report_rate_switch` dikembalikan ke `0`.
-- **Belum diuji terpisah:** pengukuran ulang recovery report rate sesudah
-  sleep/wake khususnya pada kondisi `report_rate_switch=1`.
+- **Skenario lanjutan (status dicatat di [`STATUS.md`](STATUS.md)):** pengukuran ulang recovery report rate sesudah sleep/wake khususnya pada kondisi `report_rate_switch=1`.
 - **Periferal lain terkonfirmasi aktif pada sesi yang sama:** `aw22xxx_led`
   (`3-006a`), `fs15xx` (`6-0034`/`6-0035`), `hl7139a` (`1-0055`/`7-0055`),
   `fuelgauged` (`charge_full=5000000`, `Charging`), `/dev/goodix_fp`,
@@ -791,7 +768,7 @@ runtime, `9.843` simbol ABI).
 
 ### 5.9 Display C3D dual-pipe (layar setengah hijau/biru intermiten)
 
-**Status:** **Boot PASS di `6.18.65` (`ac19f94d5e3e`, `b0786849b492`); pantau pemakaian harian.**
+**Status verifikasi awal:** Fix C3D (`ac19f94d5e3e`) boot PASS di `6.18.65` dan fix panel (`175efc9f11d7`) lolos build `6.18` serta `8/8` KMI/ABI; status uji terkini ada di [`STATUS.md`](STATUS.md).
 
 Gejala di perangkat: separuh kanan layar dual-pipe (`1080x2436`) sesekali
 berwarna hijau/biru, lalu normal kembali setelah layar dimatikan dan
@@ -837,8 +814,7 @@ Internal error: 0 / WARNING: CPU: 0 / Oops: 0 / rcu_preempt detected stalls: 0 /
 EMIMPU: 0 / MIUMPU: 0 / skip flip: 0 / SRAM config: 0 / force_sram_apb mismatch: 0 / flush failed: 0
 ```
 
-- **Uji belum selesai:** pemantauan pemakaian harian jangka panjang untuk
-  memastikan gejala intermiten setengah hijau/biru tidak berulang.
+- **Pemantauan / diagnosa:** pantau pemakaian harian untuk memastikan gejala intermiten setengah hijau/biru tidak berulang (status uji terkini dicatat di [`STATUS.md`](STATUS.md)).
 
 #### Kasus lanjutan: setengah layar langsung saat boot animation pasca reboot dari TWRP
 
@@ -882,12 +858,9 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `56f9d11ba8a44c348d96de2b8cabdc43`, `221` modul, `dtb` identik stock
   `ead6a965b0aaacc2a9c520721693f342`): lolos **8/8** `verify-kmi-abi.py`
   (`9.877` simbol ABI, `487` modul) dan `check-private-structs.py` PASS.
-- **Hasil uji:** reboot berulang dari TWRP pada `vendor_boot.img` ini sudah
-  dilakukan beberapa kali dan semuanya aman. Jumlah pasti dan durasi belum
-  dicatat, sehingga belum dianggap terverifikasi penuh.
-- **Uji belum selesai:** tambah jumlah reboot TWRP dan catat hasilnya. Bila
-  gejala muncul lagi sebelum screen off/on, tangkap `dmesg` + `mtkfb diagnose`
-  saat gejala masih aktif.
+- **Tindak lanjut & diagnosa:** ulangi reboot dari TWRP dan catat hasilnya di
+  [`STATUS.md`](STATUS.md). Bila gejala muncul lagi sebelum screen off/on,
+  tangkap `dmesg` + `mtkfb diagnose` saat gejala masih aktif.
 
 ### 5.10 Stabilitas: hang senyap 29 November 2026
 
@@ -915,7 +888,13 @@ Catatan bukti: snapshot console berisi `210` baris rusak dari `1.801` baris
 rusak/`0` NUL; `ramoops` di perangkat ini memakai `ecc=0`. Penyebab korupsi
 buffer ini belum dijelaskan dan bisa jadi petunjuk terpisah.
 
-Status: **empat perbaikan sudah diterapkan dan di-build pada `6.18` (lulus `8/8` `verify-kmi-abi.py` dan `scan-cfi-tracepoints.py`); sejak diterapkan, perangkat belum hang lagi menurut pengalaman pemakaian harian (belum ada log durasi uji); port `6.12` sudah di-commit (belum di-build).**
+Empat perbaikan telah diterapkan dan di-build pada `6.18` (lulus `8/8`
+`verify-kmi-abi.py` dan `scan-cfi-tracepoints.py` pada repack `ce7029e8c275`:
+`vendor_boot` `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm`
+`72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm`
+`8451185081b81f123677c4a733971bc0`); port `6.12` sudah di-commit (belum
+di-build). Status pemakaian harian dan uji stabilitas terkini dicatat di
+[`STATUS.md`](STATUS.md).
 
 Audit statis tumpukan `scheduler` mengidentifikasi akar masalah hang senyap terkuat bersama tiga cacat sinkronisasi tambahan (`COMMIT-AUDIT` batch pasca-hang):
 
@@ -924,7 +903,11 @@ Audit statis tumpukan `scheduler` mengidentifikasi akar masalah hang senyap terk
 3. **Leak refcount & overwrite `runnable_vip` (`vip.c` `5a4588b24d7d` / `ac07c45b`):** validasi `task_current_donor()`, `task_is_blocked()`, `sched_delayed`, `vip_push_head`, dan `balance_push_callback` di `vip_queue_push_callback()`, serta kosongkan `per_cpu(runnable_vip, src_rq->cpu)` di `vip_push_runnable()`.
 4. **Loop tak berujung `migrate_tasks()` saat `__migrate_task()` dibatalkan (`core_pause.c` `ce7029e8c275` / `4d4b3c5c`):** detach ke `percpu_kthreads` ketika `__migrate_task()` mengembalikan `dead_rq`.
 
-**Uji belum selesai:** catat durasi dan hasil pemakaian harian dengan image repack terbaru (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`, `vendor_dlkm` `72c95eb2800f535a1be0468b9d139aa6`, `odm_dlkm` `8451185081b81f123677c4a733971bc0`). Jika hang tetap berulang, tunggu `hang_detect` minimal `300` detik sebelum reset, tangkap `dmesg` + `/proc/<pid>/stack` bila `adb` masih hidup, serta uji isolasi `echo 0 > /sys/kernel/sched_proxy_exec/enable`.
+**Prosedur tangkap bukti bila hang berulang:** tunggu `hang_detect` minimal
+`300` detik sebelum reset agar snapshot panic/KE sempat ditulis ke `ramoops`,
+tangkap `dmesg` + `/proc/<pid>/stack` bila `adb` masih hidup, serta uji
+isolasi `echo 0 > /sys/kernel/sched_proxy_exec/enable`. Catat hasil dan durasi
+uji ke [`STATUS.md`](STATUS.md).
 
 ## 6. Error Minor/Rendah
 
@@ -944,8 +927,8 @@ DTB/DTBO stock, dan biner `.ko` stock SP20:
 | `fgauged: open .../cus_save_data fail`, `nv_fail(1)` | **Skip (userspace)** | Daemon `fuelgauged` saat file kalibrasi kustom belum tersedia; pengisian baterai normal |
 | `healthd: battery...Path not found` | **Skip (userspace / kosmetik)** | Health HAL mencari properti opsional yang tidak ada di DT stock |
 | `WARNING: CPU ... rcu_note_context_switch`, `Workqueue: ... susfs_guard_lkm` | **Skip (modul pihak ketiga)** | Berasal dari modul root KernelSU/SUSFS, bukan source port kernel |
-| `spmi-mtk ... error -EINVAL: request_irq(4294967290)` + `request event_N irq fail` | **Fixed (`efe9fd0a24e5` / `64711ac3`); belum dicek dmesg** | `platform_get_irq_byname("pmif_irq")` gagal karena DTB stock tidak punya `pmif_irq`, tetapi handler tetap diminta dengan IRQ `-6`. Loop registrasi handler kini di-guard `irq >= 0`; register `irq-event-en` tetap diprogram. |
-| `sysfs: cannot create duplicate filename '/class/MT_pmic_adc_cali'` | **Fixed (`c57b6faadd68` / `f2b01e7c`); belum dicek dmesg** | `mt6375-gauge` sudah memiliki class/char device tersebut; `tc_gauge` kini berhenti bila power supply `mt6375-gauge` ada. Bergantung urutan probe: bila urutan berubah, WARN dapat muncul dari sisi `mt6375-gauge`. |
+| `spmi-mtk ... error -EINVAL: request_irq(4294967290)` + `request event_N irq fail` | **Fixed (`efe9fd0a24e5` / `64711ac3`)** | `platform_get_irq_byname("pmif_irq")` gagal karena DTB stock tidak punya `pmif_irq`, tetapi handler tetap diminta dengan IRQ `-6`. Loop registrasi handler kini di-guard `irq >= 0`; register `irq-event-en` tetap diprogram. |
+| `sysfs: cannot create duplicate filename '/class/MT_pmic_adc_cali'` | **Fixed (`c57b6faadd68` / `f2b01e7c`)** | `mt6375-gauge` sudah memiliki class/char device tersebut; `tc_gauge` kini berhenti bila power supply `mt6375-gauge` ada. Bergantung urutan probe: bila urutan berubah, WARN dapat muncul dari sisi `mt6375-gauge`. |
 
 Build gabungan fix minor (`6.18.65-android17-6-g39d19ad1a460-rama982-4k`, 487
 modul runtime, `9.843` simbol ABI) lolos **8/8** `verify-kmi-abi.py`
@@ -959,89 +942,16 @@ perangkat (`495` modul termuat, `already registered: 0`, `blocked for more than:
 [    6.744203] tran-extcon-usb extcon_usb: tran_usb_extcon_procfs_init ret:0
 ```
 
-Tabel di atas juga memuat dua fix yang masuk setelah set uji tersebut:
-fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` sudah dibangun dan terpasang pada
-repack `ce7029e8c275` (`vendor_boot` `514e4b59e6482123c23bc60f920c926b`),
-tetapi tangkapan `dmesg` boot awal pasca-fix belum diambil dan diverifikasi.
+Dua fix lanjutan pada tabel di atas (`spmi-mtk-pmif` dan `tc_gauge`) sudah ikut
+terkemas pada repack `ce7029e8c275` (`vendor_boot`
+`514e4b59e6482123c23bc60f920c926b`); status verifikasi `dmesg` boot awal
+pasca-fix dicatat di [`STATUS.md`](STATUS.md).
 
-## 7. Verifikasi Setelah Fix
+## 7. Batasan dan Catatan
 
-Status verifikasi pada uji live `6.18.65-android17-6-g39d19ad1a460-rama982-4k`:
-
-1. Build dan flash dengan DTB/DTBO stock (`dtb` byte-identical, `dtbo.img`
-   stock) — **PASS**.
-2. Boot normal dan periksa log kernel (`dmesg`) — **PASS**.
-3. Tidak ada `Internal error`, `WARNING: CPU`, `rcu_preempt detected stalls`,
-   maupun `[MIUMPU]srinfo_r 3` — **PASS** (semuanya `0` kemunculan). Pada boot
-   segar `t=5.77s`, ADSP mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x
-   `invalid cid` saat init karena DTB stock `disabled` (`total 0` core) lalu
-   berhenti; audio normal.
-4. Video VP8, VP9, dan AV1: `25` sesi `Init Vdec OK bs VP90`, plus uji
-   decode hardware VP8 720p (`c2.mtk.vpx.decoder`, 120/120 frame, `132.0 fps`)
-   dan AV1 720p/1080p (`c2.mtk.av1.decoder`, 120/120 frame, `228.0 / 110.5 fps`),
-   `0` error/penolakan codec — **PASS**.
-5. Tidak ada `v4l2_open` WARN (`0`) dan `vote mminfra on err:1` (`0`); kamera,
-   AIE, flashlight, encoder 1080p@30fps, codec, dan MML berjalan — **PASS**.
-6. `/sys/class/thermal`: `40` zone aktif (38 base stock + `mt6375-gauge` +
-   `battery`), `soc_max` valid dan responsif (`59.5°C` -> `72.6°C`), `0`
-   `Failed to register lvts tz` — **PASS** (catatan: `apu2` `No data available`
-   saat idle, `camera0..4` belum didaftarkan `imgsensor`).
-7. Service `tranhalconfig` — **masih terbuka (userspace/SELinux)**: `222`
-   AVC dan `audit_lost: 21`.
-8. Tidak ada crash dari `trans_sched`/`fpsgo`; `mtk_fpsgo_v8.ko` tetap
-   terpasang — **PASS** (known limitation 6.18).
-9. Cek level Widevine dengan `DRM Info` & playback DRM — **skip** (known
-   limitation non-kernel / provisioning TEE).
-10. Touch GT9916: 4 node kontrol + `vendor.hardware.trantp-service` aktif,
-    `getevent -lt` terukur `~352–354 Hz`, `charger mode in/out` & `resume restore charger mode`
-    tanpa `failed send charger_cmd` — **PASS** (recovery pasca sleep/wake
-    pada `report_rate_switch=1` **belum diukur terpisah**).
-11. Display dual-pipe: C3D (`ac19f94d5e3e`, `b0786849b492`) pada boot `6.18.65`
-    & PQ aktif normal (`persist.vendor.sys.pq.disp.c3d.bypass=0`, `0`
-    `skip flip`/`SRAM config`/`flush failed`) — **Boot PASS** (pemantauan
-    pemakaian harian tetap berjalan); fix `panel-rm69220` pasca reboot TWRP
-    (`175efc9f11d7`, `175263d9b928`, `vendor_boot.img`
-    `56f9d11ba8a44c348d96de2b8cabdc43`) lulus `8/8` KMI/ABI; reboot dari TWRP
-    sudah beberapa kali aman, namun jumlah uji masih sedikit sehingga belum
-    dianggap terverifikasi penuh.
-12. Stabilitas pasca-fix proxy execution — **dipakai harian tanpa hang
-    berulang; perlu log durasi uji**: boot 28 November berhasil (`505` modul),
-    tetapi sistem hang senyap 29 November setelah `39m22s` tanpa panic/KE
-    (§5.10). Ke-4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`)
-    sudah dibuild (`8/8` KMI/ABI + `0` mismatch KCFI) pada repack `ce7029e8c275`
-    (`514e4b59e6482123c23bc60f920c926b`) dan dipakai harian tanpa hang lagi,
-    tetapi catatan durasi uji terstruktur di perangkat **belum
-    didokumentasikan**.
-
-## 8. Urutan Kerja yang Disarankan
-
-| Prioritas | Pekerjaan | Status / Alasan |
-|---|---|---|
-| P0 | Verifikasi crash/EMI pasca-fix dengan log baru | **Selesai (PASS di `6.18.65`)** — 7 Oops + RCU stall + EMI `0` kemunculan |
-| P0 | Video VP9 / VP8 / AV1 | **Selesai (PASS di `6.18.65`)** — VP9, VP8 720p, dan AV1 720p/1080p terverifikasi PASS (`0` error) |
-| P1 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | **C3D boot PASS; panel fix aman beberapa kali di reboot TWRP** (`175efc9f11d7`, `175263d9b928`, `56f9d11ba8a44c348d96de2b8cabdc43`); sisa menambah jumlah uji dan mencatat hasilnya |
-| P1 | Pastikan DTB/DTBO stock yang dipakai, bukan DT tree | **Selesai (PASS di `6.18.65`)** — ADSP `disabled` sesuai stock |
-| P1 | Thermal LVTS: verifikasi fix di device | **Selesai (PASS di `6.18.65`)** — 40 zone aktif, `soc_max` responsif |
-| P1 | `tranhalconfig` | **Terbuka (userspace)** — `222` AVC & `audit_lost: 21`, perlu fix vendor/sepolicy |
-| P1 | Stabilitas 6.18 (hang senyap) | **Dipakai harian tanpa hang berulang; perlu log durasi uji** — `6fbdc0abdbe2`..`ce7029e8c275` (§5.10, `514e4b59e6482123c23bc60f920c926b`); catat durasi uji dan cek akar hang |
-| P1 | DPE `v4l2_fh`: verifikasi fix isp_70 di device | **Selesai (PASS di `6.18.65`)** — `0` `v4l2_open` WARN |
-| P1 | Touch GT9916 (`adaptive-ts` + `gt9916_common`) | **PASS di `6.18.65`**; sisa ukur recovery sleep/wake pada `report_rate_switch=1` |
-| P3 | CMDQ `vote mminfra`: verifikasi di device | **Selesai (PASS di `6.18.65`)** — `0` `vote mminfra on err` |
-| P3 | `trans_sched`/`fpsgo` wrapper: skip | **Skip** — stub tidak memberi fungsi; full RE terlalu besar |
-| P3 | TEE/Widevine | **Skip** — bukan regresi 6.18; isu provisioning/TA vendor, cek `DRM Info` dilewati |
-| P3 | Error minor | **4 item fixed (2 PASS via log, 2 belum dicek dmesg); 9 item lain di-skip** — `7d92fc24ce41`/`611ad1f` & `112de113630b`/`587a0a7` PASS di `6.18.65`; `spmi-mtk-pmif` & `tc_gauge` masuk `ce7029e8c275`, belum dicek di `dmesg` |
-
-## 9. Batasan dan Catatan
-
-- Hasil verifikasi live pada `6.18.65-android17-6-g39d19ad1a460-rama982-4k`
-  sudah menutup temuan crash, ADSP, VP8/VP9/AV1, DPE, CMDQ, thermal LVTS, dan
-  touch di atas; pengujian yang belum lengkap atau belum terdokumentasi
-  (penambahan jumlah uji reboot TWRP yang tercatat untuk fix `panel-rm69220`
-  `56f9d11ba8a44c348d96de2b8cabdc43`, pemantauan harian C3D, recovery
-  sleep/wake `report_rate_switch=1`, verifikasi `dmesg` `spmi-mtk-pmif`/
-  `tc_gauge`, serta pencatatan durasi stabilitas jangka panjang dan akar hang
-  senyap 29 November §5.10) tetap dicatat eksplisit, sedangkan
-  TEE/Widevine masuk kategori skip.
+- Status uji perangkat terkini (item yang sudah PASS, belum terdokumentasi
+  penuh, atau di-skip) beserta MD5 build rujukan dirawat terpusat di
+  [`STATUS.md`](STATUS.md).
 - Dokumen ini tidak mengubah kode. Perubahan tetap harus melalui commit baru
   sesuai aturan commit di `AGENTS.md` (prefix `6.18:` di manifest; format
   kernel dengan akhiran `for 6.18` di repo kernel/vendor bila khusus 6.18).

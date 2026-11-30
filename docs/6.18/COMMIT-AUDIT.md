@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-11-30 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan
 
-> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Sebagian fix awal sudah diverifikasi lewat `dmesg`; build terbaru `ce7029e8c275` (mencakup `spmi-mtk-pmif`/`tc_gauge` dan 4 fix scheduler/`task_turbo` untuk [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) sudah dipakai harian oleh maintainer tanpa hang berulang, tetapi verifikasi `dmesg` dan durasi uji terstruktur belum didokumentasikan. Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk status boot terkini lihat [`STATUS.md`](STATUS.md), daftar isu log di [`TRACKER.md`](TRACKER.md), dan audit API 6.13–6.18 sebelumnya di [`API-AUDIT.md`](API-AUDIT.md).
+> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta batch `spmi-mtk-pmif`/`tc_gauge` dan 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`, [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk **status uji perangkat terkini dan checklist item belum terverifikasi**, lihat [`STATUS.md`](STATUS.md); daftar analisis log ada di [`TRACKER.md`](TRACKER.md) dan audit API 6.13–6.18 di [`API-AUDIT.md`](API-AUDIT.md).
 
 ## Kebijakan & Ringkasan
 
@@ -282,13 +282,13 @@ Verifikasi build, repack, & uji live `6.18` (`0f5b97affe91`):
 - `tools/check-private-structs.py`: PASS `3/3` (`vb2_dc_buf`, `0` untracked structs, `110` entri `ack_headers.bzl`).
 - Build `user` `6.18`: selesai sukses (`5548` aksi, `0` compiler warning baru pada `balance.c`, `vip.c`, `task_turbo.c`).
 - Repack & `tools/verify-kmi-abi.py`: PASS `8/8` (`GKI release: 6.18.65-android17-6-gc985884f48da-4k`, `9877` simbol ABI, `0` mismatch, `487` modul).
-- MD5 artefak repack terbaru (`6.18`):
+- MD5 artefak repack batch proxy execution (`6.18`, `fb1b344d97c2`):
   - `vendor_boot.img`: `2b0728cc9b7b5ff1f6603fa4cb990dc7` (`67108864` B)
   - `vendor_dlkm.img`: `54283b9f32b0f25a7f5a075f7235f834` (`24551424` B; `209` modul)
   - `odm_dlkm.img`: `5a7163405eecdd5139ee4c4a9ba05e4e` (`4206592` B; `57` modul)
 - Checkpatch pesan commit: `0` error pada kedua branch `alps-kernel_device_modules`.
 - **Uji live perangkat (`vendor_dlkm.img` `54283b9f32b0f25a7f5a075f7235f834`):** **PASS** boot penuh ke sistem Android (`sys.boot_completed=1`, `vendor.all.modules.ready=1`, `505` modul dimuat termasuk `scheduler`/`task_turbo`/`mtk_fpsgo_v8`/`vip_engine`, layanan `fpsgo` aktif, `0` `put_prev_entity`/`set_next_entity`/`WARNING:`/`Oops` baru di `dmesg`).
-- Status belum diuji: branch `6.12` (`1e21bf056aa0`..`fb1b344d97c2`) **belum** di-build. Pada 29 November 2026 (WIB) build ini mengalami hang senyap setelah ±`39m22s` tanpa panic/KE baru; penyebab belum diketahui dan uji stabilitas perlu diulang ([`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)).
+- **Status historis batch ini:** branch `6.12` (`1e21bf056aa0`..`fb1b344d97c2`) **belum** di-build. Pada 29 November 2026 (WIB) build ini mengalami hang senyap setelah ±`39m22s` tanpa panic/KE baru; tindak lanjut ada pada subbagian pasca-hang di bawah dan [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
 
 ### Fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` (6.18.65)
 
@@ -314,7 +314,9 @@ Verifikasi dan catatan:
 - Build `user` `6.18` sukses; tidak ada compiler warning baru (warning
   `-Wmissing-prototypes` pada `tc_gauge.c` sudah ada sebelumnya).
 - Checkpatch keempat commit: `0` error, `0` warning.
-- Belum diverifikasi via `dmesg`: pada saat commit dibuat image belum di-repack/flash; kedua fix kemudian ikut terkemas pada build `ce7029e8c275` (`514e4b59e6482123c23bc60f920c926b`) yang dipakai harian, namun tangkapan `dmesg` boot awal belum didokumentasikan, dan branch `6.12` belum di-build.
+- Keduanya ikut terkemas pada repack `ce7029e8c275` (`vendor_boot`
+  `514e4b59e6482123c23bc60f920c926b`); branch `6.12` belum di-build, dan status
+  verifikasi `dmesg` boot awal pasca-fix dicatat di [`STATUS.md`](STATUS.md).
 - Fix `spmi` menutup ketiga pemanggil. Fix `tc_gauge` bergantung urutan
   probe: hanya aktif bila `mt6375-gauge` sudah mendaftarkan power supply-nya;
   bila urutan berubah, WARN dapat muncul dari sisi `mt6375-gauge`.
@@ -336,12 +338,12 @@ Verifikasi build & keamanan ABI `6.18` (`ce7029e8c275`):
 - Build `user` `6.18`: selesai sukses (`11` aksi inkremental, `0` compiler warning baru pada baris ubahan `task_turbo.c`, `vip.c`, dan `core_pause.c`).
 - Repack & `tools/verify-kmi-abi.py`: **PASS 8/8** (`GKI release: 6.18.65-android17-6-gc985884f48da-4k`, `9877` simbol ABI, `0` mismatch, `487` modul).
 - `tools/scan-cfi-tracepoints.py`: **PASS** (`487` modul, `99` pasangan diperiksa, `9` nama tidak berpasangan, `0` mismatch KCFI).
-- MD5 artefak repack terbaru (`6.18`):
+- MD5 artefak repack `ce7029e8c275` (`6.18`):
   - `vendor_boot.img`: `514e4b59e6482123c23bc60f920c926b` (`221` modul)
   - `vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)
   - `odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)
 - Checkpatch pesan commit: `0` error (`0` warning) pada kedua branch `alps-kernel_device_modules`.
-- **Status uji & batasan:** build `ce7029e8c275` sudah di-flash dan dipakai sebagai perangkat harian oleh maintainer (sejak itu belum ada hang yang tercatat), tetapi catatan durasi uji terstruktur serta verifikasi `dmesg` untuk `spmi-mtk-pmif`/`tc_gauge` belum didokumentasikan, dan branch `6.12` (`00806f0a`..`4d4b3c5c`) **belum** di-build.
+- **Status build & uji:** seluruh verifikasi kompilasi, `3/3` struct privat, `8/8` KMI/ABI, dan `0` mismatch KCFI di `6.18` lulus; branch `6.12` (`00806f0a`..`4d4b3c5c`) **belum** di-build. Status pemakaian harian, durasi uji, dan verifikasi `dmesg` di perangkat dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
 

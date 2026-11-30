@@ -16,7 +16,7 @@
 ## Referensi donor 6.18
 
 Dump OPPO PMX110 (MediaTek 6.18) sudah dianalisis; lihat
-[`PMX110-REFERENCE.md`](../../6.18/PMX110-REFERENCE.md). Bukti utamanya:
+[`PMX110-REFERENCE.md`](PMX110-REFERENCE.md). Bukti utamanya:
 `clk-common.ko` OOT mengekspor `mtk_alloc_clk_data`/`mtk_clk_register_plls`,
 dan modul 6.18 memakai `hrtimer_setup`, `timer_delete`,
 `wakeup_source_register`, `devm_power_supply_get_by_reference`,
@@ -167,7 +167,7 @@ memakai `cpufreq_cpu_get`, `mtk-mmc` memakai `mmc_host_can_gpio_cd`,
 heap memakai `DMA_BUF_HEAP`, `scheduler` memakai `pick_task(rq, rf)`
 tanpa `entity_eligible`, GED tanpa notifier fbdev, dan `apu_top` memakai
 `devfreq_add_governor` + header privat `governor.h`. Detail ada di
-[`PMX110-REFERENCE.md`](../../6.18/PMX110-REFERENCE.md).
+[`PMX110-REFERENCE.md`](PMX110-REFERENCE.md).
 
 ## Hasil build penuh 6.18 (2026-11-23)
 

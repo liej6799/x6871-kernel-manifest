@@ -159,7 +159,7 @@ cd "$HOME/x6871-kernel-manifest"
 - [`TRACKER.md`](TRACKER.md) — analisis akar masalah, bukti log, commit fix, dan *known limitation*
 - [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 pada modul OOT
 - [`API-AUDIT.md`](API-AUDIT.md) — audit perubahan semantik API 6.13–6.18 dan scan KCFI
-- [`PMX110-REFERENCE.md`](PMX110-REFERENCE.md) — referensi biner `.ko` OPPO PMX110 (MediaTek 6.18)
+- [`PMX110-REFERENCE.md`](../archive/6.18/PMX110-REFERENCE.md) — arsip referensi biner `.ko` OPPO PMX110 (MediaTek 6.18, Fase 2)
 - [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md) — patch policy SELinux `firmware_load`
 - [`PLAN-INITIAL.md`](../archive/6.18/PLAN-INITIAL.md) — arsip rencana awal Fase 0–5
 - [`BRINGUP-LOG.md`](../archive/6.18/BRINGUP-LOG.md) — arsip kronologi bringup `test1`–`test13`, analisa MIUMPU/APU, dan regresi audio DPCM

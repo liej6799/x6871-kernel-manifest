@@ -15,8 +15,8 @@ Safeguards enforced (exit non-zero on any failure):
 
 Usage:
   ./tools/verify-kmi-abi.py
-  ./tools/verify-kmi-abi.py --kver 6.18 --ws "$HOME/6.18/ws" \\
-      --out-dir "$HOME/6.18/ws/out_bazel_6.18" \\
+  ./tools/verify-kmi-abi.py --kver 6.18 --ws "$HOME/x6871-6.18/ws" \\
+      --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18" \\
       --vb-dir "$HOME/tmp/vbwork-twrp/build/unzip_boot/root.1/lib/modules" \\
       --vd-dir "$HOME/x6871-out/dlkm-latest-work/vendor_dlkm/lib/modules" \\
       --od-dir "$HOME/x6871-out/dlkm-latest-work/odm_dlkm/lib/modules"
@@ -203,15 +203,28 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
                     errors.append(f"{part}/modules.dep: references missing module {item}")
 
 
+def default_workspace(kver_arg: str) -> str:
+    env_ws = os.environ.get("KERNEL_ROOT")
+    if env_ws:
+        return env_ws
+    home = os.path.expanduser("~")
+    candidates = (
+        [os.path.join(home, "x6871-6.18/ws"), os.path.join(home, "6.18/ws")]
+        if kver_arg == "6.18"
+        else [os.path.join(home, "x6871-kernel"), os.path.join(home, "x6871-clean/ws")]
+    )
+    for path in candidates:
+        if os.path.isdir(path):
+            return path
+    return candidates[0]
+
+
 def main():
     home = os.path.expanduser("~")
-    default_ws = os.path.join(home, "x6871-kernel")
-    if not os.path.isdir(default_ws) and os.path.isdir(os.path.join(home, "x6871-clean/ws")):
-        default_ws = os.path.join(home, "x6871-clean/ws")
     ap = argparse.ArgumentParser(description="Verify X6871 modules against pure GKI KMI/ABI.")
     ap.add_argument("--kver", default=os.environ.get("KVER", "6.12"),
                     help="kernel version profile (default: 6.12)")
-    ap.add_argument("--ws", default=os.environ.get("KERNEL_ROOT", default_ws))
+    ap.add_argument("--ws", default=None)
     ap.add_argument("--out-dir", help="Bazel output user root (default: <workspace>/out_bazel)")
     ap.add_argument(
         "--vb-dir",
@@ -226,6 +239,8 @@ def main():
         help="require exact vermagic string match instead of KMI + flags match",
     )
     args = ap.parse_args()
+    if not args.ws:
+        args.ws = default_workspace(args.kver)
 
     for tool in ("git", "llvm-objcopy", "readelf", "modinfo"):
         if shutil.which(tool) is None:

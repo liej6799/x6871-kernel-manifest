@@ -144,12 +144,12 @@ def main():
     ap.add_argument("--ws", default=None)
     args = ap.parse_args()
 
-    ws = args.ws
+    ws = args.ws or os.environ.get("KERNEL_ROOT")
     if not ws:
         if args.kver == "6.18":
-            ws = os.path.join(home, "6.18/ws")
+            ws = os.path.join(home, "x6871-6.18/ws")
             if not os.path.isdir(ws):
-                ws = os.path.join(home, "x6871-6.18/ws")
+                ws = os.path.join(home, "6.18/ws")
         else:
             ws = os.path.join(home, "x6871-kernel")
 

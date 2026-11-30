@@ -18,10 +18,15 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-DEFAULT_WS="$HOME/x6871-kernel"
-[ -d "$DEFAULT_WS" ] || [ ! -d "$HOME/x6871-clean/ws" ] || DEFAULT_WS="$HOME/x6871-clean/ws"
-KERNEL_ROOT=${KERNEL_ROOT:-$DEFAULT_WS}
 KVER=${KVER:-6.12}
+if [ "$KVER" = "6.18" ]; then
+    DEFAULT_WS="$HOME/x6871-6.18/ws"
+    [ -d "$DEFAULT_WS" ] || [ ! -d "$HOME/6.18/ws" ] || DEFAULT_WS="$HOME/6.18/ws"
+else
+    DEFAULT_WS="$HOME/x6871-kernel"
+    [ -d "$DEFAULT_WS" ] || [ ! -d "$HOME/x6871-clean/ws" ] || DEFAULT_WS="$HOME/x6871-clean/ws"
+fi
+KERNEL_ROOT=${KERNEL_ROOT:-$DEFAULT_WS}
 KCODE=64_k6${KVER#6.}
 TREE="$KERNEL_ROOT/kernel_device_modules-$KVER"
 TMPDIR=${TMPDIR:-$HOME/tmp}

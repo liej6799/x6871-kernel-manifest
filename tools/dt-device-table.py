@@ -142,7 +142,8 @@ def group_for(comp, path):
 
 
 def short(path):
-    for marker in ("kernel_device_modules-6.12/", "vendor/mediatek/kernel_modules/"):
+    for marker in ("kernel_device_modules-6.12/", "kernel_device_modules-6.18/",
+                   "vendor/mediatek/kernel_modules/"):
         if marker in path:
             return path.split(marker, 1)[1]
     return path

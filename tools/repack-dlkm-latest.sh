@@ -4,9 +4,9 @@
 #   - Uses AOSP prebuilts/kernel-build-tools (mkfs.erofs + avbtool + fec)
 #   - Strips debug info and regenerates modules.{dep,alias,softdep} via depmod
 #   - Automatically excludes protected GKI modules (from kernel-6.12/modules.bzl
-#     minus _COMMON_UNPROTECTED_MODULES_LIST) from vendor_dlkm/odm_dlkm so
-#     official Google GKI boot.img + system_dlkm.img will not reject them
-#     with CONFIG_MODULE_SIG_PROTECT (-EACCES)
+#     or common/bazel/modules_private.bzl minus _COMMON_UNPROTECTED_MODULES_LIST)
+#     from vendor_dlkm/odm_dlkm so official Google GKI boot.img + system_dlkm.img
+#     will not reject them with CONFIG_MODULE_SIG_PROTECT (-EACCES)
 #   - Verifies AVB hashtree footers with `avbtool verify_image`
 #
 # Usage:
@@ -15,10 +15,15 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-DEFAULT_WS="$HOME/x6871-kernel"
-[ -d "$DEFAULT_WS" ] || [ ! -d "$HOME/x6871-clean/ws" ] || DEFAULT_WS="$HOME/x6871-clean/ws"
-KERNEL_ROOT=${KERNEL_ROOT:-$DEFAULT_WS}
 KVER=${KVER:-6.12}
+if [ "$KVER" = "6.18" ]; then
+    DEFAULT_WS="$HOME/x6871-6.18/ws"
+    [ -d "$DEFAULT_WS" ] || [ ! -d "$HOME/6.18/ws" ] || DEFAULT_WS="$HOME/6.18/ws"
+else
+    DEFAULT_WS="$HOME/x6871-kernel"
+    [ -d "$DEFAULT_WS" ] || [ ! -d "$HOME/x6871-clean/ws" ] || DEFAULT_WS="$HOME/x6871-clean/ws"
+fi
+KERNEL_ROOT=${KERNEL_ROOT:-$DEFAULT_WS}
 KCODE=64_k6${KVER#6.}
 if [ -d "$KERNEL_ROOT/kernel-$KVER" ]; then GKI_DIR="kernel-$KVER"; else GKI_DIR="common"; fi
 OUT_DIR=${OUT_DIR:-$(dirname "$KERNEL_ROOT")/out}

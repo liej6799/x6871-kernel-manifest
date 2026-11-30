@@ -33,9 +33,10 @@ detail tersebut di sini.
   (`x6871-android17-6.18` dan `x6871-android16-6.12`), tetapi tidak perlu build
   **6.12** kecuali diminta.
 - Status pemakaian: **6.18-lts** dipakai sebagai perangkat harian oleh
-  maintainer dan dinilai cukup stabil, tetapi belum punya image rilis publik.
-  **6.12** pernah teruji di perangkat sebelum commit disamakan dengan 6.18,
-  dan belum dibangun atau diuji ulang sejak itu.
+  maintainer dan belum punya image rilis publik; **6.12** pernah teruji
+  di perangkat sebelum commit disamakan dengan 6.18 dan belum dibangun
+  atau diuji ulang sejak itu (status uji terkini dirawat terpusat di
+  `docs/6.18/STATUS.md`).
 - Jangan mencampur image antar versi kernel maupun antar generasi/set build
   KMI (**6.12 KMI 6**, **6.18 `r13` KMI 5**, dan **6.18-lts KMI 6 build GKI
   lokal**).
@@ -130,9 +131,14 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
 - **Disiplin penambahan & pembaruan dokumen:**
   - Satu topik = satu file; jangan membuat file catatan ad-hoc campur aduk.
   - Temuan baru, prioritas fix, dan known limitation 6.18 dicatat di
-    `docs/6.18/TRACKER.md`; ringkasan status di `docs/6.18/STATUS.md`;
-    kronologi bringup yang sudah selesai dipindahkan ke
-    `docs/archive/6.18/BRINGUP-LOG.md`.
+    `docs/6.18/TRACKER.md`; kronologi bringup yang sudah selesai dipindahkan
+    ke `docs/archive/6.18/BRINGUP-LOG.md`.
+  - **Sumber tunggal status uji (`docs/6.18/STATUS.md`):** seluruh status uji
+    perangkat terkini, daftar item belum terverifikasi penuh, dan MD5 build
+    terbaru hanya dicatat di `docs/6.18/STATUS.md` (ditambah `README.md`
+    hanya bila status rilis atau peringatan pengguna tingkat atas berubah);
+    dokumen lain (`TRACKER.md`, `COMMIT-AUDIT.md`, `BUILD.md`,
+    `FLASH-AND-TEST.md`) merujuk ke `STATUS.md` tanpa menduplikasi status uji.
   - Analisa, hasil build, dan status uji dicatat sebagai commit baru, bukan
     amend.
   - Setiap menambah, memindahkan, atau menghapus dokumen di `docs/`, wajib
@@ -241,8 +247,9 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 - Jangan commit log, image, atau artefak uji ke repo.
 - Perintah build, repack, flash, dan verifikasi ada di `docs/`:
   - `docs/README.md` — peta/indeks dokumentasi
-  - `docs/6.18/STATUS.md` — status eksekusi dan perintah kerja 6.18
-  - `docs/6.18/TRACKER.md` — temuan, prioritas fix, dan checklist verifikasi 6.18
+  - `docs/6.18/STATUS.md` — sumber tunggal status uji terkini, MD5 build rujukan, checklist item terbuka, dan perintah kerja 6.18
+  - `docs/6.18/TRACKER.md` — analisis akar masalah, bukti log, commit fix, dan *known limitation* 6.18
+  - `docs/6.18/COMMIT-AUDIT.md` — audit statis commit modul OOT (`P0`–`P3`)
   - `docs/6.18/API-AUDIT.md` — audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji

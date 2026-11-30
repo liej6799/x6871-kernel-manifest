@@ -1,58 +1,39 @@
-# Perangkat X6871 yang hanya ada di fragment overlay (DTBO)
+# Perangkat Khusus X6871 dari Overlay Stock (DTBO)
 
-Tabel ini hanya memuat node yang **datang dari overlay** (`dtbo.img` stock,
-`fragment@0`–`fragment@73`), dan bukan dari base DTB (`vendor_boot` stock,
-916 node ber-`compatible`).
+Halaman ini merangkum komponen hardware yang **ditambahkan Infinix khusus untuk
+X6871** di atas platform dasar MediaTek MT6895 (berasal dari `dtbo.img` stock
+`fragment@0`–`fragment@73`, terpisah dari *base DTB* `vendor_boot` yang memuat
+916 node platform).
 
-```text
-overlay saja         : 62 node (status okay)
-  unik (tidak ada di base) : 57
-  juga ada di base         :  5  (regulator-fixed x4, lk_charger)
-```
+Praktis seluruh komponen khas Infinix GT 20 Pro berada di sini: panel layar &
+layar sentuh, chip display **Pixelworks Iris**, kamera beserta sensor/EEPROM/
+flash, sidik jari, NFC, amplifier speaker, LED indikator belakang, motor getar
+(haptic), dan seluruh stack pengisian daya cepat Transsion. Untuk daftar lengkap
+seluruh platform termasuk SoC dasar MT6895, lihat [DEVICES.md](DEVICES.md).
 
-Isi overlay praktis semua hal yang **spesifik X6871**: panel, touch,
-kamera + sensor + eeprom + flash, fingerprint, NFC, audio amp, LED
-indikator, haptic, dan seluruh stack charging/fast-charging Transsion.
+## Ringkasan untuk Pengguna
 
-Kolom **Asal**:
+Dari **62** komponen aktif di overlay (`57` unik hanya di overlay, `5` ikut
+muncul di *base* berupa 4 regulator tetap dan `lk_charger`), **tidak ada
+driver yang tidak cocok (`0 MISMATCH`)**: `50` ditangani modul kernel (`.ko`),
+`6` terpasang *built-in*, `2` berupa node data/platform, dan `4` tanpa driver
+terpisah.
 
-| Asal | Arti |
-|---|---|
-| `source` | ada modul `.ko` hasil build kita yang mengklaim (alias `of:` cocok) |
-| `built-in` | driver ada di source, di-link ke kernel |
-| `node platform` | node data/flag, tidak punya driver sendiri |
-| `**stock**` | hanya modul stock yang mengklaim |
-| `**MISMATCH**` | stock punya `of_match`, build kita tidak -> driver tidak akan bind |
-| `tidak ada` | tidak ada driver |
+- **Semua komponen fisik utama tercover:** lampu flash kamera (`frag@53`:
+  `ocp81375_v4l2`, `sgm37864_v4l2`) sudah diperbaiki pada commit `7cdb969799b3`
+  agar cocok dengan `dtbo.img` stock; chip display **Pixelworks Iris**
+  (`frag@45/pixelworks@22` dan `@26`) terkompilasi langsung di dalam modul
+  `mediatek_drm_v1.ko`.
+- **Satu-satunya fitur yang hilang di daftar ini:** dari 4 node tanpa driver
+  (`tc_adapter_control`, `tc_trancare`, `tc_pe5`,
+  `md1_sim1_hot_plug_eint-eint`), hanya **`tc,trancare`** (*battery health* /
+  *battery care*) yang benar-benar kehilangan fungsi karena tidak ada source
+  modul stock-nya. Penjelasan lengkap ada di [DEVICES §Temuan](DEVICES.md#temuan).
 
-Cara regenerasi (gunakan `DT_DIR`, `WORK`, dan indeks modul dari [DEVICES](DEVICES.md#cara-regenerasi)):
+## Tabel Perangkat Overlay
 
-```sh
-M=x6871-kernel-manifest/tools
-./"$M"/dts-devices.py "$DT_DIR"/overlay.dts > "$WORK"/dev-overlay.tsv
-./"$M"/dts-devices.py "$DT_DIR"/base.dts > "$WORK"/dev-base.tsv
-BASE_TSV="$WORK"/dev-base.tsv ./"$M"/dt-device-table.py \
-    "$WORK"/dev-overlay.tsv "$WORK"/compat-map.tsv \
-    "$WORK"/compat-src.txt "$WORK"/src-module.tsv "$WORK"/compat-dtsi.txt
-```
-
-## Ringkasan
-
-```text
-module=50, builtin=6, dt=2, tidak ada=4     (tanpa MISMATCH)
-```
-
-- `frag@53` flash LED (`ocp81375_v4l2`, `sgm37864_v4l2`): sempat `MISMATCH`
-  karena `of_match` tidak memakai sufiks `_v4l2`. Sudah diperbaiki di tree
-  kernel (commit `7cdb969799b3`).
-- 4 node tanpa driver (`tc_adapter_control`, `tc_trancare`, `tc_pe5`,
-  `md1_sim1_hot_plug_eint-eint`) dibahas di [DEVICES §Temuan](DEVICES.md#temuan);
-  hanya `tc,trancare` yang benar-benar kehilangan fitur.
-- `frag@45/pixelworks@22` dan `@26`: chip Pixelworks Iris (display
-  processing) — dikompilasi ke dalam modul `mediatek_drm_v1.ko` (bukan `.ko`
-  terpisah).
-
-## Tabel
+*(Sebaran teknis: `module=50, builtin=6, dt=2, tidak ada=4`; arti kolom `Asal`
+sama dengan tabel di [DEVICES.md](DEVICES.md#ringkasan).)*
 
 ### USB / Type-C / Charging
 
@@ -160,3 +141,17 @@ module=50, builtin=6, dt=2, tidak ada=4     (tanpa MISMATCH)
 | `frag@50/haptic_hv@5A` | `awinic,haptic_hv` | `tran_richtap_haptic_hv` | source | **tidak** |
 | `frag@53/ocp81375_v4l2@63` | `mediatek,ocp81375_v4l2` | `ocp81375_v4l2` | source | **tidak** |
 | `frag@53/sgm37864_v4l2@64` | `mediatek,sgm37864_v4l2` | `sgm37864_v4l2` | source | **tidak** |
+
+## Cara regenerasi
+
+Untuk pengembang: gunakan `DT_DIR`, `WORK`, dan indeks modul dari
+[DEVICES](DEVICES.md#cara-regenerasi):
+
+```sh
+M=x6871-kernel-manifest/tools
+./"$M"/dts-devices.py "$DT_DIR"/overlay.dts > "$WORK"/dev-overlay.tsv
+./"$M"/dts-devices.py "$DT_DIR"/base.dts > "$WORK"/dev-base.tsv
+BASE_TSV="$WORK"/dev-base.tsv ./"$M"/dt-device-table.py \
+    "$WORK"/dev-overlay.tsv "$WORK"/compat-map.tsv \
+    "$WORK"/compat-src.txt "$WORK"/src-module.tsv "$WORK"/compat-dtsi.txt
+```

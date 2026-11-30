@@ -1,13 +1,142 @@
-# Tabel perangkat X6871 (dari DTBO + base DTB)
+# Peta Hardware Infinix GT 20 Pro (X6871)
 
-Sumber: hasil decompile DT stock yang dipakai X6871.
+Halaman ini merangkum daftar komponen hardware **Infinix GT 20 Pro (X6871,
+MediaTek MT6895)** beserta pasangan drivernya, hasil ekstraksi dari *device
+tree* bawaan pabrik (`base DTB` dari `vendor_boot` stock + overlay `dtbo.img`
+`fragment@0–73`).
+
+> **Catatan cakupan:** dokumen ini memetakan **ketersediaan driver di source
+> kernel** (snapshot awal `6.12`), bukan laporan hasil uji di perangkat. Untuk
+> status fitur yang sudah teruji di perangkat, lihat
+> [`STATUS.md`](../6.18/STATUS.md) (6.18) atau
+> [riwayat pengujian 6.12](../archive/6.12/HANDOFF-HISTORY.md). Untuk melihat
+> komponen tambahan yang khusus dipasang Infinix di luar platform dasar MT6895,
+> lihat [DEVICES-OVERLAY.md](DEVICES-OVERLAY.md).
+
+## Perangkat penting
+
+Tabel berikut merangkum komponen utama perangkat dan modul/driver kernel yang
+menanganinya:
+
+| Komponen | Node DT | compatible | Driver / Modul | Asal |
+|---|---|---|---|---|
+| SoC MediaTek MT6895 | `/` | `mediatek,MT6895` | — | node platform |
+| Layar (DRM controller) | `/dispsys_config@14000000` | `mediatek,mt6895-disp` | `mediatek_drm_v1` | source |
+| Display IOMMU | `/soc/iommu@1e802000` | `mediatek,mt6895-disp-iommu` | `mtk_iommu` | source |
+| Panel CSOT RM69220 144 Hz | `frag@19/panel1@0` | `rm69220,fhdp,dsi,vdo,dsc,csot,csot,144hz,x6871` | `panel_rm69220_vdo_x6871` | source |
+| Pixelworks Iris (display IC) | `frag@45/pixelworks@22`, `@26` | `pixelworks,iris-i2c`, `pixelworks,iris` | `iris_i2c.c` / `iris_i3c.c` (di dalam `mediatek_drm_v1`) | built-in |
+| Layar sentuh (Goodix GT9916) | `frag@47/touch@0` | `goodix,gt9916` | `gt9916_common` | source |
+| Penyimpanan UFS | `/ufshci@112b0000` | `mediatek,mt8183-ufshci` | `kernel-6.12/drivers/ufs/host/ufs-mediatek.c` | built-in |
+| Penyimpanan MMC / eMMC | `/soc/mmc@11240000` | `mediatek,common-mmc-v2` | `mtk_mmc` | source |
+| USB DRD 0 | `/usb0@11201000` | `mediatek,mtu3\|mediatek,mt6895-mtu3` | `mtu3` | source |
+| USB DRD 1 | `/usb1@11211000` | `mediatek,mtu3` | `mtu3` | source |
+| Kontroler Type-C (TCPC) | `/soc/i2c@11280000/mt6375@34/tcpc` | `mediatek,mt6375-tcpc` | `tcpc_mt6375` | source |
+| PMIC utama (MT6375) | `/soc/i2c@11280000/mt6375@34` | `mediatek,mt6375` | `mt6375` | source |
+| PMIC sekunder (MT6368) | `/spmi@1c804000/second_pmic@5` | `mediatek,mt6368` | `mtk_spmi_pmic` | source |
+| Dual fast-charger Richtek HL7139A | `frag@27/hl7139_master@55`, `frag@28/...` | `richtek,hl7139a` | `tc_hl7139a` | source |
+| Framework pengisian daya | `/charger` | `mediatek,charger` | `drivers/power/supply/mtk_charger.c` | built-in |
+| Audio card | `/sound` | `mediatek,mt6895-mt6368-sound` | `mt6895-mt6368` | source |
+| Audio codec | `/spmi@1c804000/second_pmic@5/mt6368codec` | `mediatek,mt6368-sound` | `snd_soc_mt6368` | source |
+| Amplifier speaker (FourSemi FS15xx) | `frag@5/fs15xx_pa@34`, `@35` | `foursemi,fs15xx` | `snd_soc_fs1599` | source |
+| Co-prosesor sensor (SCP) | `/scp@1c700000` | `mediatek,scp` | `scp` | source |
+| ADSP (`disabled` di DTB stock; [TRACKER §4](../6.18/TRACKER.md#4-adsp-stock-dtb-disabled-dt-tree-tidak-dipakai)) | `/soc/adsp-core0@1e020000` | `mediatek,mt6895-adsp_core_0` | `drivers/misc/mediatek/adsp/v2/adsp_driver_v2.c` | built-in |
+| WiFi | `/wifi@18000000` | `mediatek,wifi` | `connectivity/wlan/core/gen4m/os/linux/hif/axi/axi.c` | built-in |
+| NFC NXP | `frag@9/nfc_nxp@28` | `nxp,pn544` | `nfc_i2c` | source |
+| Sensor sidik jari | `frag@13/fingerprint@0` | `tran_fp_legacy` | `tran_fp` | source |
+| Kamera sensor0 (utama) | `frag@58/sensor0@10` | `mediatek,imgsensor` | `imgsensor` | source |
+| Kamera sensor1 | `frag@59/sensor1@4A` | `mediatek,imgsensor` | `imgsensor` | source |
+| Kamera sensor2 | `frag@60/sensor2@10` | `mediatek,imgsensor` | `imgsensor` | source |
+| Kamera sensor3 (makro) | `frag@61/sensor3@10` | `mediatek,imgsensor` | `imgsensor` | source |
+| EEPROM kamera 0 & 1 | `frag@58/...eeprom0@50`, `frag@59/...eeprom1@51` | `mediatek,camera_eeprom` | `camera_eeprom_v4l2` | source |
+| Autofokus VCM kamera utama | `frag@58/camera_af_main@0C` | `mediatek,aw8601af` | `aw8601af` | source |
+| Lampu flash kamera 1 & 2 | `frag@53/ocp81375_v4l2@63`, `sgm37864_v4l2@64` | `mediatek,ocp81375_v4l2`, `mediatek,sgm37864_v4l2` | `ocp81375_v4l2`, `sgm37864_v4l2` | source |
+| Motor getar (haptic Awinic) | `frag@50/haptic_hv@5A` | `awinic,haptic_hv` | `tran_richtap_haptic_hv` | source |
+| LED indikator belakang (AW22XXX) | `frag@25/aw22xxx_led@6a` | `awinic,aw22xxx_led` | `leds-aw22xxx` | source |
+| LED core Transsion | `frag@24/tran_led_core` | `tran,led_core` | `tran_led_core` | source |
+
+## Temuan
+
+Hampir seluruh hardware utama X6871 sudah memiliki pasangan driver di source.
+Dari sisi pengguna, hal penting yang perlu diketahui dibanding firmware bawaan:
+
+- **Lampu flash kamera sudah diperbaiki:** sebelumnya flash LED tidak aktif
+  karena perbedaan nama `of_match`, dan masalah tersebut sudah beres.
+- **Hanya 2 fitur khusus Transsion yang kehilangan komponen dari stock:**
+  1. **Battery care / kesehatan baterai (`tc,trancare`):** berasal dari modul
+     stock `tc_trancare.ko` tanpa source publik, sehingga data *battery care* /
+     *battery cycle* (`tc_upload_battery_health_percent_msg`) tidak tersedia.
+  2. **Kalibrasi tambahan sensorhub (`mediatek,tran_sensor`):** membutuhkan
+     patch Transsion pada `sensorhub` (`tran-cwb-support`, `un_als_support`,
+     `ml_lcm_info`, dan info kecerahan/*refresh rate* ke sensor), sehingga
+     auto-brightness atau true-tone bisa kurang akurat dibanding firmware
+     bawaan.
+- **ADSP nonaktif bawaan pabrik:** node ADSP berstatus `disabled` di DTB stock
+  X6871; jalur audio normal berjalan lewat driver sound card dan amplifier
+  FS15xx.
+
+Rincian teknis dari temuan tersebut untuk pengembang:
+
+### 1. Bug `of_match` flash LED tidak cocok dengan DT (sudah diperbaiki)
+
+DT X6871 memakai compatible bersufiks `_v4l2`:
+
+```text
+frag@53/ocp81375_v4l2@63   compatible = "mediatek,ocp81375_v4l2"
+frag@53/sgm37864_v4l2@64   compatible = "mediatek,sgm37864_v4l2"
+```
+
+Modul stock memakai string itu (`alias=of:N*T*Cmediatek,ocp81375_v4l2`),
+tetapi source 6.12 awal hanya punya `mediatek,ocp81375` dan
+`mediatek,sgm37864`, sehingga **driver tidak bind** dan flash/torch kamera mati.
+
+Perbaikan di `kernel_device_modules-6.12/drivers/misc/mediatek/flashlight/v4l2/`:
+tambahkan compatible bersufiks `_v4l2` pada `ocp81375_of_table`,
+`sgm37864_of_table`, dan `aw36515_of_table` (entri lama dipertahankan untuk 6.1).
+Sudah diverifikasi: alias modul hasil build sekarang memuat kedua bentuk.
+
+### 2. Node tanpa driver sendiri (7) — mana yang penting
+
+Ketujuhnya **bukan** node yang butuh driver baru. Hanya `tc,trancare` dan
+`mediatek,tran_sensor` yang berdampak pada fitur; lima sisanya hanya node
+data/flag atau memiliki perilaku identik dengan stock (`tc_pe5`):
+
+| Node | compatible | Yang memakai | Dampak | Perlu tindakan? |
+|---|---|---|---|---|
+| `frag@37/tc_trancare` | `tc,trancare` | `tc_trancare.ko` (stock, tidak ada source) | battery health/`bat_cycle`, `tc_upload_battery_health_percent_msg` hilang | ya, kalau fitur battery care dibutuhkan |
+| `/tran_sensor_cust` | `mediatek,tran_sensor` | `sensorhub.ko` versi Transsion | patch sensorhub (`tran-cwb-support`, `un_als_support`, `ml_lcm_info`, brightness/vrefresh ke sensor) hilang -> auto-brightness/true-tone kurang akurat | bisa, tapi patch tidak ada di donor 6.1 |
+| `frag@37/tc_adapter_control` | `transsion, adapter_control` | `tc_misc_intf.c` (`of_find_compatible_node`), `tc_basic_charger.c`, `tc_auto_test.c` | **tidak ada** — node data, konsumennya sudah ada di source kita | tidak |
+| `frag@31` | `tc_pe5` | `tc_pep50.ko` (kita build) | **tidak ada** — DT vendor menulis `tc_pe5` tanpa koma, sedangkan driver (stock maupun source kita) mencocokkan `tc,pe5`; jadi perilakunya sama dengan stock | tidak |
+| `frag@73` | `mediatek,md1_sim1_hot_plug_eint-eint` | eint controller (`mediatek,eint`) | **tidak ada** — node anak EINT, ditangani induknya | tidak |
+| `/spmi@1c804000/mtee_svp/MTEE` | `mediatek,mtk_svp_on_mtee_support` | TEE/userspace (tidak ada di kernel tree) | **tidak ada** — node flag; cukup keberadaannya di DT | tidak |
+| `/spmi@1c804000/mtee_svp/SecureVideoPath` | `mediatek,mtk_sec_video_path_support` | TEE/userspace | **tidak ada** — node flag | tidak |
+
+### 3. Batas akurasi
+
+- Pemetaan utama memakai alias `of:` pada `.ko` hasil build kita -> akurat.
+- Driver tanpa alias `of:` (mis. `mt6368-accdet`) dipetakan lewat pencocokan
+  string di source; kolom Driver menunjuk berkas yang memuat `.compatible`.
+- Modul yang dibangun lewat Makefile khusus (mis. `wlan_drv_gen4m_6895`) bisa
+  tampil sebagai `built-in` walau sebenarnya `.ko`.
+- Node `syscon`/`simple-mfd` sengaja diberi label `node platform`.
+
+---
+
+*(Bagian di bawah khusus untuk pengembang / audit pemetaan *device tree* lengkap.)*
+
+## Ringkasan
+
+Snapshot awal mencatat **978** node dengan `compatible` (diambil sebelum
+perbaikan urutan parsing `status` pada `tools/dts-devices.py`, sehingga
+beberapa node yang berstatus `disabled` di DTB stock — terutama ADSP —
+ikut tercantum). Sebaran:
 
 ```text
 base DTB : DTB vendor_boot stock
 overlay  : dtbo.img stock (fragment@0-73)
+sebaran  : module=470, dt=371, builtin=130, ?=7
 ```
 
-Kolom **Asal** dihasilkan otomatis:
+Arti kolom **Asal** pada tabel:
 
 | Asal | Arti |
 |---|---|
@@ -26,8 +155,6 @@ lokal; input tersebut tidak disertakan di repo. Sesuaikan `W`, `DT_DIR`,
 `dt-device-table.py` membaca `KERNEL_VER` dan path `SRC_DIRS`/`STOCK_DIRS`
 (default `$TMPDIR/twrp-src/lib/modules/$KERNEL_VER`, `$TMPDIR/dlkm-src/...`,
 `$TMPDIR/twrp-set2/...`, `$TMPDIR/stock-dlkm/...`) untuk menentukan asal modul.
-Tabel ini merupakan snapshot awal `6.12` (terlihat dari path `kernel-6.12/...`)
-dan memetakan driver, bukan hasil uji runtime (lihat [riwayat hasil uji](../archive/6.12/HANDOFF-HISTORY.md)).
 
 ```sh
 M=x6871-kernel-manifest/tools
@@ -65,107 +192,10 @@ cut -f2 "$WORK"/devices-raw.tsv | tr '|' '\n' | sort -u > "$WORK"/allcompat.txt
     "$WORK"/compat-src.txt "$WORK"/src-module.tsv "$WORK"/compat-dtsi.txt
 ```
 
-## Ringkasan
-
-Snapshot awal mencatat **978** node dengan `compatible` (diambil sebelum
-perbaikan urutan parsing `status` pada `tools/dts-devices.py`, sehingga
-beberapa node yang berstatus `disabled` di DTB stock — terutama ADSP —
-ikut tercantum). Sebaran:
-
-```text
-module=470, dt=371, builtin=130, ?=7
-```
-
-## Perangkat penting
-
-| Fungsi | Node | compatible | Driver | Asal |
-|---|---|---|---|---|
-| SoC | `/` | `mediatek,MT6895` | — | node platform |
-| Display (DRM) | `/dispsys_config@14000000` | `mediatek,mt6895-disp` | `mediatek_drm_v1` | source |
-| Display (IOMMU) | `/soc/iommu@1e802000` | `mediatek,mt6895-disp-iommu` | `mtk_iommu` | source |
-| Panel | `frag@19/panel1@0` | `rm69220,fhdp,dsi,vdo,dsc,csot,csot,144hz,x6871` | `panel_rm69220_vdo_x6871` | source |
-| Touch | `frag@47/touch@0` | `goodix,gt9916` | `gt9916_common` | source |
-| Storage UFS | `/ufshci@112b0000` | `mediatek,mt8183-ufshci` | `kernel-6.12/drivers/ufs/host/ufs-mediatek.c` | built-in |
-| Storage MMC/eMMC | `/soc/mmc@11240000` | `mediatek,common-mmc-v2` | `mtk_mmc` | source |
-| USB DRD 0 | `/usb0@11201000` | `mediatek,mtu3|mediatek,mt6895-mtu3` | `mtu3` | source |
-| USB DRD 1 | `/usb1@11211000` | `mediatek,mtu3` | `mtu3` | source |
-| Type-C (TCPC) | `/soc/i2c@11280000/mt6375@34/tcpc` | `mediatek,mt6375-tcpc` | `tcpc_mt6375` | source |
-| PMIC utama (MT6375) | `/soc/i2c@11280000/mt6375@34` | `mediatek,mt6375` | `mt6375` | source |
-| PMIC sekunder (MT6368) | `/spmi@1c804000/second_pmic@5` | `mediatek,mt6368` | `mtk_spmi_pmic` | source |
-| Framework charging | `/charger` | `mediatek,charger` | `drivers/power/supply/mtk_charger.c` | built-in |
-| Audio card | `/sound` | `mediatek,mt6895-mt6368-sound` | `mt6895-mt6368` | source |
-| Audio codec | `/spmi@1c804000/second_pmic@5/mt6368codec` | `mediatek,mt6368-sound` | `snd_soc_mt6368` | source |
-| Audio amp (FS15xx) | `frag@5/fs15xx_pa@34` | `foursemi,fs15xx` | `snd_soc_fs1599` | source |
-| SCP | `/scp@1c700000` | `mediatek,scp` | `scp` | source |
-| ADSP (`disabled` di DTB stock; [TRACKER §4](../6.18/TRACKER.md#4-adsp-stock-dtb-disabled-dt-tree-tidak-dipakai)) | `/soc/adsp-core0@1e020000` | `mediatek,mt6895-adsp_core_0` | `drivers/misc/mediatek/adsp/v2/adsp_driver_v2.c` | built-in |
-| WiFi | `/wifi@18000000` | `mediatek,wifi` | `connectivity/wlan/core/gen4m/os/linux/hif/axi/axi.c` | built-in |
-| NFC | `frag@9/nfc_nxp@28` | `nxp,pn544` | `nfc_i2c` | source |
-| Fingerprint | `frag@13/fingerprint@0` | `tran_fp_legacy` | `tran_fp` | source |
-| Kamera sensor0 (utama) | `frag@58/sensor0@10` | `mediatek,imgsensor` | `imgsensor` | source |
-| Kamera sensor1 | `frag@59/sensor1@4A` | `mediatek,imgsensor` | `imgsensor` | source |
-| Kamera sensor2 | `frag@60/sensor2@10` | `mediatek,imgsensor` | `imgsensor` | source |
-| Kamera sensor3 (makro) | `frag@61/sensor3@10` | `mediatek,imgsensor` | `imgsensor` | source |
-| EEPROM cam0 | `frag@58/camera_eeprom0@50` | `mediatek,camera_eeprom` | `camera_eeprom_v4l2` | source |
-| EEPROM cam1 | `frag@59/camera_eeprom1@51` | `mediatek,camera_eeprom` | `camera_eeprom_v4l2` | source |
-| AF cam0 (VCM) | `frag@58/camera_af_main@0C` | `mediatek,aw8601af` | `aw8601af` | source |
-| Flash LED 1 | `frag@53/ocp81375_v4l2@63` | `mediatek,ocp81375_v4l2` | `ocp81375_v4l2` | source |
-| Flash LED 2 | `frag@53/sgm37864_v4l2@64` | `mediatek,sgm37864_v4l2` | `sgm37864_v4l2` | source |
-| Haptic | `frag@50/haptic_hv@5A` | `awinic,haptic_hv` | `tran_richtap_haptic_hv` | source |
-| LED indikator | `frag@25/aw22xxx_led@6a` | `awinic,aw22xxx_led` | `leds-aw22xxx` | source |
-| LED core Transsion | `frag@24/tran_led_core` | `tran,led_core` | `tran_led_core` | source |
-
-## Temuan
-
-### 1. Bug `of_match` flash LED tidak cocok dengan DT (sudah diperbaiki)
-
-DT X6871 memakai compatible bersufiks `_v4l2`:
-
-```text
-frag@53/ocp81375_v4l2@63   compatible = "mediatek,ocp81375_v4l2"
-frag@53/sgm37864_v4l2@64   compatible = "mediatek,sgm37864_v4l2"
-```
-
-Modul stock memakai string itu (`alias=of:N*T*Cmediatek,ocp81375_v4l2`),
-tetapi source 6.12 kita hanya punya `mediatek,ocp81375` dan
-`mediatek,sgm37864`, sehingga **driver tidak bind** dan flash/torch kamera mati.
-
-Perbaikan di `kernel_device_modules-6.12/drivers/misc/mediatek/flashlight/v4l2/`:
-tambahkan compatible bersufiks `_v4l2` pada `ocp81375_of_table`,
-`sgm37864_of_table`, dan `aw36515_of_table` (entri lama dipertahankan untuk 6.1).
-Sudah diverifikasi: alias modul hasil build sekarang memuat kedua bentuk.
-
-### 2. Node tanpa driver sendiri (7) — mana yang penting
-
-Ketujuhnya **bukan** node yang butuh driver baru. Rinciannya:
-
-| Node | compatible | Yang memakai | Dampak | Perlu tindakan? |
-|---|---|---|---|---|
-| `frag@37/tc_trancare` | `tc,trancare` | `tc_trancare.ko` (stock, tidak ada source) | battery health/`bat_cycle`, `tc_upload_battery_health_percent_msg` hilang | ya, kalau fitur battery care dibutuhkan |
-| `/tran_sensor_cust` | `mediatek,tran_sensor` | `sensorhub.ko` versi Transsion | patch sensorhub (`tran-cwb-support`, `un_als_support`, `ml_lcm_info`, brightness/vrefresh ke sensor) hilang -> auto-brightness/true-tone kurang akurat | bisa, tapi patch tidak ada di donor 6.1 |
-| `frag@37/tc_adapter_control` | `transsion, adapter_control` | `tc_misc_intf.c` (`of_find_compatible_node`), `tc_basic_charger.c`, `tc_auto_test.c` | **tidak ada** — node data, konsumennya sudah ada di source kita | tidak |
-| `frag@31` | `tc_pe5` | `tc_pep50.ko` (kita build) | **tidak ada** — DT vendor menulis `tc_pe5` tanpa koma, sedangkan driver (stock maupun source kita) mencocokkan `tc,pe5`; jadi perilakunya sama dengan stock | tidak |
-| `frag@73` | `mediatek,md1_sim1_hot_plug_eint-eint` | eint controller (`mediatek,eint`) | **tidak ada** — node anak EINT, ditangani induknya | tidak |
-| `/spmi@1c804000/mtee_svp/MTEE` | `mediatek,mtk_svp_on_mtee_support` | TEE/userspace (tidak ada di kernel tree) | **tidak ada** — node flag; cukup keberadaannya di DT | tidak |
-| `/spmi@1c804000/mtee_svp/SecureVideoPath` | `mediatek,mtk_sec_video_path_support` | TEE/userspace | **tidak ada** — node flag | tidak |
-
-Jadi hanya dua yang benar-benar kehilangan fitur: `tc,trancare` (battery
-health/battery care) dan patch `mediatek,tran_sensor` di `sensorhub`.
-Sisanya node data/flag yang sudah dikonsumsi kode yang kita punya, atau
-memang tidak pernah bind sejak stock (`tc_pe5`).
-
-### 3. Batas akurasi
-
-- Pemetaan utama memakai alias `of:` pada `.ko` hasil build kita -> akurat.
-- Driver tanpa alias `of:` (mis. `mt6368-accdet`) dipetakan lewat pencocokan
-  string di source; kolom Driver menunjuk berkas yang memuat `.compatible`.
-- Modul yang dibangun lewat Makefile khusus (mis. `wlan_drv_gen4m_6895`) bisa
-  tampil sebagai `built-in` walau sebenarnya `.ko`.
-- Node `syscon`/`simple-mfd` sengaja diberi label `node platform`.
-
 ## Tabel lengkap per subsistem
 
 Total node device (status okay): 978
-module=470, dt=371, builtin=130, ?=7
+`module=470, dt=371, builtin=130, ?=7`
 
 
 ### Storage / UFS / MMC

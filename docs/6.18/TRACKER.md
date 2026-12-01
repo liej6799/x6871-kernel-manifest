@@ -1035,16 +1035,66 @@ tran_sensor probed: brightness=1 cwb=1 roi=(836,46,58,58) nv=1/3
     `dequeue_task_rt+0x3d8/0x48c` pada `migration/2` (`Stopper:
     drain_rq_cpu_stop [scheduler] <- try_drain_rqs [scheduler]`).
 
+#### Hasil uji lanjutan v3 & dua fix baru di build v4 (1 Desember 2026)
+
+1. **Verifikasi IPI `cmd = 12` (brightness), `cmd = 13` (RGB), kompensasi
+   OLED ALS, dan Doze/AOD pada v3 — PASS:**
+   - Kprobe `tran_sensor_send_ctrl(type=5, cmd=12, len=8)` memverifikasi
+     pemetaan brightness `5119 → v0=510`, `216 → v0=13`, dan ramp halus
+     pada interval `25 ms` (seluruh IPI `ret=0` dari SCP);
+     `tran_sensor_send_ctrl(type=5, cmd=13, len=16)` mengirim RGB
+     `(71,86,118)`/`(74,89,120)` (`ret=0`).
+   - Sweep backlight `200 → 2048 → 4096 → 5119` mempertahankan pembacaan
+     `stk35f62_als` stabil di `32–35 lux` (kompensasi `STKLIB::calcOLEDNoise`
+     aktif).
+   - 2x siklus Doze/AOD (`Awake ↔ Dozing`, `panel_doze_enable/disable`)
+     berjalan bersih (`underrun_cnt=0`). Siklus screen-off penuh (`Asleep`,
+     `bl=0`) belum terpicu karena `mStayOn=true` saat USB tersambung.
+2. **Akar masalah & fix `Elliptic Proximity` (`AP 80`) — `135c3df81301`
+   (6.12 `c67b29f3d5f8`):**
+   - **Gejala:** aktivasi `Elliptic Proximity` via `sensors.elliptic.so`
+     mengirim `ultrasound-proximity=1` ke Audio HAL, tetapi gagal:
+     `W AudioALSADriverUtility: mixerCtrlGetValueByName() fail, mtk_scp_ultra_engine_state id 0`
+     dan `D UltrasoundOutOfCallManager: HandleUsecaseRequest(), scp not support`.
+   - **Akar masalah:** kprobe membuktikan `mtk_scp_ultra_engine_state_get()`
+     mengembalikan `0`, tetapi mengisi `value[0] = scp_ultra->usnd_state = -1`
+     (`SCP_ULTRA_STATE_IDLE`). `tinyalsa` `mixer_ctl_get_value()` menganggap
+     nilai `< 0` sebagai error baca. Disassembly biner stock
+     `snd-soc-mtk-scp-ultra.ko` memastikan `mtk_scp_ultra_pcm_new()` dan
+     rollback kegagalan `SCP_ULTRA_STATE_ON` menginisialisasi `usnd_state = 3`
+     (`SCP_ULTRA_STATE_OFF`), serta menolak input `< SCP_ULTRA_STATE_ON`.
+   - **Fix:** `mtk-scp-ultra-platform-driver.c` kini menginisialisasi dan
+     me-rollback `usnd_state` ke `SCP_ULTRA_STATE_OFF` (`3`) serta menolak
+     `val < SCP_ULTRA_STATE_ON`.
+3. **Akar masalah & fix OIS (`AP 73` / `dw9828`) — `1ec1b647e9c3`
+   (6.12 `d9f5928e66fe`):**
+   - **Gejala:** pengguna melaporkan OIS tidak bekerja; saat kamera dibuka,
+     `camerahalserver` (`SensorProvider`, `eSensorType[8] → HF type 73`)
+     mengirim `transceiver_config(73, len=44)` (`d2=103/101/102`, `ret=0`)
+     dan `transceiver_enable(73, en=1, delay=1000000 ns)` (`ret=0`),
+     `dw9828` hanya melapor `250 Hz` (burst 5 event tiap `20 ms`), dan
+     `/proc/scp_dvfs/scp_dvfs_ctrl` tetap tertahan di `cur=350MHz`
+     (`feature=1, freq=290, enable=1`), tidak pernah naik ke `700 MHz`.
+   - **Akar masalah:** `sensor_freq.c` dan `custom_cmd.c` hanya mencocokkan
+     slot standar MediaTek `SENSOR_TYPE_OIS..OIS3` (`58..61`), sedangkan
+     stock X6871 `sensorhub.ko` menempatkan OIS di `73`, `95`, `96`, `105`
+     (`HIGH`, `700 MHz`) dan secondary gyro di `84` (`MEDIUM`, `290 MHz`).
+   - **Fix:** daftarkan `SENSOR_TYPE_TRAN_OIS` (`73`), `95`, `96`, `105`
+     (`HIGH`) dan `84` (`MEDIUM`) di `hf_sensor_type.h`, `sensor_freq.c`,
+     serta routing SAP `custom_cmd.c`.
+
 #### Belum terverifikasi penuh & uji berikutnya
 
-1. Uji siklus **screen-off/on** pada CWB (disable saat layar mati dan
-   re-enable saat bangun kembali) serta cek efek kompensasi OLED pada
-   pembacaan ALS di berbagai tingkat kecerahan.
-2. Validasi fungsional **`Elliptic Proximity` (`AP 80`)** dan verifikasi
-   stream data **OIS (`AP 73`)** saat kamera aktif.
-3. Observasi langsung payload `cmd = 12` (brightness) dan `cmd = 4`
-   (restore NV) di sisi SCP bila logger SCP diaktifkan, serta uji ioctl
-   state monitor `'c' 1..4` dari userspace.
+1. Setelah flash `vendor_dlkm.img` v4 (`00e5dfa782e1d90ad9818ae344a1fe14`),
+   verifikasi live **`Elliptic Proximity` (`AP 80`)** (`usnd_state = 3`,
+   `UltrasoundOutOfCallManager` memulai engine SCP, event proximity masuk).
+2. Setelah flash `vendor_dlkm.img` v4, verifikasi boost SCP **`700 MHz`**
+   di `/proc/scp_dvfs/scp_dvfs_ctrl`, rate event & stabilisasi fisik **OIS
+   (`AP 73`)** di Camera (serta evaluasi ulang bila OIS masih terasa tidak
+   aktif pasca-boost `700 MHz`).
+3. Uji siklus **screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB
+   tidak menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
+   [`STATUS.md`](STATUS.md).
 
 ## 6. Error Minor/Rendah
 

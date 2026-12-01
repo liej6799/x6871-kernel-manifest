@@ -99,30 +99,34 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    - `checkpatch.pl`: **0 error** pada seluruh `5` commit (`6.18` maupun `6.12`).
    - Status build `6.12` dan MD5 image terbaru dicatat di [`STATUS.md`](STATUS.md).
 2. **Uji Perangkat Bertahap:**
-   - **Batch A (Tahap 1 + 2) — sebagian PASS di device:**
+   - **Batch A (Tahap 1 + 2) — PASS inti + 2 fix follow-up di v4:**
      modul termuat; `/proc/hf_manager` mendaftarkan `71`, `73`, `80`, `87`,
      `91`, `93`, `99`, `104`; `dumpsys sensorservice` menampilkan `25`
-     hardware sensor; ALS `stk35f62_als` mengalir tiap `200 ms`;
-     `lsm6dsvq_acc`, `step_count`, dan `vehicle` aktif; `MtkCam`
-     mengaktifkan/menonaktifkan OIS (`sensor:73`) via `HfManager`; tidak
-     ada `read wrong sensor`/Oops terkait SensorHub.
-     **Belum terverifikasi penuh:** observasi SCP `cmd = 12`/`cmd = 4`,
-     ioctl state monitor `'c' 1..4`, stream data OIS, dan fungsional
-     `Elliptic Proximity`.
+     hardware sensor; ALS `stk35f62_als` mengalir tiap `200 ms`; kprobe
+     IPI `cmd = 12` (`5119 → 510`, `216 → 13`, `ret=0`) & `cmd = 13`
+     (`ret=0`) serta kompensasi OLED ALS (`32–35 lux` stabil pada sweep
+     `200 → 5119`) **PASS**; `head_posture` (`93`), `atu` (`91`),
+     `vehicle` (`104`), dan `ois` (`73`) teramati aktif.
+     **Fix follow-up v4 (belum di-flash):** `snd-soc-mtk-scp-ultra`
+     (`135c3df81301` / 6.12 `c67b29f3d5f8`, `usnd_state = OFF`) untuk
+     `Elliptic Proximity`, serta registrasi OIS `73/95/96/105` & secondary
+     gyro `84` (`1ec1b647e9c3` / 6.12 `d9f5928e66fe`) untuk boost SCP
+     `700 MHz`.
    - **Batch B (Tahap 3, CWB aktif) — PASS di device (build v3 `02eb46721357`):**
      setelah follow-up WDMA IRQ wake (`d530936c62aa`), guard 2-buffer
      callback (`b1cd5d98a255`), non-secure LARB/CMDQ guard
      (`536205472255`), dan demote log per-frame (`02eb46721357`),
      `/proc/rgb_screeninfo` melaporkan RGB live dinamis (`68:82:109:5` ↔
-     `64:78:106:5` ↔ `0:0:0:5`), IRQ WDMA kiri/kanan serempak,
-     `underrun_cnt=0`, `0` UBSAN/`hung_task`/`EMIMPU`/`MIUMPU`, dan `0`
-     flood `[capture]`. Sisa uji: siklus screen-off/on CWB dan validasi
-     efek kompensasi OLED pada ALS.
+     `64:78:106:5` ↔ `0:0:0:5` ↔ `74:63:57:5`), IRQ WDMA kiri/kanan
+     serempak, 2x siklus Doze/AOD bersih (`underrun_cnt=0`), `0`
+     UBSAN/`hung_task`/`EMIMPU`/`MIUMPU`, dan `0` flood `[capture]`. Sisa
+     uji: siklus screen-off penuh (`Asleep`, `bl=0`) CWB.
    - **Action `8` (telemetry) — PASS di device:**
      follow-up `c7166229547b` / 6.12 `517f483ab9cc` membuang action `8`
      sebelum validasi event biasa; `0` kemunculan `invalid sensor event`
      pada uji live v3.
 3. **Penutupan:**
-   - Lanjutkan uji siklus screen-off/on CWB, fungsional `Elliptic
-     Proximity`, serta sisa Batch A, lalu mutakhirkan [`STATUS.md`](STATUS.md)
-     dan [`TRACKER.md`](TRACKER.md).
+   - Setelah flash `vendor_dlkm.img` v4 (`00e5dfa782e1d90ad9818ae344a1fe14`),
+     uji fungsional `Elliptic Proximity`, verifikasi boost SCP `700 MHz` +
+     stabilisasi OIS kamera, serta siklus screen-off penuh CWB, lalu
+     mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).

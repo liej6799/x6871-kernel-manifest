@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v7 **PASS di device** untuk CWB RGB/ALS OLED, **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; v8 menambah fix R/B CWB & `/proc/rgb_screeninfo` (menunggu flash/uji) ([`STATUS.md`](STATUS.md)) |
+| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v8 **PASS di device** untuk CWB RGB/ALS OLED (R/B `[B, G, R]` & `/proc/rgb_screeninfo` `0666` `5:R:G:B`), **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; sisa uji fisik fokus/OIS & CWB `bl=0` ([`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -1277,18 +1277,33 @@ Audit ulang biner stock `mediatek_drm_v1.ko` (`user_copy_done_function`,
      rgb.g, rgb.b)`.
 
 Build v8 lulus `8/8` `verify-kmi-abi.py` dan `3/3` `check-private-structs.py`
-dengan `0` warning compiler baru pada file terdampak; **uji live di perangkat
-belum dilakukan** (status & MD5 build terbaru dirawat di
-[`STATUS.md`](STATUS.md)).
+dengan `0` warning compiler baru pada file terdampak, dan **PASS uji live
+di perangkat** (`vendor_boot_a` `ac34755c981d8fa00bbef99e0dd19ee6`,
+`vendor_dlkm_a` `c0544c18606b40952b2be869bc56c81f`, `odm_dlkm_a`
+`06ff802d6247f783706b1ef7847cca12`, `sensorhub.ko`
+`e439dec42e9cc3727f8f2f07242a2dae`):
+
+- Boot penuh (`506` modul, `sys.boot_completed=1`, `25` hardware sensor di
+  `dumpsys sensorservice`, `[6.125247] tran_sensor probed: brightness=1
+  cwb=1 roi=(836,46,58,58) nv=1/3`, `[11.506215] [ELUS] Opened device
+  elliptic0`, `stk35f62_als` aktif `13.00 lux`).
+- Kebersihan log: `0` kemunculan `WARNING: CPU`, `UBSAN`, `Internal error`,
+  `Oops`, `blocked for more than`, `hung_task`, `EMIMPU`, `MIUMPU`,
+  `rcu_preempt`, `invalid sensor event`, `invalid cwb buffer`,
+  `read wrong sensor`, maupun AVC `proc_rgb_screeninfo`.
+- **Paritas `/proc/rgb_screeninfo` & kanal R/B CWB PASS:** node tampil
+  `-rw-rw-rw- 1 root root u:object_r:proc_rgb_screeninfo:s0` (baca non-root
+  OK), bertransisi `5:14:10:8` → `5:108:80:66` → `5:109:81:68`, dan
+  cuplikan bersamaan UI framebuffer pada ROI `(836,46,58,58)` menunjukkan
+  rata-rata `R:G:B = 104.4:80.6:69.4` yang cocok dengan CWB `5:108:80:66`
+  (`R > G > B`).
 
 #### Belum terverifikasi penuh & uji berikutnya
 
-1. **Uji live build v8 (`vendor_boot` + `vendor_dlkm`):** verifikasi hak
-   akses `0666` dan urutan `5:R:G:B` di `/proc/rgb_screeninfo` serta akurasi
-   kompensasi ALS OLED dengan warna layar dominan merah vs biru.
-2. **Uji manual Camera oleh pengguna:** konfirmasi kecepatan fokus
-   AF/PDAF dan kualitas stabilisasi fisik OIS di pemandangan/tangan nyata.
-3. **Siklus screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB tidak
+1. **Uji Camera pada boot v8 & konfirmasi manual pengguna:** Camera belum
+   dibuka selama sesi ADB v8 (`Active Camera Clients: []`); konfirmasi
+   manual kecepatan fokus AF/PDAF dan stabilisasi fisik OIS masih terbuka.
+2. **Siklus screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB tidak
    menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
    [`STATUS.md`](STATUS.md).
 

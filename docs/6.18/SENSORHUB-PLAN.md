@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-01 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`bc0a9b5e493d`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`f62f200a4f93`, vendor `7d7e0bd`..`b57dfb8`). Detail hasil uji live v3–v7, status build v8 (fix R/B CWB & `/proc/rgb_screeninfo`, belum diuji live), status `6.12` (belum dibangun/diuji ulang), dan MD5 build terbaru dirawat terpusat di [`STATUS.md`](STATUS.md) serta [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
+> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`bc0a9b5e493d`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`f62f200a4f93`, vendor `7d7e0bd`..`b57dfb8`). Detail hasil uji live v3–v8, sisa uji manual Camera/CWB `bl=0`, status `6.12` (belum dibangun/diuji ulang), dan MD5 build terbaru dirawat terpusat di [`STATUS.md`](STATUS.md) serta [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
 >
 > Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
 
@@ -118,22 +118,23 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
      serta **OIS OTP `0xc0306911` + `dw9828` + SCP `700 MHz`**
      (`1ec1b647e9c3`, `8e261b8`: `12035`/`11409`, `2.421` event/`~250 Hz`)
      **PASS**.
-   - **Batch B (Tahap 3, CWB aktif) — PASS di device (build v3 `02eb46721357`):**
+   - **Batch B (Tahap 3, CWB aktif) — PASS di device (`v3` & `v8`):**
      setelah follow-up WDMA IRQ wake (`d530936c62aa`), guard 2-buffer
      callback (`b1cd5d98a255`), non-secure LARB/CMDQ guard
-     (`536205472255`), dan demote log per-frame (`02eb46721357`),
-     `/proc/rgb_screeninfo` melaporkan RGB live dinamis (`68:82:109:5` ↔
-     `64:78:106:5` ↔ `0:0:0:5` ↔ `74:63:57:5`), IRQ WDMA kiri/kanan
-     serempak, 2x siklus Doze/AOD bersih (`underrun_cnt=0`), `0`
-     UBSAN/`hung_task`/`EMIMPU`/`MIUMPU`, dan `0` flood `[capture]`. Sisa
-     uji: siklus screen-off penuh (`Asleep`, `bl=0`) CWB.
+     (`536205472255`), demote log per-frame (`02eb46721357`), serta
+     paritas R/B `[B, G, R]` + `/proc/rgb_screeninfo` `0666` `stype:r:g:b`
+     (`b6cc7bc0b92c` + `bc0a9b5e493d` di v8), `/proc/rgb_screeninfo` tampil
+     `-rw-rw-rw-` (`5:108:80:66`, cocok terhadap framebuffer ROI
+     `104.4:80.6:69.4`), IRQ WDMA kiri/kanan serempak, 2x siklus Doze/AOD
+     bersih (`underrun_cnt=0`), `0` `WARNING: CPU`/UBSAN/`hung_task`/
+     `EMIMPU`/`MIUMPU`, dan `0` flood `[capture]`. Sisa uji: siklus
+     screen-off penuh (`Asleep`, `bl=0`) CWB.
    - **Action `8` (telemetry) — PASS di device:**
      follow-up `c7166229547b` / 6.12 `517f483ab9cc` membuang action `8`
      sebelum validasi event biasa; `0` kemunculan `invalid sensor event`
-     pada uji live v3–v7.
+     pada uji live v3–v8.
 3. **Penutupan:**
-   - Flash image v8 (`vendor_boot` + `vendor_dlkm`) untuk memverifikasi
-     `/proc/rgb_screeninfo` (`0666`, format `5:R:G:B`), akurasi warna CWB
-     R/B, serta uji manual Camera (kecepatan fokus AF/PDAF & stabilisasi
-     fisik OIS) dan siklus screen-off penuh (`Asleep`, `bl=0`), lalu
-     mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).
+   - Lakukan uji manual Camera oleh pengguna (kecepatan fokus AF/PDAF &
+     stabilisasi fisik OIS) serta siklus screen-off penuh (`Asleep`, `bl=0`)
+     CWB saat USB tidak terhubung, lalu mutakhirkan [`STATUS.md`](STATUS.md)
+     dan [`TRACKER.md`](TRACKER.md).

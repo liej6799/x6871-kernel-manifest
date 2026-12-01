@@ -29,6 +29,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
 | §5.11 | SensorHub Transsion — uji live & follow-up | v3–v8 **PASS di device** untuk CWB RGB/ALS OLED (R/B `[B, G, R]` & `/proc/rgb_screeninfo` `0666` `5:R:G:B`), **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; sisa uji fisik fokus/OIS & CWB `bl=0` ([`STATUS.md`](STATUS.md)) |
+| §5.12 | Kamera makro/depth `gc02m3*` | Paritas `0x0101=0x03` & `IMAGE_HV_MIRROR` sesuai biner stock pada `gc02m3macro_mipi_raw` + sibling `gc02m3_mipi_raw` (`0f7a30c` / `6.12` `78ddc2f`); compile & `8/8` ABI PASS, menunggu uji live ([`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -1326,6 +1327,58 @@ di perangkat** (`vendor_boot_a` `ac34755c981d8fa00bbef99e0dd19ee6`,
    fokus PDAF/AF dan efek redaman fisik OIS saat digerakkan dengan tangan.
 2. **Deep suspend penuh (`Asleep`) tanpa kabel USB** pada CWB. Status ringkas
    dan MD5 terbaru dirawat di [`STATUS.md`](STATUS.md).
+
+### 5.12 Kamera makro/depth `gc02m3*`: gambar terbalik 180 derajat
+
+#### Gejala & bukti perangkat
+
+Saat membuka mode kamera makro di perangkat (`6.18.65` v8), hasil bidikan
+dan pratinjau tampil terbalik 180 derajat (atas pindah ke bawah). Log
+kernel saat kamera makro aktif menunjuk ke sensor belakang `[sensor3]`, dan
+`dumpsys media.camera` mencatat ketidaksesuaian orientasi pasang pada
+kedua sensor GC02M3 belakang (berbeda dari `s5khm6sx` dan `gc32e1` yang
+selaras):
+
+```text
+imgsensor 2-0010: [sensor3][gc02m3macro_mipi_raw][dump_perframe_info]
+[03] -> orientation(wanted/setup)=(270/90 ) BACK  hasFlashUnit:1 SENSOR_DRVNAME_GC02M3MACRO_MIPI_RAW
+[02] -> orientation(wanted/setup)=(270/90 ) BACK  hasFlashUnit:1 SENSOR_DRVNAME_GC02M3_MIPI_RAW
+[01] -> orientation(wanted/setup)=(270/270) FRONT hasFlashUnit:0 SENSOR_DRVNAME_GC32E1_MIPI_RAW
+[00] -> orientation(wanted/setup)=( 90/90 ) BACK  hasFlashUnit:1 SENSOR_DRVNAME_S5KHM6SX_MIPI_RAW
+```
+
+#### Akar masalah & perbandingan stock `imgsensor.ko`
+
+- Pemeriksaan biner `imgsensor.ko` stock (`X6871-16.3.0.155SP20`):
+  - `gc02m3macro_init_setting` dan `gc02m3_init_setting` sama-sama menulis
+    register `0x0101 = 0x03` (`IMAGE_HV_MIRROR`), sedangkan tabel init
+    port (`gc02m3macro_Sensor_setting.h` dan `gc02m3_Sensor_setting.h`,
+    baris `373` dari donor `mt6897`) menulis `0x0101, 0x00`
+    (`IMAGE_NORMAL`).
+  - Konteks `init_ctx` stock kedua sensor memiliki byte `mirror` (`+0x26c`)
+    `= 0x03` (`IMAGE_HV_MIRROR`), sedangkan `static_ctx.mirror` di source
+    tree memakai `IMAGE_NORMAL`. Karena subdriver port memanggil
+    `common_control()` (`set_mirror_flip(ctx, ctx->s_ctx.mirror)`),
+    register `0x0101` juga ditimpa kembali menjadi `0x00` setiap stream
+    berjalan.
+  - `get_info()` stock `gc02m3macro` (`0x3b4fc`) tetap memakai
+    `SensorOutputDataFormat = 3` (`SENSOR_OUTPUT_FORMAT_RAW_R`) ketika
+    `0x0101 = 0x03`, sama dengan `static_ctx.sensor_output_dataformat`
+    di tree.
+  - Dua sensor lain sudah selaras dengan biner stock: `s5khm6sx_mipi_raw`
+    memakai `IMAGE_HV_MIRROR` (`0x03` di stock) dan `gc32e1_mipi_raw`
+    memakai `IMAGE_NORMAL` (`0x00` di stock).
+- **Sibling terkonfirmasi:** `gc02m3_mipi_raw` (depth belakang) disalin
+  langsung dari `gc02m3macro_mipi_raw` pada commit `346936e55df7` sehingga
+  membawa bug identik (`0x0101=0x00`, `.mirror = IMAGE_NORMAL`).
+
+#### Fix & status
+
+- Vendor repo **`x6871-android17-6.18`** (`0f7a30cc7da5`) &
+  **`x6871-android16-6.12`** (`78ddc2f1e6fe`, `Fixes: 346936e55df7`):
+  mengubah `0x0101` dari `0x00` ke `0x03` dan `.mirror = IMAGE_HV_MIRROR`
+  pada `gc02m3macro_mipi_raw` dan `gc02m3_mipi_raw`.
+- Hasil verifikasi dan status uji live dirawat di [`STATUS.md`](STATUS.md).
 
 ## 6. Error Minor/Rendah
 

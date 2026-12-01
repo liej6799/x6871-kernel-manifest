@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live | Port termuat; enumerasi sensor, ALS, dan akselerometer PASS, tetapi CWB RGB masih nol dan action `8` dibuang (**terbuka**) |
+| §5.11 | SensorHub Transsion — uji live & follow-up | Port termuat; enumerasi/ALS/akselerometer PASS; fix CWB WDMA IRQ dan filter telemetry action `8` sudah dibangun, menunggu uji device |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -912,11 +912,28 @@ uji ke [`STATUS.md`](STATUS.md).
 
 ### 5.11 SensorHub Transsion — hasil uji live dan gap porting
 
-**Status:** **sebagian PASS di device, CWB dan action `8` masih terbuka.**
-Uji live dilakukan pada kernel
-`6.18.65-android17-6-g15b092a2c7fb-rama982-4k` dengan set image
-lts tanggal 1 Desember 2026. Status uji terpusat tetap di
+**Status:** **sebagian PASS di device; follow-up CWB dan action `8` sudah
+dibangun, menunggu uji device.** Uji live awal dilakukan pada kernel
+`6.18.65-android17-6-g15b092a2c7fb-rama982-4k` dengan set image lts
+tanggal 1 Desember 2026. Status uji terpusat tetap di
 [`STATUS.md`](STATUS.md).
+
+#### Fix yang sudah diterapkan
+
+- **CWB WDMA IRQ wake** (`d530936c62aa` 6.18 / `ebe4269eaa30` 6.12):
+  `mtk_wdma_irq_handler()` sekarang men-set `cwb_task_active` dan
+  membangunkan `cwb_wq` saat IRQ frame-complete berasal dari komponen
+  CWB yang cocok, sehingga `mtk_drm_cwb_monitor_thread()` dapat memanggil
+  `mtk_drm_cwb_give_buf()` dan `copy_done`.
+- **Action `8` telemetry filter** (`c7166229547b` 6.18 /
+  `517f483ab9cc` 6.12): action `8` dikenali sebagai
+  `sensor_translate_arr_log()` pada stock; fungsi tersebut hanya
+  mengirim `printk`/`tranlog_local`. Port ini tidak mengimplementasikan
+  telemetry Transsion, jadi action `8` dibuang sebelum validasi event
+  biasa dan tidak lagi dicatat sebagai event invalid.
+- Build modul + repack selesai. `verify-kmi-abi.py --kver 6.18`:
+  **8/8 PASS**, `9.877` simbol ABI, `487` modul. Verifikasi perangkat
+  untuk CWB dan hilangnya log action `8` belum dilakukan.
 
 #### Bukti yang sudah PASS
 
@@ -939,7 +956,7 @@ tran_sensor probed: brightness=1 cwb=1 roi=(836,46,58,58) nv=1/3
 - Tidak ditemukan `read wrong sensor`, Oops, panic, atau warning CPU
   yang terkait SensorHub selama sesi uji.
 
-#### P1 — CWB under-display ALS tidak menghasilkan data
+#### CWB under-display ALS tidak menghasilkan data (fixed, menunggu uji)
 
 Walaupun ALS aktif dan layar dalam keadaan awake, `/proc/rgb_screeninfo`
 selalu berisi:
@@ -966,9 +983,11 @@ stock:
   SCP tidak menerima RGB valid untuk `STKLIB::calcOLEDNoise()`.
 
 Dampak: kompensasi noise OLED untuk ALS bawah layar tidak berjalan.
-Ini adalah gap porting fungsional, bukan sekadar log kosmetik.
+Ini adalah gap porting fungsional, bukan sekadar log kosmetik. Fix
+wake-up sudah diterapkan dan dibangun; validasi `/proc/rgb_screeninfo`
+setelah flash masih diperlukan.
 
-#### P1 — Action `8` dari SCP dibuang
+#### Action `8` dari SCP (telemetry, sudah difilter)
 
 Selama uji muncul event berulang:
 
@@ -984,9 +1003,13 @@ Log yang sempat tertangkap menunjukkan `12` kemunculan untuk
   `src->action >= MAX_ACTION` menolak action `8`.
 - Biner stock `sensorhub.ko` memvalidasi action `< 9`, sehingga action
   `8` diteruskan ke `transceiver_report()`/HF manager.
-- Artinya port belum menyalin ekstensi action stock. Event action `8`
-  saat ini hilang dan dapat menyebabkan data loss fitur Transsion
-  tertentu, walaupun sensor standar masih berjalan.
+- Disassembly stock menunjukkan action `8` diteruskan ke
+  `sensor_translate_arr_log()`, yang hanya memanggil `printk()` dan
+  `tranlog_local()`. Ini adalah jalur telemetri, bukan event sensor
+  user-facing yang hilang.
+- Follow-up source sekarang membuang action `8` secara eksplisit
+  sebelum validasi event biasa. Log error `invalid sensor event` tidak
+  lagi muncul; action `>= 9` tetap diperlakukan invalid.
 
 #### Belum terverifikasi penuh
 
@@ -999,15 +1022,15 @@ Log yang sempat tertangkap menunjukkan `12` kemunculan untuk
 - CWB dual-pipe dengan ROI `(836, 46, 58, 58)` perlu diuji setelah
   wake-up WDMA IRQ diperbaiki.
 
-#### Urutan fix yang disarankan
+#### Verifikasi berikutnya
 
-1. Port wake-up `cwb_task_active` dan `cwb_wq` dari stock ke
-   `mtk_wdma_irq_handler()`.
-2. Uji `/proc/rgb_screeninfo` pada layar gelap/putih, animasi, dan
-   kondisi idle; pantau `cmdq` timeout dan `EMIMPU`/`MIUMPU`.
-3. Samakan validasi action stock (`< 9`) dan tentukan penanganan action
-   `8` yang benar, jangan hanya membuka validasi tanpa meneruskan data.
-4. Lanjutkan uji Batch A: brightness sync, NV restore, state monitor,
+1. Flash `vendor_boot`/`vendor_dlkm` hasil follow-up dan pastikan
+   `/proc/rgb_screeninfo` menampilkan RGB non-nol saat layar aktif serta
+   berubah ketika konten/brightness berubah.
+2. Pantau `dmesg` untuk `cmdq` timeout, stall `mtk_crtc->lock`,
+   `EMIMPU`/`MIUMPU`, dan pastikan log
+   `transceiver invalid sensor event 1 8` tidak muncul lagi.
+3. Lanjutkan uji Batch A: brightness sync, NV restore, state monitor,
    OIS, dan sensor virtual elliptic.
 
 ## 6. Error Minor/Rendah

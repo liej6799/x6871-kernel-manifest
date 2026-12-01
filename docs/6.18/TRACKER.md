@@ -931,9 +931,17 @@ tanggal 1 Desember 2026. Status uji terpusat tetap di
   mengirim `printk`/`tranlog_local`. Port ini tidak mengimplementasikan
   telemetry Transsion, jadi action `8` dibuang sebelum validasi event
   biasa dan tidak lagi dicatat sebagai event invalid.
-- Build modul + repack selesai. `verify-kmi-abi.py --kver 6.18`:
+- **CWB callback buffer guard** (`b1cd5d98a255` 6.18 /
+  `08def58c8ac0` 6.12): uji perangkat follow-up pertama memicu UBSAN
+  `array index out of bounds` di `mtk_drm_cwb_monitor_thread` karena
+  `buf_idx = 3` dan `next_idx = 1 - buf_idx = 0xfffffffe`. Jalur addon
+  CWB juga memajukan `buf_idx` pada ring 10 slot, sementara callback
+  `give_buf` memakai flip dua buffer. Addon sekarang tidak memajukan
+  `buf_idx` saat `funcs->get_buffer` aktif; `give_buf` juga membatasi
+  indeks target ke pasangan callback.
+- Build modul + repack v2 selesai. `verify-kmi-abi.py --kver 6.18`:
   **8/8 PASS**, `9.877` simbol ABI, `487` modul. Verifikasi perangkat
-  untuk CWB dan hilangnya log action `8` belum dilakukan.
+  untuk CWB dan hilangnya log action `8` masih menunggu uji ulang.
 
 #### Bukti yang sudah PASS
 
@@ -984,8 +992,11 @@ stock:
 
 Dampak: kompensasi noise OLED untuk ALS bawah layar tidak berjalan.
 Ini adalah gap porting fungsional, bukan sekadar log kosmetik. Fix
-wake-up sudah diterapkan dan dibangun; validasi `/proc/rgb_screeninfo`
-setelah flash masih diperlukan.
+wake-up sudah diterapkan dan dibangun. Uji follow-up pertama memicu
+panic UBSAN karena addon CWB juga memajukan `buf_idx` pada ring 10
+slot; guard `b1cd5d98a255` / 6.12 `08def58c8ac0` memisahkan pemilik
+indeks callback dan menambahkan validasi indeks. Validasi
+`/proc/rgb_screeninfo` setelah flash v2 masih diperlukan.
 
 #### Action `8` dari SCP (telemetry, sudah difilter)
 
@@ -1024,9 +1035,11 @@ Log yang sempat tertangkap menunjukkan `12` kemunculan untuk
 
 #### Verifikasi berikutnya
 
-1. Flash `vendor_boot`/`vendor_dlkm` hasil follow-up dan pastikan
-   `/proc/rgb_screeninfo` menampilkan RGB non-nol saat layar aktif serta
-   berubah ketika konten/brightness berubah.
+1. Flash set v2 (`vendor_boot` MD5
+   `50f57fea1e172df666c072f37d1167ef`) dan pastikan tidak ada panic
+   `mtk_drm_cwb_monitor_thread`, serta `/proc/rgb_screeninfo`
+   menampilkan RGB non-nol saat layar aktif dan berubah ketika
+   konten/brightness berubah.
 2. Pantau `dmesg` untuk `cmdq` timeout, stall `mtk_crtc->lock`,
    `EMIMPU`/`MIUMPU`, dan pastikan log
    `transceiver invalid sensor event 1 8` tidak muncul lagi.

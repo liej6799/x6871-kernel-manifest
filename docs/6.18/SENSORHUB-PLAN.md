@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-01 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`, `7a0b01a525ed`, `3a51eebcfb71`, `5b664dfca549`, `92ab4760bab7`) serta disinkronkan ke `x6871-android16-6.12` (`854c59fc`..`3802e9e1`, adaptasi `hrtimer_init()`). Build `6.18-lts` (`548` `.ko`), `verify-kmi-abi.py` (`8/8`), `scan-cfi-tracepoints.py` (`0` mismatch), dan `check-private-structs.py` (`3/3`) **lulus**. Uji live `1 Desember 2026` pada kernel `g15b092a2c7fb-rama982-4k` menunjukkan **Batch A sebagian PASS** (modul, enumerasi sensor, ALS, akselerometer). Follow-up **CWB WDMA IRQ wake** (`d530936c62aa` / 6.12 `ebe4269eaa30`) dan **filter telemetry action 8** (`c7166229547b` / 6.12 `517f483ab9cc`) sudah dibangun (`8/8`, `487` modul), tetapi validasi CWB dan log action `8` pasca-flash belum dilakukan. Detail bukti dan prioritas ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); build/uji `6.12` belum dilakukan (lihat [`STATUS.md`](STATUS.md)).
+> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`, `7a0b01a525ed`, `3a51eebcfb71`, `5b664dfca549`, `92ab4760bab7`) serta disinkronkan ke `x6871-android16-6.12` (`854c59fc`..`3802e9e1`, adaptasi `hrtimer_init()`). Build `6.18-lts` (`548` `.ko`), `verify-kmi-abi.py` (`8/8`), `scan-cfi-tracepoints.py` (`0` mismatch), dan `check-private-structs.py` (`3/3`) **lulus**. Uji live `1 Desember 2026` pada kernel `g15b092a2c7fb-rama982-4k` menunjukkan **Batch A sebagian PASS** (modul, enumerasi sensor, ALS, akselerometer). Follow-up **CWB WDMA IRQ wake** (`d530936c62aa` / 6.12 `ebe4269eaa30`) dan **filter telemetry action 8** (`c7166229547b` / 6.12 `517f483ab9cc`) sudah dibangun. Uji perangkat follow-up pertama memicu **UBSAN array index out of bounds** karena `buf_idx` addon CWB bertabrakan dengan flip dua-buffer callback; guard `b1cd5d98a255` / 6.12 `08def58c8ac0` sudah dibangun (`8/8`, `487` modul) dan menunggu uji ulang. Detail bukti dan prioritas ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); build/uji `6.12` belum dilakukan (lihat [`STATUS.md`](STATUS.md)).
 >
 > Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
 
@@ -112,10 +112,13 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
      `/proc/rgb_screeninfo` sebelumnya selalu `0:0:0:5`/nol walaupun ALS
      aktif dan layar awake. Follow-up `d530936c62aa` / 6.12
      `ebe4269eaa30` menambahkan set `cwb_task_active` dan wake-up
-     `cwb_wq` dari WDMA IRQ. Build dan `8/8` KMI/ABI PASS; validasi
+     `cwb_wq` dari WDMA IRQ. Uji pertama memicu UBSAN OOB karena addon
+     CWB memajukan `buf_idx` pada ring 10 slot sementara `give_buf`
+     memakai flip dua buffer. Guard `b1cd5d98a255` / 6.12
+     `08def58c8ac0` sudah dibangun (`8/8`); validasi
      `/proc/rgb_screeninfo`, `cmdq` timeout, stall `mtk_crtc->lock`,
      `EMIMPU`/`MIUMPU`, dan idle `DISP_VIDLE_USER_CRTC` masih menunggu
-     flash.
+     uji v2.
    - **Action `8` (telemetry):** log `transceiver invalid sensor event 1 8`
      sebelumnya muncul `12` kali. Stock meneruskan action `8` ke
      `sensor_translate_arr_log()` yang hanya memakai `printk`/`tranlog`;

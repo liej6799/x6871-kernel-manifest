@@ -60,8 +60,11 @@ Diperbarui: 2026-12-01 (UTC)
   menunjukkan modul termuat, seluruh sensor custom terdaftar, ALS dan
   akselerometer mengalir. Follow-up **CWB WDMA IRQ wake** (`d530936c62aa` /
   6.12 `ebe4269eaa30`) dan **filter telemetry action 8**
-  (`c7166229547b` / 6.12 `517f483ab9cc`) sudah dibangun (`8/8`
-  `verify-kmi-abi.py`, `487` modul) tetapi **belum diuji di perangkat**.
+  (`c7166229547b` / 6.12 `517f483ab9cc`) dibangun, tetapi uji perangkat
+  pertama memicu **UBSAN: array index out of bounds** karena `buf_idx`
+  addon CWB bertabrakan dengan flip dua-buffer callback. Guard
+  `b1cd5d98a255` / 6.12 `08def58c8ac0` sudah dibangun (`8/8`
+  `verify-kmi-abi.py`, `487` modul) dan **menunggu uji ulang perangkat**.
   Lihat
   [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
   dan [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md).
@@ -85,7 +88,7 @@ Diperbarui: 2026-12-01 (UTC)
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) aman beberapa kali, jumlah uji belum dicatat |
 | Error minor kernel | **4 fixed (2 PASS, 2 belum dicek `dmesg`); 9 skip** | `kthread_run_worker()` (`7d92fc24ce41`) & `/proc/mtk_typec` (`112de113630b`) PASS; `spmi-mtk-pmif` (`efe9fd0a24e5`) & `tc_gauge` (`c57b6faadd68`) masuk `ce7029e8c275`, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
 | Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); belum hang lagi** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian tanpa hang lagi; belum ada log durasi uji ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
-| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB) | **Sebagian PASS; follow-up dibangun, menunggu uji device** | Kernel `g15b092a2c7fb-rama982-4k`: modul termuat, `25` h/w sensor, `/proc/hf_manager` memuat 8 sensor custom, ALS `38–48 lux` @`200 ms`, akselerometer aktif. CWB WDMA IRQ wake dan filter telemetry action `8` sudah dibangun; `/proc/rgb_screeninfo` dan hilangnya log action `8` belum diverifikasi pasca-flash; lihat [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting) |
+| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB) | **Sebagian PASS; fix CWB v2 dibangun, menunggu uji ulang** | Kernel `g15b092a2c7fb-rama982-4k`: modul termuat, `25` h/w sensor, `/proc/hf_manager` memuat 8 sensor custom, ALS `38–48 lux` @`200 ms`, akselerometer aktif. Follow-up CWB pertama memicu UBSAN OOB `buf_idx`; guard `b1cd5d98a255` sudah dibangun dan menunggu uji perangkat; lihat [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
@@ -97,9 +100,13 @@ Diperbarui: 2026-12-01 (UTC)
   `93`, `99`, dan `104`; ALS melaporkan `38–48 lux` setiap `200 ms` dan
   akselerometer mengalir. Temuan awal: `/proc/rgb_screeninfo` masih nol
   dan action `8` tercatat invalid.
-- **Build follow-up SensorHub (1 Desember 2026):** CWB WDMA IRQ wake dan
-  filter telemetry action `8` sudah dibangun; `vendor_boot` MD5
-  `49ad18dfafd98bdb710dbdb60672ad4f`, `vendor_dlkm`
+- **Build follow-up SensorHub v1 (1 Desember 2026):** CWB WDMA IRQ wake
+  dan filter telemetry action `8` dibangun; uji perangkat **PANIC** dengan
+  `UBSAN: array index out of bounds` di `mtk_drm_cwb_monitor_thread`
+  (`buf_idx = 3`, `next_idx = 0xfffffffe`).
+- **Build follow-up SensorHub v2 (1 Desember 2026):** guard `buf_idx`
+  callback ditambahkan (`b1cd5d98a255` / 6.12 `08def58c8ac0`);
+  `vendor_boot` MD5 `50f57fea1e172df666c072f37d1167ef`, `vendor_dlkm`
   `c7f198d51306bb85eb883f1ded21479c`, `odm_dlkm`
   `21e72d8d1b6cbbe72e58039de3e9503b`; `8/8` `verify-kmi-abi.py`
   (`9.877` simbol ABI, `487` modul). Boot dan validasi CWB perangkat

@@ -1291,21 +1291,41 @@ di perangkat** (`vendor_boot_a` `ac34755c981d8fa00bbef99e0dd19ee6`,
   `Oops`, `blocked for more than`, `hung_task`, `EMIMPU`, `MIUMPU`,
   `rcu_preempt`, `invalid sensor event`, `invalid cwb buffer`,
   `read wrong sensor`, maupun AVC `proc_rgb_screeninfo`.
-- **Paritas `/proc/rgb_screeninfo` & kanal R/B CWB PASS:** node tampil
-  `-rw-rw-rw- 1 root root u:object_r:proc_rgb_screeninfo:s0` (baca non-root
-  OK), bertransisi `5:14:10:8` → `5:108:80:66` → `5:109:81:68`, dan
-  cuplikan bersamaan UI framebuffer pada ROI `(836,46,58,58)` menunjukkan
-  rata-rata `R:G:B = 104.4:80.6:69.4` yang cocok dengan CWB `5:108:80:66`
-  (`R > G > B`).
+- **Paritas `/proc/rgb_screeninfo` & uji kanal murni R/G/B CWB PASS:** node
+  tampil `-rw-rw-rw- 1 root root u:object_r:proc_rgb_screeninfo:s0` (baca
+  non-root OK), bertransisi `5:14:10:8` → `5:108:80:66` → `5:109:81:68`
+  (cocok dengan ROI `(836,46,58,58)` framebuffer `104.4:80.6:69.4`). Pada
+  uji warna murni fullscreen (`bl=4095`), `/proc/rgb_screeninfo` melaporkan
+  **Merah** `255:0:0` → **`5:232:38:4`**, **Hijau** `0:255:0` →
+  **`5:71:239:33`**, dan **Biru** `0:0:255` → **`5:65:45:245`**.
+- **Uji otomatis Camera (`com.transsion.camera`) Foto + Video PASS:**
+  `configCalibrationSensor sensorType(8) SENSOR_TYPE_OIS_DATA(8)` mengirim
+  `value=12035` / `11409`; `af_mgr` mengunci fokus pada 20 frame (`afMode = 4,
+  afState = 2, vcmNextPosition = 494, isFocusFinish = 1, isFocused = 1,
+  focusDistance = 4.287317`); `/proc/scp_dvfs/scp_dvfs_ctrl` naik dari
+  `175MHz` ke **`700MHz`** (`feature=1`) saat preview Foto & Video lalu turun
+  ke `175MHz` setelah `force-stop`. Bidikan Foto (`237.399` B JPEG valid)
+  dan rekaman Video 4 detik (`16` MB MP4) berhasil tanpa
+  `__file_ref_put_badval` maupun `drain_rq_cpu_stop` (`0` kemunculan). Saat
+  transisi Foto → Video teramati `1x` `WARNING: CPU: 6` di
+  `mtk_cam_vb2_buf_prepare+0x1c0/0x1d4 [mtk_cam_isp]` (`videobuf2-core.h:1231`
+  `WARN_ON_ONCE(size > vb->planes[plane_no].length)` akibat `isp7_1`
+  `mtk_cam-video.c` tidak mengembalikan `-EINVAL` ketika `plane size is too
+  small:15122432<24000000`, namun `vb2` melakukan *clamp* aman dan perekaman
+  tetap berjalan).
+- **Siklus layar mati `bl=0` & bangun CWB PASS:** via `KEYCODE_SLEEP` layar
+  memasuki `Display State=OFF` (`mScreenState=OFF`, `brightness=0`,
+  `panel_ext_lcm_power_set status=0`), `/proc/rgb_screeninfo` menjadi
+  `5:0:0:0`; saat bangun melalui `Dozing` (`brightness=719`, `5:1:1:1`) ke
+  `Awake` (`Display State=ON`, `5:13:10:8`), `[mtk_drm_cwb]` tetap di state
+  `S` dengan `0` `WARNING: CPU`/underrun/hang baru.
 
 #### Belum terverifikasi penuh & uji berikutnya
 
-1. **Uji Camera pada boot v8 & konfirmasi manual pengguna:** Camera belum
-   dibuka selama sesi ADB v8 (`Active Camera Clients: []`); konfirmasi
-   manual kecepatan fokus AF/PDAF dan stabilisasi fisik OIS masih terbuka.
-2. **Siklus screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB tidak
-   menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
-   [`STATUS.md`](STATUS.md).
+1. **Uji genggam tangan pengguna pada Camera:** verifikasi subjektif kecepatan
+   fokus PDAF/AF dan efek redaman fisik OIS saat digerakkan dengan tangan.
+2. **Deep suspend penuh (`Asleep`) tanpa kabel USB** pada CWB. Status ringkas
+   dan MD5 terbaru dirawat di [`STATUS.md`](STATUS.md).
 
 ## 6. Error Minor/Rendah
 

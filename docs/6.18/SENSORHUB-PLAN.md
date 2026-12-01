@@ -124,17 +124,16 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
      (`536205472255`), demote log per-frame (`02eb46721357`), serta
      paritas R/B `[B, G, R]` + `/proc/rgb_screeninfo` `0666` `stype:r:g:b`
      (`b6cc7bc0b92c` + `bc0a9b5e493d` di v8), `/proc/rgb_screeninfo` tampil
-     `-rw-rw-rw-` (`5:108:80:66`, cocok terhadap framebuffer ROI
-     `104.4:80.6:69.4`), IRQ WDMA kiri/kanan serempak, 2x siklus Doze/AOD
-     bersih (`underrun_cnt=0`), `0` `WARNING: CPU`/UBSAN/`hung_task`/
-     `EMIMPU`/`MIUMPU`, dan `0` flood `[capture]`. Sisa uji: siklus
-     screen-off penuh (`Asleep`, `bl=0`) CWB.
+     `-rw-rw-rw-` dan lolos uji warna murni (`5:232:38:4` / `5:71:239:33` /
+     `5:65:45:245`), siklus layar mati `bl=0` (`5:0:0:0` → `5:1:1:1` →
+     `5:13:10:8`), IRQ WDMA kiri/kanan serempak, 2x siklus Doze/AOD
+     bersih (`underrun_cnt=0`), `0` UBSAN/`hung_task`/`EMIMPU`/`MIUMPU`, dan
+     `0` flood `[capture]`.
    - **Action `8` (telemetry) — PASS di device:**
      follow-up `c7166229547b` / 6.12 `517f483ab9cc` membuang action `8`
      sebelum validasi event biasa; `0` kemunculan `invalid sensor event`
      pada uji live v3–v8.
 3. **Penutupan:**
-   - Lakukan uji manual Camera oleh pengguna (kecepatan fokus AF/PDAF &
-     stabilisasi fisik OIS) serta siklus screen-off penuh (`Asleep`, `bl=0`)
-     CWB saat USB tidak terhubung, lalu mutakhirkan [`STATUS.md`](STATUS.md)
-     dan [`TRACKER.md`](TRACKER.md).
+   - Sisa penilaian manual genggam tangan oleh pengguna atas kecepatan
+     fokus AF/PDAF & redaman fisik OIS serta *deep suspend* (`Asleep`) tanpa
+     USB, lalu mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).

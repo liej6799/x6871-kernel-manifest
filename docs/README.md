@@ -19,7 +19,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [TRACKER.md](6.18/TRACKER.md) — analisis akar masalah, bukti log, commit fix, dan *known limitation* pada port 6.18.
 - [API-AUDIT.md](6.18/API-AUDIT.md) — audit perubahan semantik API Linux 6.13–6.18 dan hasil pemindaian KCFI tracepoint.
 - [COMMIT-AUDIT.md](6.18/COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 serta ringkasan batch perbaikan *forward-fix* pada kedua repo modul OOT.
-- [SENSORHUB-RE.md](6.18/SENSORHUB-RE.md) — hasil analisis *reverse engineering* `sensorhub` Transsion (`mediatek,tran_sensor`), ekstensi `hf_manager`/`leds-mtk`, CWB `mediatek_drm_v1`, dan kelayakan porting X6871.
+- [SENSORHUB-RE.md](6.18/SENSORHUB-RE.md) — hasil analisis *reverse engineering* `sensorhub` Transsion (`mediatek,tran_sensor`), firmware SCP (`scp.img`), ekstensi `hf_manager`/`leds-mtk`, CWB `mediatek_drm_v1`, dan kelayakan porting X6871.
 
 ## Arsip Historis (`archive/`, read-only)
 

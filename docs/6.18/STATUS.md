@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-11-30 (UTC)
+Diperbarui: 2026-12-01 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -23,7 +23,8 @@ Diperbarui: 2026-11-30 (UTC)
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
-| `6.18.65-android17-6-gc985884f48da` (`ce7029e8c275`) | **Build harian terbaru** | `vendor_boot.img`: `514e4b59e6482123c23bc60f920c926b` (`221` modul)<br>`vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)<br>*(dipakai bersama `boot-lz4.img` + `system_dlkm.flatten.erofs.img` dari satu set build `./build.sh gki` yang sama)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`, `0` mismatch KCFI |
+| `6.18.65-android17-6-gb150aac9f827` (`92ab4760bab7`) | **Build SensorHub terbaru (belum uji device)** | `vendor_boot.img`: `8ab4fbf151bf3ef9f577dc79a006e620` (`221` modul)<br>`vendor_dlkm.img`: `aa2bf302028338556e542b8f87b80097` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `3c2a747fe58a06b4edfb0f3b19a82c2d` (`4206592` B; `57` modul) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`, `0` mismatch KCFI (`97` pasang), `548` `.ko` |
+| `6.18.65-android17-6-gc985884f48da` (`ce7029e8c275`) | **Build harian terakhir yang diuji** | `vendor_boot.img`: `514e4b59e6482123c23bc60f920c926b` (`221` modul)<br>`vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)<br>*(dipakai bersama `boot-lz4.img` + `system_dlkm.flatten.erofs.img` dari satu set build `./build.sh gki` yang sama)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`, `0` mismatch KCFI |
 | `6.18.65-android17-6-g39d19ad1a460-rama982-4k` (25 Nov 2026) | **Set 5 image terakhir dengan uji live penuh terdokumentasi** | `boot-lz4.img`: `b62605570ef07c9ffe5a7fe4aaf1040d`<br>`system_dlkm.flatten.erofs.img`: `8857cbd0d7de0bbaf087cbe80e0253ec`<br>`vendor_boot.img`: `d66511af5d0b1df39a3f670fd5d7f938`<br>`vendor_dlkm.img`: `540b0a7cda2cf90ed2197ee061f1be78`<br>`odm_dlkm.img`: `c1f97ae3fe5cf030f2b9e3e416055e58` | `8/8` `verify-kmi-abi.py` (`9.843` simbol ABI), `495` modul termuat saat boot |
 
 **Item terbuka, belum terverifikasi penuh, atau di-skip:**
@@ -52,6 +53,11 @@ Diperbarui: 2026-11-30 (UTC)
   `system`/`vendor` belum diuji di perangkat. Status PASS di tabel bawah masih
   berasal dari boot dengan patch policy.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
+- **SensorHub Transsion & CWB ALS (`964a8422777a`..`92ab4760bab7` / `6.12` `854c59fc`..`3802e9e1`):**
+  sudah lulus build penuh `6.18-lts` (`548` `.ko`), `8/8` `verify-kmi-abi.py`,
+  `3/3` `check-private-structs.py`, dan `0` mismatch `scan-cfi-tracepoints.py`,
+  tetapi **belum diuji boot/fungsional di perangkat (`Batch A` & `Batch B`)**
+  dan **`6.12` belum dibangun/diuji** ([`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md)).
 - **Known limitation / skip:** ADSP (`disabled` di DTB stock), wrapper
   `fpsgo`/`trans_sched`, dan TEE/Widevine (`DRM Info` & DRM playback dilewati).
 
@@ -72,6 +78,7 @@ Diperbarui: 2026-11-30 (UTC)
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) aman beberapa kali, jumlah uji belum dicatat |
 | Error minor kernel | **4 fixed (2 PASS, 2 belum dicek `dmesg`); 9 skip** | `kthread_run_worker()` (`7d92fc24ce41`) & `/proc/mtk_typec` (`112de113630b`) PASS; `spmi-mtk-pmif` (`efe9fd0a24e5`) & `tc_gauge` (`c57b6faadd68`) masuk `ce7029e8c275`, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
 | Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); belum hang lagi** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian tanpa hang lagi; belum ada log durasi uji ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
+| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB) | **Build & verifier 8/8 PASS; belum uji device** | `964a8422777a`..`92ab4760bab7` (`6.12` disinkronkan `854c59fc`..`3802e9e1`, belum build `6.12`); lihat [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
@@ -168,6 +175,7 @@ cd "$HOME/x6871-kernel-manifest"
 - [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 pada modul OOT
 - [`API-AUDIT.md`](API-AUDIT.md) — audit perubahan semantik API 6.13–6.18 dan scan KCFI
 - [`SENSORHUB-RE.md`](SENSORHUB-RE.md) — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) dan kelayakan porting X6871
+- [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md) — rencana penerapan bertahap `sensorhub` Transsion, verifikasi userspace HAL stock, dan guard CWB `mediatek_drm_v1`
 - [`PMX110-REFERENCE.md`](../archive/6.18/PMX110-REFERENCE.md) — arsip referensi biner `.ko` OPPO PMX110 (MediaTek 6.18, Fase 2)
 - [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md) — patch policy SELinux `firmware_load`
 - [`PLAN-INITIAL.md`](../archive/6.18/PLAN-INITIAL.md) — arsip rencana awal Fase 0–5

@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v6 PASS di device untuk CWB RGB/ALS OLED, **`Elliptic Proximity`**, dan **OIS OTP (`gyro_gain_x=12035, gyro_gain_y=11409`) + SCP `700 MHz`**; v7 memperbaiki `X6871_CAM_CAL_QUERY` agar PDAF/AF/AWB/LSC terbaca (status uji di [`STATUS.md`](STATUS.md)) |
+| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v7 **PASS di device** untuk CWB RGB/ALS OLED, **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; sisa uji fisik fokus/OIS & CWB `bl=0` ([`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -912,10 +912,10 @@ uji ke [`STATUS.md`](STATUS.md).
 
 ### 5.11 SensorHub Transsion — hasil uji live dan gap porting
 
-**Status:** **v3–v6 PASS di device untuk CWB RGB/ALS OLED, `Elliptic
-Proximity`, dan OIS OTP + SCP `700 MHz`; fix v7 `X6871_CAM_CAL_QUERY`
-(PDAF/AF/AWB/LSC) sudah di-build.** Status uji terpusat dan MD5 build
-terbaru dirawat di [`STATUS.md`](STATUS.md).
+**Status:** **v3–v7 PASS di device untuk CWB RGB/ALS OLED, `Elliptic Proximity`,
+CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`), dan OIS (`dw9828` + SCP
+`700 MHz`); menunggu uji fisik fokus/OIS pengguna & CWB `bl=0`.** Status
+uji terpusat dan MD5 build terbaru dirawat di [`STATUS.md`](STATUS.md).
 
 #### Fix yang sudah diterapkan (v1–v3)
 
@@ -1217,16 +1217,44 @@ modul termuat, `0` UBSAN/`hung_task`/`Oops`):
      `Fixes: 1d259ab7de17`) menggabungkan `case X6871_CAM_CAL_QUERY:` ke
      jalur `case CAM_CALIOC_G_GKI_QUERY:`.
 
+#### Verifikasi live build v7 (1 Desember 2026)
+
+Uji live v7 pada `vendor_dlkm_a` `0fe650472def6b0c523e07854453c8b1` (`506`
+modul termuat, `/dev/elliptic0` aktif, `0` UBSAN/`hung_task`/`Oops`/
+`rcu_preempt`/`MIUMPU`):
+
+1. **CAM_CAL OTP (`0xac306914` + `0xec30690f`) — PASS di device & paritas stock terkonfirmasi:**
+   - Kprobe pada `x6871_cam_cal_read()` dan titik kembalinya (`+0x3ac`) untuk
+     `sid=6870` (`S5KHM6SX`) mengonfirmasi HAL memanggil `X6871_CAM_CAL_READ`
+     dan menerima **`ret=0x0`** (`CAM_CAL_ERR_NO_ERR`) untuk `cmd=3`
+     (`3A_GAIN`: AWB + AF), `cmd=2` (`SHADING_TABLE`: LSC 1868 B), dan
+     `cmd=4` (`PDAF`: 1500 B); `0` kemunculan `ERR_NO_PDAF` di logcat dan
+     `aw8601af` melakukan inisialisasi posisi ke `334` (`S2aAf[0]` dari OTP
+     AF).
+   - `cmd=0` (`MODULE_VERSION`) mengembalikan `0x1` (`CAM_CAL_ERR_NO_VERSION`);
+     pemeriksaan tabel `.data` `s5khm6sx_mtk_eeprom` (`cal_layout_tbl[0..8]`)
+     pada `camera_eeprom_v4l2.ko` stock memverifikasi hanya slot `2` (`LSC`),
+     `3` (`3A_GAIN`), dan `4` (`PDAF`) yang memiliki `Include=1` (bersama
+     tabel OIS `0x3716`), sehingga seluruh kode kembali `cmd=0..8` kini
+     cocok 1-ke-1 dengan biner stock.
+2. **OIS OTP (`0xc0306911`) & stream `dw9828` (`type=73`) — PASS di device:**
+   - Kprobe membuktikan `x6871_cam_cal_read_ois(cmd=20, sid=6870)` ->
+     `SensorProviderService` mengirim `value=12035` / `11409` ->
+     `transceiver_config(type=73, d2=103, d3=12035, d4=11409)` ->
+     `transceiver_enable(type=73, en=1)`, dengan `/proc/scp_dvfs/scp_dvfs_ctrl`
+     bertahan di `cur=700MHz, expect=700MHz, kernel=700MHz`.
+   - Trace `hf_manager_report_event` (`tp == 73`) selama preview kamera
+     (`282.665s .. 292.345s`, `9,68` detik) merekam **`2.421` event**
+     (`~250 Hz`, interval `4 ms` per batch `20 ms`) dengan penurunan error
+     hall PID loop tertutup (`w1: 179000000 → 1200000 → 800000`,
+     `w2: -272200000 → -800000 → -1200000`).
+
 #### Belum terverifikasi penuh & uji berikutnya
 
-1. Setelah flash `vendor_dlkm.img` v7 (MD5 terbaru dicatat di
-   [`STATUS.md`](STATUS.md)), verifikasi live **fokus PDAF/AF + AWB/LSC +
-   OIS (`AP 73`)**: `X6871_CAM_CAL_READ` (`0xec30690f`) terpanggil dan
-   mengembalikan `0`, `0` `CamCalCamCal: Return ERROR ERR_NO_PDAF`, fokus
-   cepat tanpa sapuan kontras kasar, serta uji stabilisasi fisik OIS oleh
-   pengguna.
-2. Uji siklus **screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB
-   tidak menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
+1. **Uji manual Camera oleh pengguna (v7):** konfirmasi kecepatan fokus
+   AF/PDAF dan kualitas stabilisasi fisik OIS di pemandangan/tangan nyata.
+2. **Siklus screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB tidak
+   menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
    [`STATUS.md`](STATUS.md).
 
 ## 6. Error Minor/Rendah

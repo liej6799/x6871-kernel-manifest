@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v4 PASS di device untuk CWB RGB/ALS OLED, `scp-ultra`, dan OIS SCP `700 MHz`; v5 menambah ioctl OIS OTP `0xc0306911` & `elliptic-ultrasound.ko` (status uji di [`STATUS.md`](STATUS.md)) |
+| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v5 PASS di device untuk CWB RGB/ALS OLED, **`Elliptic Proximity`**, dan OIS SCP `700 MHz`; v6 memperbaiki cek header EEPROM `0x010b00ff` agar OTP OIS/AF/PDAF/AWB/LSC terbaca (status uji di [`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -912,9 +912,9 @@ uji ke [`STATUS.md`](STATUS.md).
 
 ### 5.11 SensorHub Transsion — hasil uji live dan gap porting
 
-**Status:** **v3–v4 PASS di device untuk CWB RGB/ALS OLED, `scp-ultra`, dan
-OIS SCP `700 MHz`; fix v5 untuk OIS OTP & `elliptic-ultrasound.ko` sudah
-di-build.** Status uji terpusat dan MD5 build terbaru dirawat di
+**Status:** **v3–v5 PASS di device untuk CWB RGB/ALS OLED, `Elliptic
+Proximity`, dan OIS SCP `700 MHz`; fix v6 header EEPROM OTP OIS/AF/PDAF
+sudah di-build.** Status uji terpusat dan MD5 build terbaru dirawat di
 [`STATUS.md`](STATUS.md).
 
 #### Fix yang sudah diterapkan (v1–v3)
@@ -1152,19 +1152,53 @@ fix v4 sekaligus mengungkap dua celah fungsional tersisa:
      - Manifest `cfa8dec`: tambahkan `elliptic-ultrasound.ko` ke daftar modul
        dan `modules.load` `vendor_dlkm` sebelum `snd-soc-mt6895-afe.ko`.
 
+#### Hasil uji live v5 & fix header EEPROM di build v6 (1 Desember 2026)
+
+Uji live v5 pada `vendor_dlkm_a` `405d27f8b5d357f81cb990cf67cb6ad6` (`506`
+modul termuat):
+
+1. **`Elliptic Proximity` (`AP 80`) — PASS di device:**
+   - `elliptic_ultrasound.ko` termuat (refcount `3`), `/dev/elliptic0` dan
+     `/dev/elliptic1` terbentuk (`crw-r--r-- system system
+     u:object_r:sensors_device:s0`), `[ELUS] Opened device elliptic0`, dan
+     `0` error `Unsupport mixer ctl`.
+   - `sensors.elliptic@2.0` menerima dan memposting event nyata ke
+     `dumpsys sensorservice` (`5.00003` FAR ↔ `0.000000` NEAR) dan lolos
+     uji manual pengguna.
+2. **Akar masalah & fix fokus (AF/PDAF) + OIS pada v5 — vendor `2bdddd8`
+   (6.12 `962b812`):**
+   - **Gejala & bukti kprobe:** pengguna melaporkan fokus dan OIS masih
+     aneh; `aw8601af` menyapu kasar `134 → 204 → ... → 834` dan
+     `transceiver_config(type=73)` tetap menerima `d3=0, d4=0`. Kprobe pada
+     `x6871_cam_cal_read_ois+0x130` membuktikan
+     `Common_read_region(off=0x1, len=4)` mengembalikan `ret=4` dengan nilai
+     **`hdr=0x00000000`** (bukan `0x010b00ff`), sehingga `x6871_read_header()`
+     langsung keluar `CAM_CAL_ERR_NO_DEVICE` sebelum membaca `0x3716`
+     maupun blok kalibrasi lain.
+   - **Verifikasi EEPROM asli & biner stock:** dump 8 KB pertama
+     `/dev/camera_eeprom0` membuktikan offset `0x0001..0x0004` berisi
+     `00000000`, sementara seluruh blok OTP dan checksum-nya valid (`AWB`
+     `0x0c81` checksum `0xb3 == 0xb3`, `AF` `0x0c91` `5000`/`100`/`334`/`744`,
+     `LSC` `0x0ca0` marker `0xff01` checksum `0xa5 == 0xa5`, `PDAF` `0x13ee`
+     flag `0x01` `"PD01"` checksum `0x0d == 0x0d`). Disassembly
+     `layout_check()` pada `camera_eeprom_v4l2.ko` stock mengonfirmasi biner
+     stock tidak pernah membandingkan 4 byte header terhadap konstanta
+     template `0x010b00ff` (baik untuk `s5khm6sx_mtk_eeprom` maupun
+     `gc32e1_mtk_eeprom`).
+   - **Fix (`alps-vendor_mediatek_kernel_modules` `2bdddd8` / 6.12
+     `962b812`, `Fixes: 1d259ab7de17`):** `x6871_read_header()` kini hanya
+     memverifikasi alamat I2C dan keterbacaan 4 byte header pada offset
+     `0x0001`, selaras dengan `layout_check()` stock.
+
 #### Belum terverifikasi penuh & uji berikutnya
 
-1. Setelah flash `vendor_dlkm.img` v5 (MD5 terbaru dicatat di
-   [`STATUS.md`](STATUS.md)), verifikasi live **OIS (`AP 73`)**: kprobe
-   `eeprom_ioctl(0xc0306911)` mengembalikan `0`, `transceiver_config(73)`
-   mengirim `idata3`/`idata4` (`gyro_gain_x`/`gyro_gain_y`) non-nol ke
-   `dw9828`, SCP naik ke `700 MHz`, dan stabilisasi fisik lensa aktif di
-   Camera.
-2. Setelah flash `vendor_dlkm.img` v5, verifikasi live **`Elliptic
-   Proximity` (`AP 80`)**: `elliptic-ultrasound.ko` termuat, `/dev/elliptic0`
-   terbentuk, kontrol mixer `Ultrasound *` diterima tanpa error, dan event
-   near/far nyata masuk di `dumpsys sensorservice` / DevCheck / panggilan.
-3. Uji siklus **screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB
+1. Setelah flash `vendor_dlkm.img` v6 (MD5 terbaru dicatat di
+   [`STATUS.md`](STATUS.md)), verifikasi live **fokus (AF/PDAF) & OIS
+   (`AP 73`)**: kprobe `x6871_cam_cal_read_ois` dan `x6871_cam_cal_read`
+   mengembalikan `0`, `transceiver_config(73)` mengirim `idata3`/`idata4`
+   (`gyro_gain_x`/`gyro_gain_y`) non-nol ke `dw9828`, fokus AF/PDAF cepat
+   dan stabilisasi fisik lensa aktif di Camera.
+2. Uji siklus **screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB
    tidak menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
    [`STATUS.md`](STATUS.md).
 

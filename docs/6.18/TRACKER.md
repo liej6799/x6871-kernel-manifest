@@ -1,6 +1,6 @@
 # Tracker 6.18 — Status Isu, Verifikasi, dan Known Limitation
 
-Diperbarui: 2026-11-30 (UTC)
+Diperbarui: 2026-12-01 (UTC)
 
 > Dokumen ini berfokus pada **analisis akar masalah, bukti log, commit fix, dan *known limitation*** pada port 6.18.
 > Untuk **status uji perangkat terkini, checklist item yang belum terverifikasi penuh, dan MD5 build terbaru**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
@@ -28,6 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
+| §5.11 | SensorHub Transsion — uji live | Port termuat; enumerasi sensor, ALS, dan akselerometer PASS, tetapi CWB RGB masih nol dan action `8` dibuang (**terbuka**) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -908,6 +909,106 @@ Audit statis tumpukan `scheduler` mengidentifikasi akar masalah hang senyap terk
 tangkap `dmesg` + `/proc/<pid>/stack` bila `adb` masih hidup, serta uji
 isolasi `echo 0 > /sys/kernel/sched_proxy_exec/enable`. Catat hasil dan durasi
 uji ke [`STATUS.md`](STATUS.md).
+
+### 5.11 SensorHub Transsion — hasil uji live dan gap porting
+
+**Status:** **sebagian PASS di device, CWB dan action `8` masih terbuka.**
+Uji live dilakukan pada kernel
+`6.18.65-android17-6-g15b092a2c7fb-rama982-4k` dengan set image
+lts tanggal 1 Desember 2026. Status uji terpusat tetap di
+[`STATUS.md`](STATUS.md).
+
+#### Bukti yang sudah PASS
+
+- Modul `sensorhub`, `hf_manager`, `leds_mtk`, dan `mediatek_drm_v1`
+  termuat. Probe platform driver berhasil:
+
+```text
+tran_sensor probed: brightness=1 cwb=1 roi=(836,46,58,58) nv=1/3
+```
+
+- `/proc/hf_manager` mendaftarkan seluruh sensor custom: `lsm6dsv_temp`
+  (`71`), `ois` (`73`), `elliptic_fusion` (`80`), `msc` (`87`), `atu`
+  (`91`), `head_posture` (`93`), `pickup` (`99`), dan `vehicle` (`104`).
+- `dumpsys sensorservice` melaporkan `25` hardware sensor. Sensor
+  `ois`, `msc`, `atu`, `head_posture`, `pickup`, dan `vehicle` terlihat;
+  `Elliptic Proximity` tampil sebagai sensor virtual.
+- Data ALS benar-benar mengalir ke Android: `stk35f62_als` melaporkan
+  sekitar `38–48 lux` setiap `200 ms`. Akselerometer `lsm6dsvq_acc`
+  juga menghasilkan event kontinu.
+- Tidak ditemukan `read wrong sensor`, Oops, panic, atau warning CPU
+  yang terkait SensorHub selama sesi uji.
+
+#### P1 — CWB under-display ALS tidak menghasilkan data
+
+Walaupun ALS aktif dan layar dalam keadaan awake, `/proc/rgb_screeninfo`
+selalu berisi:
+
+```text
+0:0:0:5
+0:0:0:0
+0:0:0:0
+0:0:0:0
+```
+
+Akar masalah teridentifikasi dari perbandingan source port dengan biner
+stock:
+
+- `mtk_drm_cwb_monitor_thread()` menunggu `cwb_task_active` lalu
+  memanggil `mtk_drm_cwb_give_buf()`.
+- Di source `mediatek_drm_v1` saat ini, `cwb_task_active` hanya
+  diinisialisasi/dibaca/diset nol. **Tidak ada penulisan nilai `1` dan
+  `wake_up_interruptible(&mtk_crtc->cwb_wq)` pada jalur WDMA IRQ.**
+- Pada biner stock, `mtk_wdma_irq_handler()` melakukan validasi
+  `cwb_info->comp->id == wdma->id`, menulis `cwb_task_active = 1`, lalu
+  membangunkan waitqueue (`0x50d44` pada fungsi stock).
+- Akibatnya `copy_done` tidak pernah dipanggil, slot CWB tetap nol, dan
+  SCP tidak menerima RGB valid untuk `STKLIB::calcOLEDNoise()`.
+
+Dampak: kompensasi noise OLED untuk ALS bawah layar tidak berjalan.
+Ini adalah gap porting fungsional, bukan sekadar log kosmetik.
+
+#### P1 — Action `8` dari SCP dibuang
+
+Selama uji muncul event berulang:
+
+```text
+transceiver invalid sensor event 1 8
+```
+
+Log yang sempat tertangkap menunjukkan `12` kemunculan untuk
+`sensor_type = 1` (accelerometer), dan pada fase boot juga terlihat
+`sensor_type = 5` (ALS) dengan action yang sama.
+
+- Source port memakai `MAX_ACTION = 7`; validasi
+  `src->action >= MAX_ACTION` menolak action `8`.
+- Biner stock `sensorhub.ko` memvalidasi action `< 9`, sehingga action
+  `8` diteruskan ke `transceiver_report()`/HF manager.
+- Artinya port belum menyalin ekstensi action stock. Event action `8`
+  saat ini hilang dan dapat menyebabkan data loss fitur Transsion
+  tertentu, walaupun sensor standar masih berjalan.
+
+#### Belum terverifikasi penuh
+
+- Payload brightness `cmd = 12` dan restore NV `cmd = 4` belum
+  diobservasi langsung di sisi SCP.
+- Ioctl HWC `0x4008610b` dan state monitor `'c' 1..4` belum diuji
+  dari userspace.
+- Fungsi OIS kamera dan `Elliptic Proximity` baru terverifikasi
+  enumerasinya, belum fungsional.
+- CWB dual-pipe dengan ROI `(836, 46, 58, 58)` perlu diuji setelah
+  wake-up WDMA IRQ diperbaiki.
+
+#### Urutan fix yang disarankan
+
+1. Port wake-up `cwb_task_active` dan `cwb_wq` dari stock ke
+   `mtk_wdma_irq_handler()`.
+2. Uji `/proc/rgb_screeninfo` pada layar gelap/putih, animasi, dan
+   kondisi idle; pantau `cmdq` timeout dan `EMIMPU`/`MIUMPU`.
+3. Samakan validasi action stock (`< 9`) dan tentukan penanganan action
+   `8` yang benar, jangan hanya membuka validasi tanpa meneruskan data.
+4. Lanjutkan uji Batch A: brightness sync, NV restore, state monitor,
+   OIS, dan sensor virtual elliptic.
 
 ## 6. Error Minor/Rendah
 

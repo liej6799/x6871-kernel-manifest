@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-01 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`, `7a0b01a525ed`, `3a51eebcfb71`, `5b664dfca549`, `92ab4760bab7`) serta disinkronkan ke `x6871-android16-6.12` (`854c59fc`..`3802e9e1`, adaptasi `hrtimer_init()`). Build `6.18-lts` (`548` `.ko`), `verify-kmi-abi.py` (`8/8`), `scan-cfi-tracepoints.py` (`0` mismatch), dan `check-private-structs.py` (`3/3`) **lulus**, sedangkan **build `6.12` dan uji boot perangkat (`Batch A` & `Batch B`) belum dilakukan** (lihat [`STATUS.md`](STATUS.md)).
+> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`, `7a0b01a525ed`, `3a51eebcfb71`, `5b664dfca549`, `92ab4760bab7`) serta disinkronkan ke `x6871-android16-6.12` (`854c59fc`..`3802e9e1`, adaptasi `hrtimer_init()`). Build `6.18-lts` (`548` `.ko`), `verify-kmi-abi.py` (`8/8`), `scan-cfi-tracepoints.py` (`0` mismatch), dan `check-private-structs.py` (`3/3`) **lulus**. Uji live `1 Desember 2026` pada kernel `g15b092a2c7fb-rama982-4k` menunjukkan **Batch A sebagian PASS** (modul, enumerasi sensor, ALS, akselerometer) dan **Batch B belum PASS**: CWB masih menghasilkan RGB nol dan action `8` dari SCP dibuang. Detail bukti dan prioritas ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); build/uji `6.12` belum dilakukan (lihat [`STATUS.md`](STATUS.md)).
 >
 > Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
 
@@ -98,8 +98,27 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    - `tools/check-private-structs.py --kver 6.18`: **3/3 PASS**.
    - `checkpatch.pl`: **0 error** pada seluruh `5` commit (`6.18` maupun `6.12`).
    - Status build `6.12` dan MD5 image terbaru dicatat di [`STATUS.md`](STATUS.md).
-2. **Uji Perangkat Bertahap (Belum Dilakukan):**
-   - **Batch A (Tahap 1 + 2):** cek `dmesg` bebas `"read wrong sensor info"`, `dumpsys sensorservice` menampilkan 8 sensor `AP 71..104`, uji virtual proximity (`elliptic_fusion` `80`), OIS kamera (`73`), state monitor `HfStateLooper`, dan sinkronisasi brightness (`cmd = 12`).
-   - **Batch B (Tahap 3, CWB aktif):** uji auto-brightness latar gelap vs putih penuh (`/proc/rgb_screeninfo` + `STKLIB::calcOLEDNoise()`), pantau `dmesg` untuk `cmdq` timeout, `mtk_crtc->lock` stall, `EMIMPU`/`MIUMPU`, serta perilaku idle (`DISP_VIDLE_USER_CRTC`) saat layar aktif lama maupun *screen off*/AOD.
+2. **Uji Perangkat Bertahap:**
+   - **Batch A (Tahap 1 + 2) — sebagian PASS di device:**
+     modul termuat; `/proc/hf_manager` mendaftarkan `71`, `73`, `80`, `87`,
+     `91`, `93`, `99`, `104`; `dumpsys sensorservice` menampilkan `25`
+     hardware sensor; ALS `stk35f62_als` melaporkan `38–48 lux` tiap
+     `200 ms`; `lsm6dsvq_acc` dan `step_count` mengalir; tidak ada
+     `read wrong sensor`/Oops terkait SensorHub.
+     **Belum terverifikasi:** brightness `cmd = 12`, restore NV
+     `cmd = 4`, ioctl HWC/state monitor, OIS kamera, dan fungsional
+     `Elliptic Proximity`.
+   - **Batch B (Tahap 3, CWB aktif) — belum PASS:**
+     `/proc/rgb_screeninfo` selalu `0:0:0:5`/nol walaupun ALS aktif dan
+     layar awake. Source port tidak men-set `cwb_task_active` atau
+     membangunkan `cwb_wq` dari WDMA IRQ, berbeda dari biner stock.
+     Belum ada pengujian `cmdq` timeout, stall `mtk_crtc->lock`,
+     `EMIMPU`/`MIUMPU`, atau idle `DISP_VIDLE_USER_CRTC` karena CWB belum
+     menghasilkan frame.
+   - **Gap action `8`:** log `transceiver invalid sensor event 1 8`
+     muncul `12` kali. Stock memvalidasi action `< 9`, sedangkan port
+     memakai `MAX_ACTION = 7`; event action `8` saat ini hilang.
 3. **Penutupan:**
-   - Setelah uji perangkat `6.18` (dan `6.12` bila dibangun) lulus, perbarui [`STATUS.md`](STATUS.md) serta [`TRACKER.md`](TRACKER.md).
+   - Perbaiki wake-up CWB WDMA IRQ dan gap action `8`, lalu ulangi Batch A/B.
+   - Setelah uji perangkat `6.18` (dan `6.12` bila dibangun) lulus, perbarui
+     [`STATUS.md`](STATUS.md) serta [`TRACKER.md`](TRACKER.md).

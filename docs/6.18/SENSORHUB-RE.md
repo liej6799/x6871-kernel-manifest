@@ -2,9 +2,9 @@
 
 Diperbarui: 2026-12-01 (UTC)
 
-> **Status dokumen & batasan verifikasi:** dokumen ini adalah hasil **analisis statis (*reverse engineering*) biner `.ko`, DTBO overlay, dan firmware SCP (`scp.img`, MD5 `a797f979ef275d15e8dbdb23727930fb`) dari firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)`** terhadap tree sumber `6.18` saat ini. **Belum ada perubahan kode, build modul, maupun uji perangkat** yang dilakukan dari hasil analisis ini.
+> **Status dokumen & batasan verifikasi:** dokumen ini adalah hasil **analisis statis (*reverse engineering*) biner `.ko`, DTBO overlay, dan firmware SCP (`scp.img`, MD5 `a797f979ef275d15e8dbdb23727930fb`) dari firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)`** terhadap tree sumber `6.18`. Implementasi porting, status build, dan uji perangkat live tidak diduplikasi di sini.
 >
-> Untuk status uji perangkat terkini dan item terbuka lainnya, lihat [`STATUS.md`](STATUS.md). Untuk pemetaan node hardware `/tran_sensor_cust`, lihat [`DEVICES.md`](../hardware/DEVICES.md#2-node-tanpa-driver-sendiri-7--mana-yang-penting).
+> Status implementasi dan uji live terbaru ada di [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md) dan [`TRACKER.md`](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status perangkat terpusat ada di [`STATUS.md`](STATUS.md). Untuk pemetaan node hardware `/tran_sensor_cust`, lihat [`DEVICES.md`](../hardware/DEVICES.md#2-node-tanpa-driver-sendiri-7--mana-yang-penting).
 
 ---
 

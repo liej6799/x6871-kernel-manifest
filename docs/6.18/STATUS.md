@@ -56,10 +56,12 @@ Diperbarui: 2026-12-01 (UTC)
   belum dilampirkan; AVC userspace lain tetap terpisah.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
 - **SensorHub Transsion & CWB ALS (`964a8422777a`..`92ab4760bab7` / `6.12` `854c59fc`..`3802e9e1`):**
-  sudah lulus build penuh `6.18-lts` (`548` `.ko`), `8/8` `verify-kmi-abi.py`,
-  `3/3` `check-private-structs.py`, dan `0` mismatch `scan-cfi-tracepoints.py`,
-  tetapi **belum diuji boot/fungsional di perangkat (`Batch A` & `Batch B`)**
-  dan **`6.12` belum dibangun/diuji** ([`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md)).
+  uji live `1 Desember 2026` pada kernel `g15b092a2c7fb-rama982-4k`
+  menunjukkan modul termuat, seluruh sensor custom terdaftar, ALS dan
+  akselerometer mengalir. **CWB masih gagal** (`/proc/rgb_screeninfo` tetap
+  nol) dan action `8` dari SCP dibuang. `6.12` belum dibangun/diuji; lihat
+  [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
+  dan [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md).
 - **Known limitation / skip:** ADSP (`disabled` di DTB stock), wrapper
   `fpsgo`/`trans_sched`, dan TEE/Widevine (`DRM Info` & DRM playback dilewati).
 
@@ -80,12 +82,19 @@ Diperbarui: 2026-12-01 (UTC)
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) aman beberapa kali, jumlah uji belum dicatat |
 | Error minor kernel | **4 fixed (2 PASS, 2 belum dicek `dmesg`); 9 skip** | `kthread_run_worker()` (`7d92fc24ce41`) & `/proc/mtk_typec` (`112de113630b`) PASS; `spmi-mtk-pmif` (`efe9fd0a24e5`) & `tc_gauge` (`c57b6faadd68`) masuk `ce7029e8c275`, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
 | Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); belum hang lagi** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian tanpa hang lagi; belum ada log durasi uji ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
-| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB) | **Build & verifier 8/8 PASS; belum uji device** | `964a8422777a`..`92ab4760bab7` (`6.12` disinkronkan `854c59fc`..`3802e9e1`, belum build `6.12`); lihat [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md) |
+| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB) | **Sebagian PASS di device; CWB & action 8 terbuka** | Kernel `g15b092a2c7fb-rama982-4k`: modul termuat, `25` h/w sensor, `/proc/hf_manager` memuat 8 sensor custom, ALS `38–48 lux` @`200 ms`, akselerometer aktif. `/proc/rgb_screeninfo` tetap nol dan `transceiver invalid sensor event 1 8` teramati; lihat [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
-## Riwayat Uji Terverifikasi (25–29 November 2026)
+## Riwayat Uji Terverifikasi (25 November–1 Desember 2026)
 
+- **Uji live SensorHub (`g15b092a2c7fb-rama982-4k`, 1 Desember 2026):**
+  modul `sensorhub`/`hf_manager`/`leds_mtk`/`mediatek_drm_v1` termuat;
+  `/proc/hf_manager` mendaftarkan sensor `71`, `73`, `80`, `87`, `91`,
+  `93`, `99`, dan `104`; ALS melaporkan `38–48 lux` setiap `200 ms` dan
+  akselerometer mengalir. **Belum PASS penuh:** `/proc/rgb_screeninfo`
+  masih nol dan action `8` dari SCP dibuang
+  ([`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)).
 - **Uji live penuh (`g39d19ad1a460`, 25 November 2026):** `0` kemunculan
   `Internal error`, `WARNING: CPU`, `rcu_preempt detected stalls`,
   `[MIUMPU]srinfo_r 3`, `EMIMPU`, maupun `Failed to register lvts tz`. VP9

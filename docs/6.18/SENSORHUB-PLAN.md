@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-01 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`ff447152c5ca`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`22964fe55ed8`, vendor `7d7e0bd`..`b57dfb8`). Build `6.18-lts` v3–v7 **PASS uji live** untuk enumerasi 25 sensor, CWB RGB/ALS OLED, IPI `cmd = 12`/`13`, action `8`, **`Elliptic Proximity`** (`/dev/elliptic0`, `5.00` ↔ `0.00`), pembacaan OTP **`X6871_CAM_CAL_READ`** (`3A_GAIN`/`SHADING_TABLE`/`PDAF` `ret=0x0`), dan **OIS OTP `0xc0306911` (`12035`/`11409`) + `dw9828` (`2.421` event/`~250 Hz`) + SCP `700 MHz`**. Sisa uji fisik fokus/OIS & CWB `bl=0` serta status `6.12` (belum dibangun/diuji ulang) dirawat terpusat di [`STATUS.md`](STATUS.md) dan [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
+> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`bc0a9b5e493d`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`f62f200a4f93`, vendor `7d7e0bd`..`b57dfb8`). Detail hasil uji live v3–v7, status build v8 (fix R/B CWB & `/proc/rgb_screeninfo`, belum diuji live), status `6.12` (belum dibangun/diuji ulang), dan MD5 build terbaru dirawat terpusat di [`STATUS.md`](STATUS.md) serta [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
 >
 > Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
 
@@ -83,16 +83,21 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
 
 | File Target (`alps-kernel_device_modules`) | Perubahan Spesifik |
 |---|---|
-| `drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_debug.c` & `tran_cwb.h` *(baru)* | 1) **Guard wajib:** cek `IS_ERR_OR_NULL(mtk_gem)` + release GEM/framebuffer rollback menyeluruh di `set_cwb_info_buffer()`, dan ubah `return -EINVAL;` menjadi `return false;` di `mtk_drm_cwb_enable()` & `mtk_drm_set_cwb_roi()`.<br>2) **Wrapper CWB:** ekspor `transsion_cwb_*`, buffer statis `49152` B, serta rata-rata RGB ROI aman di bawah `tran_cwb_rgb_mutex`. |
+| `drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_debug.c` & `tran_cwb.h` *(baru)* | 1) **Guard wajib:** cek `IS_ERR_OR_NULL(mtk_gem)` + release GEM/framebuffer rollback menyeluruh di `set_cwb_info_buffer()`, dan ubah `return -EINVAL;` menjadi `return false;` di `mtk_drm_cwb_enable()` & `mtk_drm_set_cwb_roi()`.<br>2) **Wrapper CWB:** ekspor `transsion_cwb_*`, buffer statis `49152` B, serta rata-rata RGB ROI `[B, G, R]` aman di bawah `tran_cwb_rgb_mutex` (`b6cc7bc0b92c` / `81b4ef9c9e0e`). |
 | `drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_drm_crtc.c` | **Guard wajib** di `mtk_drm_cwb_copy_buf()`: validasi overflow perkalian dimensi serta batas `49152` B sebelum `memcpy()`, dan lewati `copy_done()` pada `mtk_drm_cwb_give_buf()` bila `copy_buf` gagal. |
-| `drivers/misc/mediatek/sensor/2.0/sensorhub/tran_sensor.c`, `BUILD.bazel`, `Makefile` | Tambahkan `/proc/rgb_screeninfo` (`0644`), `cwb_timer` (`20 ms`, maks `50` retry) -> `transsion_cwb_enable(1, 0)` dengan pembatalan timer ganda aman saat disable, kirim RGB via `cmd = 13` (`16` B) saat berubah, dan `ko_deps` ke `mediatek_drm_v1`. |
+| `drivers/misc/mediatek/sensor/2.0/sensorhub/tran_sensor.c`, `BUILD.bazel`, `Makefile` | Tambahkan `/proc/rgb_screeninfo` (`0666`, format `stype:r:g:b` via `bc0a9b5e493d` / `f62f200a4f93`), `cwb_timer` (`20 ms`, maks `50` retry) -> `transsion_cwb_enable(1, 0)` dengan pembatalan timer ganda aman saat disable, kirim RGB via `cmd = 13` (`16` B) saat berubah, dan `ko_deps` ke `mediatek_drm_v1`. |
 
 ---
 
 ## 4. Verifikasi Build & Uji Perangkat
 
-1. **Verifikasi Build & Statis (`6.18-lts` v7, sudah lulus):**
-   - Build `6.18-lts` v7 menghasilkan `488` modul runtime (`221` `vendor_boot` + `210` `vendor_dlkm` + `57` `odm_dlkm`, termasuk `elliptic-ultrasound.ko` dan fix `camera_eeprom_v4l2.ko`), tanpa warning compiler baru di target yang diubah maupun perubahan `common/`.
+1. **Verifikasi Build & Statis (`6.18-lts` v8, sudah lulus):**
+   - Build `6.18-lts` v8 (`bc0a9b5e493d`, vendor `5233535`) menghasilkan
+     `488` modul runtime (`221` `vendor_boot` + `210` `vendor_dlkm` + `57`
+     `odm_dlkm`, termasuk `elliptic-ultrasound.ko`, fix
+     `camera_eeprom_v4l2.ko`, dan perbaikan v8 pada `mediatek_drm_v1.ko` +
+     `sensorhub.ko`), tanpa warning compiler baru di file yang diubah
+     maupun perubahan `common/`.
    - `tools/verify-kmi-abi.py --kver 6.18`: **8/8 PASS** (`9.877` simbol ABI, `0` unresolved/CRC mismatch).
    - `tools/scan-cfi-tracepoints.py`: **0 mismatch** (`97` pasangan diperiksa dari `2.931` tracepoint pada baseline `6.18-lts`).
    - `tools/check-private-structs.py --kver 6.18`: **3/3 PASS**.
@@ -127,7 +132,8 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
      sebelum validasi event biasa; `0` kemunculan `invalid sensor event`
      pada uji live v3–v7.
 3. **Penutupan:**
-   - Lakukan uji manual Camera oleh pengguna (kecepatan fokus AF/PDAF &
-     stabilisasi fisik OIS) serta uji siklus screen-off penuh (`Asleep`,
-     `bl=0`) CWB saat USB tidak terhubung, lalu mutakhirkan
-     [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).
+   - Flash image v8 (`vendor_boot` + `vendor_dlkm`) untuk memverifikasi
+     `/proc/rgb_screeninfo` (`0666`, format `5:R:G:B`), akurasi warna CWB
+     R/B, serta uji manual Camera (kecepatan fokus AF/PDAF & stabilisasi
+     fisik OIS) dan siklus screen-off penuh (`Asleep`, `bl=0`), lalu
+     mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).

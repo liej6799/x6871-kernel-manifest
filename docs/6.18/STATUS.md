@@ -19,10 +19,11 @@ Diperbarui: 2026-12-01 (UTC)
   `patches/common-6.18-selinux-firmware-load-compat.patch`.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
-  diuji ulang** pasca-penyamaan commit (`22964fe55ed8` / `b57dfb8`).
+  diuji ulang** pasca-penyamaan commit (`f62f200a4f93` / vendor `b57dfb8`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
+| `6.18.65-android17-6-g15b092a2c7fb-4k` (`bc0a9b5e493d` + vendor `5233535`, 1 Des 2026) | **Build SensorHub/CWB v8: fix urutan byte `[B, G, R]` `tran_cwb_copy_done()` & format/mode `/proc/rgb_screeninfo` (belum diuji live)** | `vendor_boot.img`: `ac34755c981d8fa00bbef99e0dd19ee6` (`67.108.864` B; `221` modul)<br>`vendor_dlkm.img`: `c0544c18606b40952b2be869bc56c81f` (`24.551.424` B; `210` modul, `192` di `modules.load`)<br>`odm_dlkm.img`: `06ff802d6247f783706b1ef7847cca12` (`4.206.592` B; `57` modul)<br>*(dipakai bersama `boot-lz4.img` `3876f5d0887c5c9924dccb7ac8eb3149` + `system_dlkm.flatten.erofs.img` `a783683175798e74783dcf1305fa379e`)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`, `0` warning compiler baru di file terdampak; **belum diuji live di perangkat** (menunggu flash pengguna untuk konfirmasi `/proc/rgb_screeninfo` format `stype:r:g:b` mode `0666`, akurasi warna CWB R/B, serta uji manual fokus/OIS) |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `5233535`, 1 Des 2026) | **Build SensorHub v7: fix `X6871_CAM_CAL_QUERY` untuk PDAF/AF/AWB/LSC (diuji live di perangkat)** | `vendor_dlkm.img`: `0fe650472def6b0c523e07854453c8b1` (`24551424` B; `210` modul, `192` di `modules.load`)<br>*(dipakai bersama `vendor_boot.img` v3 `72042d23b9b2f82b193ea639131abc4e`)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`. Uji live: boot normal (`506` modul), **`X6871_CAM_CAL_READ` PASS** (`ret=0x0` untuk `3A_GAIN` / `SHADING_TABLE` / `PDAF`; `0` `ERR_NO_PDAF`), **OIS OTP `0xc0306911` + `2.421` event `dw9828` (`~250 Hz`) + SCP `700 MHz` PASS**, `/dev/elliptic0` aktif (`Elliptic Proximity`); sisa uji manual pengguna (kecepatan fokus AF/PDAF & stabilisasi fisik OIS) |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `2bdddd8`, 1 Des 2026) | **Build SensorHub v6: fix header EEPROM OTP OIS (diuji live di perangkat)** | `vendor_dlkm.img`: `786a4acda126bafdcd3693bc9389d323` (`24551424` B; `210` modul, `192` di `modules.load`) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime). Uji live: boot normal (`506` modul), **OIS OTP `0xc0306911` PASS** (`0x3716` terbaca, `transceiver_config(73)` mengirim `gyro_gain_x=12035, gyro_gain_y=11409` + SCP `700 MHz`); mengungkap `X6871_CAM_CAL_QUERY` (`0xac306914`) masih ditolak `-EPERM` saat `sid=0` sehingga PDAF/AF belum terbaca (diperbaiki di v7) |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `8e261b8`, 1 Des 2026) | **Build SensorHub v5: `elliptic-ultrasound.ko` & OIS OTP ioctl (diuji live di perangkat)** | `vendor_dlkm.img`: `405d27f8b5d357f81cb990cf67cb6ad6` (`24551424` B; `210` modul, `192` di `modules.load`) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime). Uji live: boot normal (`506` modul), **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `0` `Unsupport mixer ctl`, event `5.00` ↔ `0.00` di `dumpsys sensorservice` & uji manual pengguna); mengungkap `x6871_read_header()` menolak header EEPROM `0x00000000` (diperbaiki di v6) |
@@ -59,7 +60,7 @@ Diperbarui: 2026-12-01 (UTC)
   1 Desember 2026). Pemeriksaan `dmesg` khusus `mali_csffw`/`haptic_ram`
   belum dilampirkan; AVC userspace lain tetap terpisah.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
-- **SensorHub Transsion, CWB ALS, Elliptic Proximity, CAM_CAL OTP & OIS (`964a8422777a`..`ff447152c5ca`, vendor `8e261b8`..`5233535` / `6.12` `854c59fc8c23`..`22964fe55ed8`, vendor `7d7e0bd`..`b57dfb8`):**
+- **SensorHub Transsion, CWB ALS, Elliptic Proximity, CAM_CAL OTP & OIS (`964a8422777a`..`bc0a9b5e493d`, vendor `8e261b8`..`5233535` / `6.12` `854c59fc8c23`..`f62f200a4f93`, vendor `7d7e0bd`..`b57dfb8`):**
   uji live v3–v7 (`vendor_boot` `72042d23b9b2f82b193ea639131abc4e`,
   `vendor_dlkm` v7 `0fe650472def6b0c523e07854453c8b1`) **PASS** untuk
   enumerasi 25 sensor, capture CWB RGB live, IPI `cmd = 12`/`13`, kompensasi
@@ -70,9 +71,15 @@ Diperbarui: 2026-12-01 (UTC)
   `X6871_CAM_CAL_READ` `ret=0x0` untuk `3A_GAIN` / `SHADING_TABLE` /
   `PDAF`, `0` `ERR_NO_PDAF`)**, serta **OIS OTP `0xc0306911` + `dw9828`
   (`AP 73`, `gyro_gain_x=12035, gyro_gain_y=11409`, `2.421` event / `~250 Hz`
-  saat preview) + SCP `700 MHz`**. Sisa uji terbuka: konfirmasi manual
-  pengguna untuk **kecepatan fokus PDAF/AF dan stabilisasi fisik OIS** di
-  Camera pada v7, serta siklus **screen-off penuh (`Asleep`, `bl=0`)** CWB.
+  saat preview) + SCP `700 MHz`**.
+  Build v8 (`b6cc7bc0b92c` + `bc0a9b5e493d`: fix urutan byte `[B, G, R]`
+  `DRM_FORMAT_RGB888` di `tran_cwb_copy_done()` & format `stype:r:g:b` mode
+  `0666` di `/proc/rgb_screeninfo`) **sudah dibangun dan lulus 8/8 KMI/ABI
+  serta 3/3 `check-private-structs.py`**, namun **belum diuji live**.
+  Sisa uji terbuka: verifikasi live v8 (`vendor_boot` + `vendor_dlkm`) untuk
+  CWB warna R/B & `/proc/rgb_screeninfo`, konfirmasi manual pengguna untuk
+  **kecepatan fokus PDAF/AF dan stabilisasi fisik OIS** di Camera, serta
+  siklus **screen-off penuh (`Asleep`, `bl=0`)** CWB.
   Lihat [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
   dan [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md).
 - **2 `WARNING: CPU` non-SensorHub teramati saat sesi uji kamera v3:**

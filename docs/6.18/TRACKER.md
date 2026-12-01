@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v7 **PASS di device** untuk CWB RGB/ALS OLED, **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; sisa uji fisik fokus/OIS & CWB `bl=0` ([`STATUS.md`](STATUS.md)) |
+| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v7 **PASS di device** untuk CWB RGB/ALS OLED, **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; v8 menambah fix R/B CWB & `/proc/rgb_screeninfo` (menunggu flash/uji) ([`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -1249,11 +1249,46 @@ modul termuat, `/dev/elliptic0` aktif, `0` UBSAN/`hung_task`/`Oops`/
      hall PID loop tertutup (`w1: 179000000 → 1200000 → 800000`,
      `w2: -272200000 → -800000 → -1200000`).
 
+#### Follow-up paritas CWB R/B & `/proc/rgb_screeninfo` di build v8 (1 Desember 2026)
+
+Audit ulang biner stock `mediatek_drm_v1.ko` (`user_copy_done_function`,
+`transsion_get_cwb_rgb_info`) dan `sensorhub.ko` (`tran_sensor_cwb_init`,
+`cwb_status_read`) mengungkap dua ketidakcocokan pada jalur CWB aktif:
+
+1. **Swap kanal Red/Blue pada `tran_cwb_copy_done()` — `b6cc7bc0b92c`
+   (6.12 `81b4ef9c9e0e`, `Fixes: 5b664dfca549`):**
+   - `set_cwb_info_buffer()` memakai format `DRM_FORMAT_RGB888`, yang oleh
+     `wdma_fmt_convert()` (`mtk_disp_wdma.c`) dipetakan ke
+     `MEM_MODE_INPUT_FORMAT_RGB888` tanpa `MEM_MODE_INPUT_SWAP`. Pada WDMA
+     DISP MediaTek, urutan byte `DRM_FORMAT_RGB888` di memori adalah
+     *little-endian* `[B, G, R]` (`pix[0]=B, pix[1]=G, pix[2]=R`), sesuai
+     akumulasi biner stock.
+   - `tran_cwb_copy_done()` di `mtk_debug.c` (`mediatek_drm_v1.ko`, di
+     `vendor_boot`) kini mengakumulasi `pix[i * 3]` ke `sum_b` dan
+     `pix[i * 3 + 2]` ke `sum_r`.
+2. **Mode dan urutan field `/proc/rgb_screeninfo` — `bc0a9b5e493d`
+   (6.12 `f62f200a4f93`, `Fixes: 92ab4760bab7`):**
+   - Biner stock memanggil `proc_create("rgb_screeninfo", 0x1b6 /* 0666 */,
+     ...)` dan memformat 4 baris `sprintf` memakai `"%d:%d:%d:%d\n..."`
+     dengan urutan **`stype:r:g:b`** (contoh `5:R:G:B` untuk slot `0` saat
+     `ml_als_support` aktif).
+   - `tran_sensor.c` (`sensorhub.ko`, di `vendor_dlkm`) kini membuat entri
+     `0666` dan mengeluarkan `seq_printf(m, "%u:%u:%u:%u\n", stype, rgb.r,
+     rgb.g, rgb.b)`.
+
+Build v8 lulus `8/8` `verify-kmi-abi.py` dan `3/3` `check-private-structs.py`
+dengan `0` warning compiler baru pada file terdampak; **uji live di perangkat
+belum dilakukan** (status & MD5 build terbaru dirawat di
+[`STATUS.md`](STATUS.md)).
+
 #### Belum terverifikasi penuh & uji berikutnya
 
-1. **Uji manual Camera oleh pengguna (v7):** konfirmasi kecepatan fokus
+1. **Uji live build v8 (`vendor_boot` + `vendor_dlkm`):** verifikasi hak
+   akses `0666` dan urutan `5:R:G:B` di `/proc/rgb_screeninfo` serta akurasi
+   kompensasi ALS OLED dengan warna layar dominan merah vs biru.
+2. **Uji manual Camera oleh pengguna:** konfirmasi kecepatan fokus
    AF/PDAF dan kualitas stabilisasi fisik OIS di pemandangan/tangan nyata.
-2. **Siklus screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB tidak
+3. **Siklus screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB tidak
    menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
    [`STATUS.md`](STATUS.md).
 

@@ -19,11 +19,12 @@ Diperbarui: 2026-12-01 (UTC)
   `patches/common-6.18-selinux-firmware-load-compat.patch`.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
-  diuji ulang** pasca-penyamaan commit (`22964fe55ed8` / `962b812`).
+  diuji ulang** pasca-penyamaan commit (`22964fe55ed8` / `b57dfb8`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
-| `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `2bdddd8`, 1 Des 2026) | **Build SensorHub v6: fix header EEPROM OTP OIS/AF/PDAF/AWB/LSC (siap uji, belum di-flash)** | `vendor_dlkm.img`: `786a4acda126bafdcd3693bc9389d323` (`24551424` B; `210` modul, `192` di `modules.load`)<br>*(hanya `vendor_dlkm.img` berubah; `odm_dlkm.img` `06ff802d6247f783706b1ef7847cca12`, `boot-lz4.img`, `system_dlkm`, dan `vendor_boot.img` `72042d23b9b2f82b193ea639131abc4e` identik dengan v5/v3)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`; **belum di-flash/diuji live di perangkat** |
+| `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `5233535`, 1 Des 2026) | **Build SensorHub v7: fix `X6871_CAM_CAL_QUERY` untuk PDAF/AF/AWB/LSC (siap uji, belum di-flash)** | `vendor_dlkm.img`: `0fe650472def6b0c523e07854453c8b1` (`24551424` B; `210` modul, `192` di `modules.load`)<br>*(hanya `vendor_dlkm.img` berubah; `odm_dlkm.img` `06ff802d6247f783706b1ef7847cca12`, `boot-lz4.img`, `system_dlkm`, dan `vendor_boot.img` `72042d23b9b2f82b193ea639131abc4e` identik dengan v6/v3)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`; **belum di-flash/diuji live di perangkat** |
+| `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `2bdddd8`, 1 Des 2026) | **Build SensorHub v6: fix header EEPROM OTP OIS (diuji live di perangkat)** | `vendor_dlkm.img`: `786a4acda126bafdcd3693bc9389d323` (`24551424` B; `210` modul, `192` di `modules.load`) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime). Uji live: boot normal (`506` modul), **OIS OTP `0xc0306911` PASS** (`0x3716` terbaca, `transceiver_config(73)` mengirim `gyro_gain_x=12035, gyro_gain_y=11409` + SCP `700 MHz`); mengungkap `X6871_CAM_CAL_QUERY` (`0xac306914`) masih ditolak `-EPERM` saat `sid=0` sehingga PDAF/AF belum terbaca (diperbaiki di v7) |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `8e261b8`, 1 Des 2026) | **Build SensorHub v5: `elliptic-ultrasound.ko` & OIS OTP ioctl (diuji live di perangkat)** | `vendor_dlkm.img`: `405d27f8b5d357f81cb990cf67cb6ad6` (`24551424` B; `210` modul, `192` di `modules.load`) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime). Uji live: boot normal (`506` modul), **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `0` `Unsupport mixer ctl`, event `5.00` ↔ `0.00` di `dumpsys sensorservice` & uji manual pengguna); mengungkap `x6871_read_header()` menolak header EEPROM `0x00000000` (diperbaiki di v6) |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`1ec1b647e9c3`, 1 Des 2026) | **Build SensorHub v4: fix `scp-ultra` & OIS SCP freq (diuji live di perangkat)** | `vendor_dlkm.img`: `00e5dfa782e1d90ad9818ae344a1fe14` (`24551424` B; `209` modul)<br>*(dipakai bersama `vendor_boot.img` v3 `72042d23b9b2f82b193ea639131abc4e`)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul). Uji live: boot normal (`505` modul, `0` UBSAN/`hung_task`/`WARNING: CPU`), `scp-ultra` transisi `ON→START→STOP→OFF` PASS, OIS SCP boost `700 MHz` PASS; mengungkap 2 celah yang diperbaiki di v5 (ioctl OIS OTP `0xc0306911` & modul `elliptic-ultrasound.ko`) |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`02eb46721357`, 1 Des 2026) | **Build SensorHub/CWB v3 (diuji live di perangkat)** | `boot-lz4.img`: `3876f5d0887c5c9924dccb7ac8eb3149`<br>`system_dlkm.flatten.erofs.img`: `a783683175798e74783dcf1305fa379e`<br>`vendor_boot.img`: `72042d23b9b2f82b193ea639131abc4e` (`221` modul)<br>`vendor_dlkm.img`: `c7f198d51306bb85eb883f1ded21479c` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `21e72d8d1b6cbbe72e58039de3e9503b` (`4206592` B; `57` modul) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul). Uji live: boot normal (`505` modul), CWB RGB + IPI `cmd = 12`/`13` + kompensasi OLED ALS + 2x Doze/AOD PASS, `0` UBSAN/`hung_task`/`invalid sensor event` *(perangkat memakai `odm_dlkm_a` `3c2a747fe58a06b4edfb0f3b19a82c2d` yang isi modulnya identik)* |
@@ -58,25 +59,26 @@ Diperbarui: 2026-12-01 (UTC)
   1 Desember 2026). Pemeriksaan `dmesg` khusus `mali_csffw`/`haptic_ram`
   belum dilampirkan; AVC userspace lain tetap terpisah.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
-- **SensorHub Transsion, CWB ALS, Elliptic Proximity & OIS (`964a8422777a`..`ff447152c5ca`, vendor `8e261b8`..`2bdddd8` / `6.12` `854c59fc8c23`..`22964fe55ed8`, vendor `7d7e0bd`..`962b812`):**
-  uji live v3–v5 (`vendor_boot` `72042d23b9b2f82b193ea639131abc4e`,
-  `vendor_dlkm` v5 `405d27f8b5d357f81cb990cf67cb6ad6`) **PASS** untuk
+- **SensorHub Transsion, CWB ALS, Elliptic Proximity & OIS (`964a8422777a`..`ff447152c5ca`, vendor `8e261b8`..`5233535` / `6.12` `854c59fc8c23`..`22964fe55ed8`, vendor `7d7e0bd`..`b57dfb8`):**
+  uji live v3–v6 (`vendor_boot` `72042d23b9b2f82b193ea639131abc4e`,
+  `vendor_dlkm` v6 `786a4acda126bafdcd3693bc9389d323`) **PASS** untuk
   enumerasi 25 sensor, capture CWB RGB live, IPI `cmd = 12`/`13`, kompensasi
   OLED ALS (`32–35 lux` stabil), 2x siklus Doze/AOD (`underrun_cnt=0`),
   **`Elliptic Proximity` (`AP 80`)** (`/dev/elliptic0`, `0` `Unsupport mixer
   ctl`, event nyata `5.00` ↔ `0.00` terverifikasi di `dumpsys sensorservice`
-  dan uji manual), serta boost SCP `700 MHz` saat kamera membuka OIS
-  (`AP 73`, `dw9828`). Pada uji v5 terungkap `x6871_read_header()` menolak
-  EEPROM S5KHM6SX asli karena header `0x0001` berisi `0x00000000` (bukan
-  template `0x010b00ff`), sehingga bacaan OTP OIS (`0x3716`), AF (`0x0c91`),
-  PDAF (`0x13ef`), AWB (`0x0c81`), dan LSC (`0x0ca1`) gagal meski seluruh
-  checksum EEPROM valid; diperbaiki di `camera_eeprom_v4l2` (`2bdddd8` /
-  6.12 `962b812`) dan dikemas di `vendor_dlkm.img` v6
-  (`786a4acda126bafdcd3693bc9389d323`, `8/8` `verify-kmi-abi.py`, `3/3`
-  `check-private-structs.py`, **belum di-flash/diuji live**). Sisa uji
-  setelah flash v6: verifikasi live pembacaan OTP OIS/AF/PDAF/AWB/LSC
-  (`gyro_gain` non-nol + fokus PDAF/AF + stabilisasi fisik OIS) dan siklus
-  screen-off penuh (`Asleep`, `bl=0`) CWB. Lihat
+  dan uji manual), serta **OIS OTP `0xc0306911` + SCP `700 MHz`** (`0x3716`
+  terbaca, `transceiver_config(73)` mengirim `gyro_gain_x=12035,
+  gyro_gain_y=11409` ke `dw9828`). Pada uji v6 terungkap `X6871_CAM_CAL_QUERY`
+  (`0xac306914`) dipanggil HAL sebelum `sensor_id` diset (`sid=0`) sehingga
+  ditolak `-EPERM` dan mencegah `X6871_CAM_CAL_READ` (`0xec30690f`) membaca
+  PDAF/AF/AWB/LSC (`CamCalCamCal: Return ERROR ERR_NO_PDAF`); diperbaiki di
+  `camera_eeprom_v4l2` (`5233535` / 6.12 `b57dfb8`) dan dikemas di
+  `vendor_dlkm.img` v7 (`0fe650472def6b0c523e07854453c8b1`, `8/8`
+  `verify-kmi-abi.py`, `3/3` `check-private-structs.py`, **belum
+  di-flash/diuji live**). Sisa uji setelah flash v7: verifikasi live
+  pembacaan OTP PDAF/AF/AWB/LSC (`0xec30690f`), uji fokus + stabilisasi
+  fisik OIS oleh pengguna, dan siklus screen-off penuh (`Asleep`, `bl=0`)
+  CWB. Lihat
   [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
   dan [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md).
 - **2 `WARNING: CPU` non-SensorHub teramati saat sesi uji kamera v3:**
@@ -104,11 +106,24 @@ Diperbarui: 2026-12-01 (UTC)
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) aman beberapa kali, jumlah uji belum dicatat |
 | Error minor kernel | **4 fixed (2 PASS, 2 belum dicek `dmesg`); 9 skip** | `kthread_run_worker()` (`7d92fc24ce41`) & `/proc/mtk_typec` (`112de113630b`) PASS; `spmi-mtk-pmif` (`efe9fd0a24e5`) & `tc_gauge` (`c57b6faadd68`) masuk `ce7029e8c275`, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
 | Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); belum hang lagi** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian tanpa hang lagi; belum ada log durasi uji ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
-| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB + ALS OLED + `Elliptic Proximity` + OIS `700 MHz` PASS (v3–v5); fix header OTP OIS/AF/PDAF di v6 (belum di-flash)** | Uji live v3–v5 (`02eb46721357`..`ff447152c5ca`): `25` h/w sensor, CWB RGB + ALS OLED (`32–35 lux`) + 2x Doze/AOD + **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `5.00` ↔ `0.00`, uji manual OK) + OIS SCP `700 MHz` PASS. Fix v6 (`2bdddd8` / 6.12 `962b812`) menyelaraskan `x6871_read_header()` dengan `layout_check()` stock agar OTP OIS/AF/PDAF/AWB/LSC terbaca (`vendor_dlkm` `786a4acda126bafdcd3693bc9389d323`, `8/8` KMI/ABI, menunggu flash & uji live; [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
+| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB + ALS OLED + `Elliptic Proximity` + OIS OTP `700 MHz` PASS (v3–v6); fix `X6871_CAM_CAL_QUERY` PDAF/AF di v7 (belum di-flash)** | Uji live v3–v6 (`02eb46721357`..`ff447152c5ca`, vendor `2bdddd8`): `25` h/w sensor, CWB RGB + ALS OLED (`32–35 lux`) + 2x Doze/AOD + **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `5.00` ↔ `0.00`, uji manual OK) + **OIS OTP `0xc0306911` PASS** (`gyro_gain_x=12035, gyro_gain_y=11409`, SCP `700 MHz`). Fix v7 (`5233535` / 6.12 `b57dfb8`) menyelaraskan `X6871_CAM_CAL_QUERY` (`0xac306914`) dengan `get_if_use_legacy()` stock agar PDAF/AF/AWB/LSC terbaca (`vendor_dlkm` `0fe650472def6b0c523e07854453c8b1`, `8/8` KMI/ABI, menunggu flash & uji live; [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
 ## Riwayat Uji Terverifikasi (25 November–1 Desember 2026)
+
+- **Uji live SensorHub v6 (`ff447152c5ca` + `2bdddd8`, 1 Desember 2026):**
+  `vendor_dlkm_a` `786a4acda126bafdcd3693bc9389d323` (`506` modul, `0`
+  UBSAN/`hung_task`/`Oops`) **PASS** untuk **OIS OTP (`0xc0306911`)**:
+  `x6871_cam_cal_read_ois()` membaca 4 byte dari `0x3716`,
+  `transceiver_config(type=73)` mengirim **`gyro_gain_x=12035` (`d3`)** dan
+  **`gyro_gain_y=11409` (`d4`)** ke `dw9828`, dan SCP naik ke `700 MHz`.
+  Sesi ini sekaligus mengungkap penyebab tersisa `CamCalCamCal: Return
+  ERROR ERR_NO_PDAF`: `X6871_CAM_CAL_QUERY` (`0xac306914`) dipanggil sebelum
+  `sensor_id` diset (`sid=0x0`) sehingga `x6871_cam_cal_matches(pdata, 0)`
+  mengembalikan `-EPERM` dan HAL melewati `X6871_CAM_CAL_READ`
+  (`0xec30690f`). Diperbaiki di v7 (`5233535` / 6.12 `b57dfb8`,
+  `vendor_dlkm.img` `0fe650472def6b0c523e07854453c8b1`, **belum di-flash**).
 
 - **Uji live SensorHub v5 (`ff447152c5ca` + `8e261b8`, 1 Desember 2026):**
   `vendor_dlkm_a` `405d27f8b5d357f81cb990cf67cb6ad6` (`506` modul) **PASS**

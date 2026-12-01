@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-01 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`ff447152c5ca`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`2bdddd8`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`22964fe55ed8`, vendor `7d7e0bd`..`962b812`). Build `6.18-lts` v3–v5 **PASS uji live** untuk enumerasi 25 sensor, CWB RGB/ALS OLED, IPI `cmd = 12`/`13`, action `8`, **`Elliptic Proximity`** (`/dev/elliptic0`), dan boost SCP `700 MHz` OIS; build v6 (`2bdddd8`, fix cek header EEPROM `0x010b00ff` untuk OTP OIS/AF/PDAF/AWB/LSC) lulus `8/8` `verify-kmi-abi.py` (`488` modul runtime) dan `3/3` `check-private-structs.py`. Detail bukti uji serta akar masalah ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status uji perangkat terkini, MD5 build terbaru, dan status `6.12` (belum dibangun/diuji ulang) dirawat terpusat di [`STATUS.md`](STATUS.md).
+> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`ff447152c5ca`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`22964fe55ed8`, vendor `7d7e0bd`..`b57dfb8`). Build `6.18-lts` v3–v6 **PASS uji live** untuk enumerasi 25 sensor, CWB RGB/ALS OLED, IPI `cmd = 12`/`13`, action `8`, **`Elliptic Proximity`** (`/dev/elliptic0`), dan **OIS OTP `0xc0306911` (`gyro_gain_x=12035, gyro_gain_y=11409`) + SCP `700 MHz`**; build v7 (`5233535`, fix `X6871_CAM_CAL_QUERY` untuk PDAF/AF/AWB/LSC) lulus `8/8` `verify-kmi-abi.py` (`488` modul runtime) dan `3/3` `check-private-structs.py`. Detail bukti uji serta akar masalah ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status uji perangkat terkini, MD5 build terbaru, dan status `6.12` (belum dibangun/diuji ulang) dirawat terpusat di [`STATUS.md`](STATUS.md).
 >
 > Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
 
@@ -91,28 +91,29 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
 
 ## 4. Verifikasi Build & Uji Perangkat
 
-1. **Verifikasi Build & Statis (`6.18-lts` v6, sudah lulus):**
-   - Build `6.18-lts` v6 menghasilkan `488` modul runtime (`221` `vendor_boot` + `210` `vendor_dlkm` + `57` `odm_dlkm`, termasuk `elliptic-ultrasound.ko` dan fix `camera_eeprom_v4l2.ko`), tanpa warning compiler baru di target yang diubah maupun perubahan `common/`.
+1. **Verifikasi Build & Statis (`6.18-lts` v7, sudah lulus):**
+   - Build `6.18-lts` v7 menghasilkan `488` modul runtime (`221` `vendor_boot` + `210` `vendor_dlkm` + `57` `odm_dlkm`, termasuk `elliptic-ultrasound.ko` dan fix `camera_eeprom_v4l2.ko`), tanpa warning compiler baru di target yang diubah maupun perubahan `common/`.
    - `tools/verify-kmi-abi.py --kver 6.18`: **8/8 PASS** (`9.877` simbol ABI, `0` unresolved/CRC mismatch).
    - `tools/scan-cfi-tracepoints.py`: **0 mismatch** (`97` pasangan diperiksa dari `2.931` tracepoint pada baseline `6.18-lts`).
    - `tools/check-private-structs.py --kver 6.18`: **3/3 PASS**.
    - `checkpatch.pl`: **0 error** pada seluruh commit (`6.18` maupun `6.12`).
    - Status uji live, status build `6.12`, dan MD5 image terbaru dicatat di [`STATUS.md`](STATUS.md).
 2. **Uji Perangkat Bertahap:**
-   - **Batch A (Tahap 1 + 2 + v4–v6) — PASS inti, `Elliptic Proximity`, & OIS `700 MHz`; fix OTP v6 siap uji:**
+   - **Batch A (Tahap 1 + 2 + v4–v7) — PASS inti, `Elliptic Proximity`, & OIS OTP `700 MHz`; fix `X6871_CAM_CAL_QUERY` v7 siap uji:**
      modul termuat; `/proc/hf_manager` mendaftarkan `71`, `73`, `80`, `87`,
      `91`, `93`, `99`, `104`; `dumpsys sensorservice` menampilkan `25`
      hardware sensor; ALS `stk35f62_als` mengalir tiap `200 ms`; kprobe
      IPI `cmd = 12` (`5119 → 510`, `216 → 13`, `ret=0`) & `cmd = 13`
      (`ret=0`) serta kompensasi OLED ALS (`32–35 lux` stabil pada sweep
-     `200 → 5119`) **PASS**; pada uji v4–v5, `snd-soc-mtk-scp-ultra`
+     `200 → 5119`) **PASS**; pada uji v4–v6, `snd-soc-mtk-scp-ultra`
      (`135c3df81301`), **`Elliptic Proximity`** (`305b402141a2`,
      `ff447152c5ca`, `/dev/elliptic0`, `5.00` ↔ `0.00`, uji manual OK), dan
-     boost SCP `700 MHz` OIS (`1ec1b647e9c3`) **PASS**. **Fix v6 (belum
-     di-flash):** `camera_eeprom_v4l2` (`2bdddd8` / 6.12 `962b812`) melepas
-     pencocokan konstanta template `0x010b00ff` pada `x6871_read_header()`
-     agar seluruh blok OTP (`OIS 0x3716`, `AF`, `PDAF`, `AWB`, `LSC`)
-     terbaca pada EEPROM produksi (`0x00000000` di `0x0001`).
+     **OIS OTP `0xc0306911` + SCP `700 MHz`** (`1ec1b647e9c3`, `8e261b8`,
+     `2bdddd8`, `gyro_gain_x=12035, gyro_gain_y=11409`) **PASS**. **Fix v7
+     (belum di-flash):** `camera_eeprom_v4l2` (`5233535` / 6.12 `b57dfb8`)
+     menyelaraskan `X6871_CAM_CAL_QUERY` (`0xac306914`) dengan
+     `get_if_use_legacy()` stock agar `X6871_CAM_CAL_READ` (`0xec30690f`)
+     terpanggil untuk PDAF/AF/AWB/LSC.
    - **Batch B (Tahap 3, CWB aktif) — PASS di device (build v3 `02eb46721357`):**
      setelah follow-up WDMA IRQ wake (`d530936c62aa`), guard 2-buffer
      callback (`b1cd5d98a255`), non-secure LARB/CMDQ guard
@@ -125,9 +126,9 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    - **Action `8` (telemetry) — PASS di device:**
      follow-up `c7166229547b` / 6.12 `517f483ab9cc` membuang action `8`
      sebelum validasi event biasa; `0` kemunculan `invalid sensor event`
-     pada uji live v3–v5.
+     pada uji live v3–v6.
 3. **Penutupan:**
-   - Setelah flash `vendor_dlkm.img` v6 (MD5 di [`STATUS.md`](STATUS.md)),
-     verifikasi pembacaan OTP OIS/AF/PDAF/AWB/LSC (`gyro_gain` non-nol +
-     fokus AF/PDAF + stabilisasi fisik lensa) serta siklus screen-off penuh
-     CWB, lalu mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).
+   - Setelah flash `vendor_dlkm.img` v7 (MD5 di [`STATUS.md`](STATUS.md)),
+     verifikasi pembacaan OTP PDAF/AF/AWB/LSC (`0xec30690f`), uji fokus &
+     stabilisasi fisik lensa OIS, serta siklus screen-off penuh CWB, lalu
+     mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).

@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live & follow-up | Port termuat; enumerasi/ALS/akselerometer PASS; fix CWB WDMA IRQ dan filter telemetry action `8` sudah dibangun, menunggu uji device |
+| §5.11 | SensorHub Transsion — uji live & follow-up | Build v3 (`02eb46721357`) PASS di device untuk enumerasi, ALS, OIS HAL, CWB RGB live, dan filter action `8`; sisa uji siklus screen-off/on & `Elliptic Proximity` |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -912,13 +912,11 @@ uji ke [`STATUS.md`](STATUS.md).
 
 ### 5.11 SensorHub Transsion — hasil uji live dan gap porting
 
-**Status:** **sebagian PASS di device; follow-up CWB dan action `8` sudah
-dibangun, menunggu uji device.** Uji live awal dilakukan pada kernel
-`6.18.65-android17-6-g15b092a2c7fb-rama982-4k` dengan set image lts
-tanggal 1 Desember 2026. Status uji terpusat tetap di
+**Status:** **CWB v3 (`02eb46721357`) PASS di device; sisa uji fungsional
+terbuka.** Status uji terpusat dan MD5 build terbaru dirawat di
 [`STATUS.md`](STATUS.md).
 
-#### Fix yang sudah diterapkan
+#### Fix yang sudah diterapkan (v1–v3)
 
 - **CWB WDMA IRQ wake** (`d530936c62aa` 6.18 / `ebe4269eaa30` 6.12):
   `mtk_wdma_irq_handler()` sekarang men-set `cwb_task_active` dan
@@ -932,119 +930,121 @@ tanggal 1 Desember 2026. Status uji terpusat tetap di
   telemetry Transsion, jadi action `8` dibuang sebelum validasi event
   biasa dan tidak lagi dicatat sebagai event invalid.
 - **CWB callback buffer guard** (`b1cd5d98a255` 6.18 /
-  `08def58c8ac0` 6.12): uji perangkat follow-up pertama memicu UBSAN
+  `08def58c8ac0` 6.12): uji perangkat follow-up v1 memicu UBSAN
   `array index out of bounds` di `mtk_drm_cwb_monitor_thread` karena
   `buf_idx = 3` dan `next_idx = 1 - buf_idx = 0xfffffffe`. Jalur addon
   CWB juga memajukan `buf_idx` pada ring 10 slot, sementara callback
   `give_buf` memakai flip dua buffer. Addon sekarang tidak memajukan
   `buf_idx` saat `funcs->get_buffer` aktif; `give_buf` juga membatasi
   indeks target ke pasangan callback.
-- Build modul + repack v2 selesai. `verify-kmi-abi.py --kver 6.18`:
-  **8/8 PASS**, `9.877` simbol ABI, `487` modul. Verifikasi perangkat
-  untuk CWB dan hilangnya log action `8` masih menunggu uji ulang.
+- **Non-secure CWB LARB/CMDQ guard** (`536205472255` 6.18 /
+  `435809b332c3` 6.12): pada uji v2, `mtk_wdma_start()` memanggil
+  `aid_sel_manual()` tanpa syarat walaupun buffer CWB tidak secure,
+  sehingga memulai secure CMDQ client dan memicu hung-task berulang di
+  `cmdq_sec_pkt_wait_complete()`. Status `addon_is_secure` kini diisi
+  eksplisit dari `cwb_info->is_sec` dan `aid_sel_manual()` hanya dipanggil
+  untuk buffer secure.
+- **Demote log CWB per-frame** (`02eb46721357` 6.18 /
+  `460bb43ebd9c` 6.12): menurunkan log per-frame `[capture] config addr`
+  di `mtk_wdma_addon_config()` dan `[capture] copy buf` di
+  `mtk_drm_cwb_copy_buf()` dari `DDPMSG` ke `DDPDBG` agar tidak
+  membanjiri ring buffer `dmesg`.
+- Build modul + repack v3 (`02eb46721357`) lulus **8/8**
+  `verify-kmi-abi.py --kver 6.18` (`9.877` simbol ABI, `487` modul).
 
-#### Bukti yang sudah PASS
+#### Bukti uji live v3 (`02eb46721357`) — PASS
 
-- Modul `sensorhub`, `hf_manager`, `leds_mtk`, dan `mediatek_drm_v1`
-  termuat. Probe platform driver berhasil:
+Uji live dilakukan pada `6.18.65-android17-6-g15b092a2c7fb-rama982-4k`
+dengan `vendor_boot_a` `72042d23b9b2f82b193ea639131abc4e` dan
+`vendor_dlkm_a` `c7f198d51306bb85eb883f1ded21479c` (`505` modul termuat,
+uptime teramati `5 min`):
+
+- Probe platform driver berhasil:
 
 ```text
 tran_sensor probed: brightness=1 cwb=1 roi=(836,46,58,58) nv=1/3
 ```
 
-- `/proc/hf_manager` mendaftarkan seluruh sensor custom: `lsm6dsv_temp`
-  (`71`), `ois` (`73`), `elliptic_fusion` (`80`), `msc` (`87`), `atu`
-  (`91`), `head_posture` (`93`), `pickup` (`99`), dan `vehicle` (`104`).
-- `dumpsys sensorservice` melaporkan `25` hardware sensor. Sensor
-  `ois`, `msc`, `atu`, `head_posture`, `pickup`, dan `vehicle` terlihat;
-  `Elliptic Proximity` tampil sebagai sensor virtual.
-- Data ALS benar-benar mengalir ke Android: `stk35f62_als` melaporkan
-  sekitar `38–48 lux` setiap `200 ms`. Akselerometer `lsm6dsvq_acc`
-  juga menghasilkan event kontinu.
-- Tidak ditemukan `read wrong sensor`, Oops, panic, atau warning CPU
-  yang terkait SensorHub selama sesi uji.
+- `/proc/hf_manager` mendaftarkan seluruh `25` sensor termasuk `8` sensor
+  custom (`71` `lsm6dsv_temp`, `73` `ois`, `80` `elliptic_fusion`, `87`
+  `msc`, `91` `atu`, `93` `head_posture`, `99` `pickup`, `104` `vehicle`);
+  `dumpsys sensorservice` menampilkan `25` hardware sensor + `Elliptic
+  Proximity`.
+- **CWB RGB live PASS:** `/proc/rgb_screeninfo` melaporkan nilai RGB
+  non-nol yang berubah dinamis mengikuti tampilan layar dan backlight
+  (`68:82:109:5` → `68:81:109:5` pada `backlight=727`, `64:78:106:5` pada
+  `backlight=216`, `0:0:0:5` saat kamera terbuka dengan bagian atas layar
+  hitam, dan kembali `68:82:109:5` di home screen). IRQ WDMA pipe kanan
+  (`14418000.disp_wdma0`) dan pipe kiri (`14018000.disp_wdma0`) berjalan
+  serempak (`+62..73 Hz`), `[mtk_drm_cwb]` di state `S`, `underrun_cnt=0`.
+- **Stabilitas & kebersihan log PASS:** `0` kemunculan `UBSAN`, `Oops`,
+  `Internal error`, `blocked for more than`, `hung_task`,
+  `cmdq_sec_pkt_wait_complete`, `EMIMPU`, `MIUMPU`, `rcu_preempt`,
+  `invalid cwb buffer`, `invalid sensor event`, maupun `read wrong sensor`.
+  Log `[capture]` hanya muncul `17` baris saat inisialisasi awal
+  (`t=18.46–18.48s`) tanpa flood per-frame.
+- **Aliran sensor & OIS HAL:** `stk35f62_als` melaporkan `16–34 lux` tiap
+  `200 ms`, `lsm6dsvq_acc`, `step_count`, dan `vehicle` aktif. Saat kamera
+  dibuka/ditutup, `MtkCam/SensorProviderService` terhubung ke
+  `/dev/hf_manager` dan memanggil `HfManager: activateSensor sensor:73
+  enable:1` / `enable:0` tanpa error.
+- **SCP sleep & jalur ScreenInfo:** `scp core0 sleep count` terus naik
+  normal (`9860 → 14089 → 14138`, `+49` sleep per 2 detik). Logcat
+  mencatat `HfManager: ScreenInfo feature not supported, skip ScreenInfo
+  sensor control for sensor 5`, menegaskan jalur CWB kernel memang jalur
+  aktif pada X6871.
 
-#### CWB under-display ALS tidak menghasilkan data (fixed, menunggu uji)
+#### Akar masalah yang diselesaikan (v1–v3)
 
-Walaupun ALS aktif dan layar dalam keadaan awake, `/proc/rgb_screeninfo`
-selalu berisi:
+1. **CWB tidak menghasilkan data (v0 → fixed di v1):** pada source port
+   awal, `cwb_task_active` tidak pernah diset `1` dan `cwb_wq` tidak
+   dibangunkan di `mtk_wdma_irq_handler()`, sehingga `copy_done` tidak
+   pernah berjalan dan `/proc/rgb_screeninfo` selalu `0:0:0:5`.
+2. **Panic UBSAN `buf_idx` (v1 → fixed di v2):** addon CWB memajukan
+   `buf_idx` pada ring 10 slot sementara mode callback `give_buf` memakai
+   flip dua buffer (`1 - buf_idx`), sehingga `buf_idx >= 2` memicu
+   underflow indeks array.
+3. **Hung-task `cmdq_sec_pkt_wait_complete()` & flood `[capture]` (v2 →
+   fixed di v3):** `mtk_wdma_start()` memanggil `aid_sel_manual()` untuk
+   buffer CWB non-secure sehingga memulai secure CMDQ client yang tidak
+   pernah selesai; log `DDPMSG` per-frame di `mtk_wdma_addon_config()` dan
+   `mtk_drm_cwb_copy_buf()` juga memenuhi ring buffer `dmesg`.
+4. **Action `8` dari SCP (v0 → fixed di v1):** event `transceiver invalid
+   sensor event 1 8` (12x+) adalah jalur telemetry stock
+   `sensor_translate_arr_log()` (`printk`/`tranlog_local`) dan kini
+   dibuang sebelum validasi event biasa (`0` kemunculan di v3).
 
-```text
-0:0:0:5
-0:0:0:0
-0:0:0:0
-0:0:0:0
-```
+#### Observasi minor & temuan terpisah pada sesi v3
 
-Akar masalah teridentifikasi dari perbandingan source port dengan biner
-stock:
+- **Non-blocking (SensorHub/CWB):**
+  - `4x [DISP][E][capture] cwb enable, but has not comp` hanya muncul
+    sesaat (`t=18.465–18.486s`) saat alokasi 10 buffer GEM sebelum
+    `cwb_info->comp` dipasang (`t=18.489s`); setelah itu `0` kemunculan.
+  - `[hf_manager][android.hardwar][1434:1576] Buffer filter 5 ...` (~1x/s)
+    berasal dari `filter_event_by_timestamp()` yang menyaring timestamp
+    duplikat ALS dari SCP; `0` `Buffer full`/`Buffer reset`.
+- **Terpisah di luar SensorHub (2 `WARNING: CPU` saat uji kamera v3):**
+  - `mtk_ccd_remoteproc`: `WARNING: CPU: 4 PID: 2379 at fs/file.c:37
+    __file_ref_put_badval+0x70/0x90` (`imbalanced put on file reference
+    count`) pada `mtk_cam_ctx_stream_off` →
+    `mtk_cam_img_working_buf_pool_release` → `mtk_ccd_put_buffer` →
+    `mtk_ccd_buf_put` → `dma_heap_buffer_free` → `fput` pasca
+    `mtk_ctx_watchdog_stop: complete timeout`.
+  - `scheduler` (`core_pause`): `WARNING: CPU: 2 PID: 35 at
+    kernel/sched/sched.h:1727 deactivate_task.cold+0x6c/0xac` dan
+    `dequeue_task_rt+0x3d8/0x48c` pada `migration/2` (`Stopper:
+    drain_rq_cpu_stop [scheduler] <- try_drain_rqs [scheduler]`).
 
-- `mtk_drm_cwb_monitor_thread()` menunggu `cwb_task_active` lalu
-  memanggil `mtk_drm_cwb_give_buf()`.
-- Di source `mediatek_drm_v1` saat ini, `cwb_task_active` hanya
-  diinisialisasi/dibaca/diset nol. **Tidak ada penulisan nilai `1` dan
-  `wake_up_interruptible(&mtk_crtc->cwb_wq)` pada jalur WDMA IRQ.**
-- Pada biner stock, `mtk_wdma_irq_handler()` melakukan validasi
-  `cwb_info->comp->id == wdma->id`, menulis `cwb_task_active = 1`, lalu
-  membangunkan waitqueue (`0x50d44` pada fungsi stock).
-- Akibatnya `copy_done` tidak pernah dipanggil, slot CWB tetap nol, dan
-  SCP tidak menerima RGB valid untuk `STKLIB::calcOLEDNoise()`.
+#### Belum terverifikasi penuh & uji berikutnya
 
-Dampak: kompensasi noise OLED untuk ALS bawah layar tidak berjalan.
-Ini adalah gap porting fungsional, bukan sekadar log kosmetik. Fix
-wake-up sudah diterapkan dan dibangun. Uji follow-up pertama memicu
-panic UBSAN karena addon CWB juga memajukan `buf_idx` pada ring 10
-slot; guard `b1cd5d98a255` / 6.12 `08def58c8ac0` memisahkan pemilik
-indeks callback dan menambahkan validasi indeks. Validasi
-`/proc/rgb_screeninfo` setelah flash v2 masih diperlukan.
-
-#### Action `8` dari SCP (telemetry, sudah difilter)
-
-Selama uji muncul event berulang:
-
-```text
-transceiver invalid sensor event 1 8
-```
-
-Log yang sempat tertangkap menunjukkan `12` kemunculan untuk
-`sensor_type = 1` (accelerometer), dan pada fase boot juga terlihat
-`sensor_type = 5` (ALS) dengan action yang sama.
-
-- Source port memakai `MAX_ACTION = 7`; validasi
-  `src->action >= MAX_ACTION` menolak action `8`.
-- Biner stock `sensorhub.ko` memvalidasi action `< 9`, sehingga action
-  `8` diteruskan ke `transceiver_report()`/HF manager.
-- Disassembly stock menunjukkan action `8` diteruskan ke
-  `sensor_translate_arr_log()`, yang hanya memanggil `printk()` dan
-  `tranlog_local()`. Ini adalah jalur telemetri, bukan event sensor
-  user-facing yang hilang.
-- Follow-up source sekarang membuang action `8` secara eksplisit
-  sebelum validasi event biasa. Log error `invalid sensor event` tidak
-  lagi muncul; action `>= 9` tetap diperlakukan invalid.
-
-#### Belum terverifikasi penuh
-
-- Payload brightness `cmd = 12` dan restore NV `cmd = 4` belum
-  diobservasi langsung di sisi SCP.
-- Ioctl HWC `0x4008610b` dan state monitor `'c' 1..4` belum diuji
-  dari userspace.
-- Fungsi OIS kamera dan `Elliptic Proximity` baru terverifikasi
-  enumerasinya, belum fungsional.
-- CWB dual-pipe dengan ROI `(836, 46, 58, 58)` perlu diuji setelah
-  wake-up WDMA IRQ diperbaiki.
-
-#### Verifikasi berikutnya
-
-1. Flash set v2 (`vendor_boot` MD5
-   `50f57fea1e172df666c072f37d1167ef`) dan pastikan tidak ada panic
-   `mtk_drm_cwb_monitor_thread`, serta `/proc/rgb_screeninfo`
-   menampilkan RGB non-nol saat layar aktif dan berubah ketika
-   konten/brightness berubah.
-2. Pantau `dmesg` untuk `cmdq` timeout, stall `mtk_crtc->lock`,
-   `EMIMPU`/`MIUMPU`, dan pastikan log
-   `transceiver invalid sensor event 1 8` tidak muncul lagi.
-3. Lanjutkan uji Batch A: brightness sync, NV restore, state monitor,
-   OIS, dan sensor virtual elliptic.
+1. Uji siklus **screen-off/on** pada CWB (disable saat layar mati dan
+   re-enable saat bangun kembali) serta cek efek kompensasi OLED pada
+   pembacaan ALS di berbagai tingkat kecerahan.
+2. Validasi fungsional **`Elliptic Proximity` (`AP 80`)** dan verifikasi
+   stream data **OIS (`AP 73`)** saat kamera aktif.
+3. Observasi langsung payload `cmd = 12` (brightness) dan `cmd = 4`
+   (restore NV) di sisi SCP bila logger SCP diaktifkan, serta uji ioctl
+   state monitor `'c' 1..4` dari userspace.
 
 ## 6. Error Minor/Rendah
 

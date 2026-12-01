@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-01 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`, `7a0b01a525ed`, `3a51eebcfb71`, `5b664dfca549`, `92ab4760bab7`) serta disinkronkan ke `x6871-android16-6.12` (`854c59fc`..`3802e9e1`, adaptasi `hrtimer_init()`). Build `6.18-lts` (`548` `.ko`), `verify-kmi-abi.py` (`8/8`), `scan-cfi-tracepoints.py` (`0` mismatch), dan `check-private-structs.py` (`3/3`) **lulus**. Uji live `1 Desember 2026` pada kernel `g15b092a2c7fb-rama982-4k` menunjukkan **Batch A sebagian PASS** (modul, enumerasi sensor, ALS, akselerometer). Follow-up **CWB WDMA IRQ wake** (`d530936c62aa` / 6.12 `ebe4269eaa30`) dan **filter telemetry action 8** (`c7166229547b` / 6.12 `517f483ab9cc`) sudah dibangun. Uji perangkat follow-up pertama memicu **UBSAN array index out of bounds** karena `buf_idx` addon CWB bertabrakan dengan flip dua-buffer callback; guard `b1cd5d98a255` / 6.12 `08def58c8ac0` sudah dibangun (`8/8`, `487` modul) dan menunggu uji ulang. Detail bukti dan prioritas ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); build/uji `6.12` belum dilakukan (lihat [`STATUS.md`](STATUS.md)).
+> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`92ab4760bab7`) ditambah 5 commit follow-up v1–v3 (`d530936c62aa`, `c7166229547b`, `b1cd5d98a255`, `536205472255`, `02eb46721357`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`460bb43ebd9c`, adaptasi `hrtimer_init()`). Build `6.18-lts` v3 (`02eb46721357`) lulus `verify-kmi-abi.py` (`8/8`, `487` modul) dan **PASS uji live** untuk enumerasi 25 sensor, aliran ALS/accel, aktivasi OIS HAL (`sensor:73`), filter action `8`, serta capture CWB RGB dinamis tanpa UBSAN/hung-task/flood log. Sisa uji (siklus screen-off/on CWB, fungsional `Elliptic Proximity`, dan observasi SCP `cmd = 12`/`4`) serta detail bukti ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status uji terpusat dan status `6.12` (belum dibangun/diuji ulang) ada di [`STATUS.md`](STATUS.md).
 >
 > Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
 
@@ -102,31 +102,27 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    - **Batch A (Tahap 1 + 2) — sebagian PASS di device:**
      modul termuat; `/proc/hf_manager` mendaftarkan `71`, `73`, `80`, `87`,
      `91`, `93`, `99`, `104`; `dumpsys sensorservice` menampilkan `25`
-     hardware sensor; ALS `stk35f62_als` melaporkan `38–48 lux` tiap
-     `200 ms`; `lsm6dsvq_acc` dan `step_count` mengalir; tidak ada
-     `read wrong sensor`/Oops terkait SensorHub.
-     **Belum terverifikasi:** brightness `cmd = 12`, restore NV
-     `cmd = 4`, ioctl HWC/state monitor, OIS kamera, dan fungsional
+     hardware sensor; ALS `stk35f62_als` mengalir tiap `200 ms`;
+     `lsm6dsvq_acc`, `step_count`, dan `vehicle` aktif; `MtkCam`
+     mengaktifkan/menonaktifkan OIS (`sensor:73`) via `HfManager`; tidak
+     ada `read wrong sensor`/Oops terkait SensorHub.
+     **Belum terverifikasi penuh:** observasi SCP `cmd = 12`/`cmd = 4`,
+     ioctl state monitor `'c' 1..4`, stream data OIS, dan fungsional
      `Elliptic Proximity`.
-   - **Batch B (Tahap 3, CWB aktif) — fix dibangun, menunggu uji:**
-     `/proc/rgb_screeninfo` sebelumnya selalu `0:0:0:5`/nol walaupun ALS
-     aktif dan layar awake. Follow-up `d530936c62aa` / 6.12
-     `ebe4269eaa30` menambahkan set `cwb_task_active` dan wake-up
-     `cwb_wq` dari WDMA IRQ. Uji pertama memicu UBSAN OOB karena addon
-     CWB memajukan `buf_idx` pada ring 10 slot sementara `give_buf`
-     memakai flip dua buffer. Guard `b1cd5d98a255` / 6.12
-     `08def58c8ac0` sudah dibangun (`8/8`); validasi
-     `/proc/rgb_screeninfo`, `cmdq` timeout, stall `mtk_crtc->lock`,
-     `EMIMPU`/`MIUMPU`, dan idle `DISP_VIDLE_USER_CRTC` masih menunggu
-     uji v2.
-   - **Action `8` (telemetry):** log `transceiver invalid sensor event 1 8`
-     sebelumnya muncul `12` kali. Stock meneruskan action `8` ke
-     `sensor_translate_arr_log()` yang hanya memakai `printk`/`tranlog`;
-     follow-up `c7166229547b` / 6.12 `517f483ab9cc` membuang action
-     tersebut sebelum validasi. Log error seharusnya hilang; perlu dicek
-     pasca-flash.
+   - **Batch B (Tahap 3, CWB aktif) — PASS di device (build v3 `02eb46721357`):**
+     setelah follow-up WDMA IRQ wake (`d530936c62aa`), guard 2-buffer
+     callback (`b1cd5d98a255`), non-secure LARB/CMDQ guard
+     (`536205472255`), dan demote log per-frame (`02eb46721357`),
+     `/proc/rgb_screeninfo` melaporkan RGB live dinamis (`68:82:109:5` ↔
+     `64:78:106:5` ↔ `0:0:0:5`), IRQ WDMA kiri/kanan serempak,
+     `underrun_cnt=0`, `0` UBSAN/`hung_task`/`EMIMPU`/`MIUMPU`, dan `0`
+     flood `[capture]`. Sisa uji: siklus screen-off/on CWB dan validasi
+     efek kompensasi OLED pada ALS.
+   - **Action `8` (telemetry) — PASS di device:**
+     follow-up `c7166229547b` / 6.12 `517f483ab9cc` membuang action `8`
+     sebelum validasi event biasa; `0` kemunculan `invalid sensor event`
+     pada uji live v3.
 3. **Penutupan:**
-   - Flash follow-up, verifikasi `/proc/rgb_screeninfo` non-nol dan log
-     action `8` hilang, lalu ulangi Batch A/B.
-   - Setelah uji perangkat `6.18` (dan `6.12` bila dibangun) lulus, perbarui
-     [`STATUS.md`](STATUS.md) serta [`TRACKER.md`](TRACKER.md).
+   - Lanjutkan uji siklus screen-off/on CWB, fungsional `Elliptic
+     Proximity`, serta sisa Batch A, lalu mutakhirkan [`STATUS.md`](STATUS.md)
+     dan [`TRACKER.md`](TRACKER.md).

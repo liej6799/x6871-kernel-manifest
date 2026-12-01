@@ -14,10 +14,11 @@ Ada dua jalur yang bisa dipakai:
   mempertahankan pemeriksaan SELinux.
 
 Patch kernel tersebut hanya diterapkan oleh `setup.sh` pada pin profil
-`6.18-lts`; profil 6.18 lain tidak menerimanya. Jika policy sudah punya
-permission `firmware_load` (misalnya Android 17), patch kernel tidak melewati
-pemeriksaan dan policy tetap berlaku. Status uji boot patch kernel dicatat di
-[STATUS.md](../6.18/STATUS.md).
+`6.18-lts`; profil 6.18 lain tidak menerimanya. Patch melewati pemeriksaan
+SELinux `firmware_load` untuk pembacaan firmware kernel, termasuk fallback
+loader. Ini meniru perilaku kernel 6.12 dan tetap berlaku walaupun policy
+mendefinisikan permission tersebut tetapi menolaknya. Status uji boot patch
+kernel dicatat di [STATUS.md](../6.18/STATUS.md).
 
 Panduan policy ini hanya membahas perubahan policy. Repo ini tidak menyediakan
 tooling untuk membangun, mem-pack, atau menandatangani ulang `system.img` dan
@@ -63,14 +64,14 @@ Yang dilakukan patch:
 
 | File | Perubahan |
 |---|---|
-| `security/selinux/hooks.c` | Pemeriksaan `firmware_load` dilewati hanya jika permission itu tidak ada di policy yang dimuat. |
+| `security/selinux/hooks.c` | Pemeriksaan `firmware_load` dilewati untuk pembacaan firmware kernel dan fallback loader, seperti perilaku 6.12. |
 | `security/selinux/ss/services.c` | Helper untuk membedakan permission yang tidak dikenal dari permission yang ada tetapi ditolak policy. |
 | `security/selinux/include/security.h` | Deklarasi helper tersebut. |
 
-Artinya Android 16 yang policy-nya belum punya `firmware_load` kembali ke
-perilaku 6.12, sedangkan Android 17 yang sudah punya permission tersebut tetap
-diperiksa. Patch ini hanya mengubah image `boot-lz4.img`; tidak ada perubahan
-pada partisi sistem atau vendor.
+Artinya firmware yang dibaca kernel tidak lagi dihalangi oleh permission
+`firmware_load`, baik policy belum mendefinisikannya maupun mendefinisikannya
+tetapi tidak memberi allow. Patch ini hanya mengubah image kernel
+(`boot-lz4.img`); tidak ada perubahan pada partisi sistem atau vendor.
 
 **Catatan keamanan:** pada system Android 16 lama, firmware yang dibaca kernel
 tidak lagi diisolasi oleh permission `firmware_load`. Ini adalah kompromi

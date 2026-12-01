@@ -48,10 +48,11 @@ Diperbarui: 2026-12-01 (UTC)
   pasca sleep/wake belum dijalankan.
 - **`tranhalconfig` (terbuka, userspace/SELinux):** `222` AVC & `audit_lost:
   21` ([`TRACKER.md` §5.5](TRACKER.md#55-tranhalconfig--userspacesepolicy)).
-- **Patch kernel `firmware_load` (6.18-lts):** sudah masuk `setup.sh` dan
-  lolos apply/build, tetapi boot Android 16 **tanpa** patch policy
-  `system`/`vendor` belum diuji di perangkat. Status PASS di tabel bawah masih
-  berasal dari boot dengan patch policy.
+- **Patch kernel `firmware_load` (6.18-lts):** versi awal yang hanya
+  melewati permission yang tidak terdefinisi masih gagal di perangkat
+  (`mali_csffw.bin`/`haptic_ram.bin`, error `-13`). Patch diperbarui menjadi
+  bypass penuh untuk pembacaan firmware kernel dan fallback loader; build baru
+  menunggu uji boot perangkat.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
 - **SensorHub Transsion & CWB ALS (`964a8422777a`..`92ab4760bab7` / `6.12` `854c59fc`..`3802e9e1`):**
   sudah lulus build penuh `6.18-lts` (`548` `.ko`), `8/8` `verify-kmi-abi.py`,
@@ -66,7 +67,7 @@ Diperbarui: 2026-12-01 (UTC)
 | Subsistem / Area | Status | Keterangan |
 |---|---|---|
 | Boot GKI 6.18 + TWRP (touch Goodix & vibrator) | **PASS di device** | Memakai policy TWRP `kernel` permissive di `vendor_boot` (`test12`/`test13-clean`) |
-| Boot Android + SELinux `firmware_load` | **PASS via patch policy; patch kernel lts belum uji boot** | Boot PASS memakai `plat_sepolicy.cil` / `vendor_sepolicy.cil` / `vendor_file_contexts` ([SELINUX-6.18.md](../guides/SELINUX-6.18.md)); patch kernel lts untuk boot tanpa ubah OS sudah build-tested, belum boot-tested |
+| Boot Android + SELinux `firmware_load` | **Patch policy PASS; patch kernel lts diperbarui, belum uji boot** | Boot PASS memakai `plat_sepolicy.cil` / `vendor_sepolicy.cil` / `vendor_file_contexts` ([SELINUX-6.18.md](../guides/SELINUX-6.18.md)); patch kernel versi awal masih gagal `-13`, bypass penuh sudah build-tested dan menunggu uji boot |
 | Wi-Fi & Bluetooth (`conninfra`) | **PASS di device** | Berfungsi setelah allow `connsys_vendor_file` (`firmware_load`) |
 | Audio (`mt6895-mt6368`, FS1599) | **PASS di device** | Fix 17 link DPCM dua arah di `mt6895-mt6368.c`; speaker & amplifier aktif |
 | Touch (`gt9916_common` + `adaptive-ts`) | **PASS di device** | `~352–354 Hz` (`getevent -lt`), `/proc/report_rate_switch`, `/proc/tp_report_rate_switch`, `/proc/border_suppression`, `/dev/tppolldrv`, `vendor.hardware.trantp-service`, dan `charger mode in/out` + `resume restore charger mode` PASS (`004169f83006`..`80f4abf529e2`, `0` error kirim); recovery sleep/wake pada `report_rate_switch=1` belum diukur terpisah |

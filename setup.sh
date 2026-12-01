@@ -178,8 +178,8 @@ if [ "$KVER" = "6.18" ]; then
   apply_common_lts_patch \
     "$HERE/patches/common-6.18-blk-plug-invalidate-ts.patch" \
     blk_plug_invalidate_ts c22205f6c5bc5c483d45ffd8d39340a505976a2a
-  # Pin setelah patch blk di atas. Patch ini membuat firmware_load jatuh ke
-  # perilaku 6.12 bila policy Android 16 belum mendefinisikan permission itu.
+  # Pin setelah patch blk di atas. Patch ini melewati pemeriksaan SELinux
+  # firmware_load pada pembacaan firmware kernel seperti perilaku 6.12.
   apply_common_lts_patch \
     "$HERE/patches/common-6.18-selinux-firmware-load-compat.patch" \
     selinux_firmware_load_compat c985884f48da556c8a735d49171b56de69e73327

@@ -118,6 +118,7 @@ mtk-sp-spk-amp.ko
 mtk-btcvsd.ko
 mtk-scp-audiocommon.ko
 snd-soc-mtk-common.ko
+elliptic-ultrasound.ko
 snd-soc-mt6895-afe.ko
 snd-soc-mt6368.ko
 snd-soc-audiodsp-common.ko

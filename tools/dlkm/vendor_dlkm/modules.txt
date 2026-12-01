@@ -41,6 +41,7 @@ cpudvfs.ko
 cpufreq_sugov_ext.ko
 cpuqos_v3.ko
 dw9800w.ko
+elliptic-ultrasound.ko
 emi-mpu-hook-v1.ko
 fhctl.ko
 flashlight.ko

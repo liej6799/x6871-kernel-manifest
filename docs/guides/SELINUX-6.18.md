@@ -168,7 +168,8 @@ Hasil yang benar:
 
 | Tanggal | Build | Hasil |
 |---|---|---|
-| 2026-11-30 | `6.18-lts` pin `c22205f6c5bc` + `common-6.18-selinux-firmware-load-compat.patch` | Apply patch dan `./build.sh gki` PASS; boot Android 16 tanpa patch policy **belum diuji di perangkat** |
+| 2026-12-01 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` dengan bypass penuh `firmware_load` | **Boot normal di device** tanpa patch policy `system`/`vendor` (laporan pengguna) |
+| 2026-11-30 | `6.18-lts` pin `c22205f6c5bc` + versi awal `common-6.18-selinux-firmware-load-compat.patch` | Build PASS, tetapi gagal boot karena `mali_csffw.bin`/`haptic_ram.bin` masih `-13` saat policy mendefinisikan permission tetapi menolaknya |
 | 2026-11-23 | Boot 6.18 dengan `vendor_boot-6.18-test12-twrpfix.img` | Boot lulus setelah patch SELinux (plat dan vendor) |
 | 2026-11-23 | Vendor dengan `vendor_sepolicy.cil` (md5 `5b0827a140e928900a4b91006fba301d`) | WiFi dan Bluetooth lulus (dikonfirmasi pengguna) |
 | 2026-11-25 | `6.18.65-android17-6-g39d19ad1a460-rama982-4k` | Tidak ada kegagalan `firmware_load`. Masalah AVC `tranhalconfig` adalah isu terpisah, lihat [tracker §5.5](../6.18/TRACKER.md#55-tranhalconfig--userspacesepolicy). |

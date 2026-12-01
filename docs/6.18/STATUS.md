@@ -23,6 +23,7 @@ Diperbarui: 2026-12-01 (UTC)
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
+| `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (1 Des 2026) | **Build lts dengan bypass `firmware_load`; boot normal** | `boot-lz4.img`: `3876f5d0887c5c9924dccb7ac8eb3149`<br>`system_dlkm.flatten.erofs.img`: `a783683175798e74783dcf1305fa379e`<br>`vendor_boot.img`: `8ab4fbf151bf3ef9f577dc79a006e620`<br>`vendor_dlkm.img`: `aa2bf302028338556e542b8f87b80097`<br>`odm_dlkm.img`: `3c2a747fe58a06b4edfb0f3b19a82c2d` | Boot normal dilaporkan pengguna. Modul vendor sama dengan set SensorHub; `verify-kmi-abi.py` belum dijalankan ulang khusus untuk GKI baru ini |
 | `6.18.65-android17-6-gb150aac9f827` (`92ab4760bab7`) | **Build SensorHub terbaru (belum uji device)** | `vendor_boot.img`: `8ab4fbf151bf3ef9f577dc79a006e620` (`221` modul)<br>`vendor_dlkm.img`: `aa2bf302028338556e542b8f87b80097` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `3c2a747fe58a06b4edfb0f3b19a82c2d` (`4206592` B; `57` modul) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`, `0` mismatch KCFI (`97` pasang), `548` `.ko` |
 | `6.18.65-android17-6-gc985884f48da` (`ce7029e8c275`) | **Build harian terakhir yang diuji** | `vendor_boot.img`: `514e4b59e6482123c23bc60f920c926b` (`221` modul)<br>`vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)<br>*(dipakai bersama `boot-lz4.img` + `system_dlkm.flatten.erofs.img` dari satu set build `./build.sh gki` yang sama)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`, `0` mismatch KCFI |
 | `6.18.65-android17-6-g39d19ad1a460-rama982-4k` (25 Nov 2026) | **Set 5 image terakhir dengan uji live penuh terdokumentasi** | `boot-lz4.img`: `b62605570ef07c9ffe5a7fe4aaf1040d`<br>`system_dlkm.flatten.erofs.img`: `8857cbd0d7de0bbaf087cbe80e0253ec`<br>`vendor_boot.img`: `d66511af5d0b1df39a3f670fd5d7f938`<br>`vendor_dlkm.img`: `540b0a7cda2cf90ed2197ee061f1be78`<br>`odm_dlkm.img`: `c1f97ae3fe5cf030f2b9e3e416055e58` | `8/8` `verify-kmi-abi.py` (`9.843` simbol ABI), `495` modul termuat saat boot |
@@ -48,11 +49,11 @@ Diperbarui: 2026-12-01 (UTC)
   pasca sleep/wake belum dijalankan.
 - **`tranhalconfig` (terbuka, userspace/SELinux):** `222` AVC & `audit_lost:
   21` ([`TRACKER.md` §5.5](TRACKER.md#55-tranhalconfig--userspacesepolicy)).
-- **Patch kernel `firmware_load` (6.18-lts):** versi awal yang hanya
-  melewati permission yang tidak terdefinisi masih gagal di perangkat
-  (`mali_csffw.bin`/`haptic_ram.bin`, error `-13`). Patch diperbarui menjadi
-  bypass penuh untuk pembacaan firmware kernel dan fallback loader; build baru
-  menunggu uji boot perangkat.
+- **Patch kernel `firmware_load` (6.18-lts):** bypass penuh untuk pembacaan
+  firmware kernel dan fallback loader **PASS boot normal** pada
+  `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (laporan pengguna,
+  1 Desember 2026). Pemeriksaan `dmesg` khusus `mali_csffw`/`haptic_ram`
+  belum dilampirkan; AVC userspace lain tetap terpisah.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
 - **SensorHub Transsion & CWB ALS (`964a8422777a`..`92ab4760bab7` / `6.12` `854c59fc`..`3802e9e1`):**
   sudah lulus build penuh `6.18-lts` (`548` `.ko`), `8/8` `verify-kmi-abi.py`,
@@ -67,7 +68,7 @@ Diperbarui: 2026-12-01 (UTC)
 | Subsistem / Area | Status | Keterangan |
 |---|---|---|
 | Boot GKI 6.18 + TWRP (touch Goodix & vibrator) | **PASS di device** | Memakai policy TWRP `kernel` permissive di `vendor_boot` (`test12`/`test13-clean`) |
-| Boot Android + SELinux `firmware_load` | **Patch policy PASS; patch kernel lts diperbarui, belum uji boot** | Boot PASS memakai `plat_sepolicy.cil` / `vendor_sepolicy.cil` / `vendor_file_contexts` ([SELINUX-6.18.md](../guides/SELINUX-6.18.md)); patch kernel versi awal masih gagal `-13`, bypass penuh sudah build-tested dan menunggu uji boot |
+| Boot Android + SELinux `firmware_load` | **PASS di device (patch kernel lts)** | Boot normal dengan `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` tanpa patch policy `system`/`vendor`; patch melewati `firmware_load` untuk firmware kernel dan fallback loader ([SELINUX-6.18.md](../guides/SELINUX-6.18.md)) |
 | Wi-Fi & Bluetooth (`conninfra`) | **PASS di device** | Berfungsi setelah allow `connsys_vendor_file` (`firmware_load`) |
 | Audio (`mt6895-mt6368`, FS1599) | **PASS di device** | Fix 17 link DPCM dua arah di `mt6895-mt6368.c`; speaker & amplifier aktif |
 | Touch (`gt9916_common` + `adaptive-ts`) | **PASS di device** | `~352–354 Hz` (`getevent -lt`), `/proc/report_rate_switch`, `/proc/tp_report_rate_switch`, `/proc/border_suppression`, `/dev/tppolldrv`, `vendor.hardware.trantp-service`, dan `charger mode in/out` + `resume restore charger mode` PASS (`004169f83006`..`80f4abf529e2`, `0` error kirim); recovery sleep/wake pada `report_rate_switch=1` belum diukur terpisah |

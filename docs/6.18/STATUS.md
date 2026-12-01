@@ -19,11 +19,12 @@ Diperbarui: 2026-12-01 (UTC)
   `patches/common-6.18-selinux-firmware-load-compat.patch`.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
-  diuji ulang** pasca-penyamaan commit (`4d4b3c5c` / `74be11c`).
+  diuji ulang** pasca-penyamaan commit (`22964fe55ed8` / `7d7e0bd`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
-| `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`1ec1b647e9c3`, 1 Des 2026) | **Build SensorHub v4: fix `scp-ultra` & OIS SCP freq (siap uji, belum di-flash)** | `vendor_dlkm.img`: `00e5dfa782e1d90ad9818ae344a1fe14` (`24551424` B; `209` modul)<br>*(hanya `vendor_dlkm.img` berubah; `boot-lz4.img`, `system_dlkm`, `vendor_boot.img` `72042d23b9b2f82b193ea639131abc4e`, dan `odm_dlkm.img` `21e72d8d1b6cbbe72e58039de3e9503b` identik dengan v3)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`; **belum di-flash/diuji live di perangkat** |
+| `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`ff447152c5ca` + `8e261b8`, 1 Des 2026) | **Build SensorHub v5: OIS OTP ioctl `0xc0306911` & `elliptic-ultrasound.ko` (siap uji, belum di-flash)** | `vendor_dlkm.img`: `405d27f8b5d357f81cb990cf67cb6ad6` (`24551424` B; `210` modul, `192` di `modules.load`)<br>*(hanya `vendor_dlkm.img` berubah; `odm_dlkm.img` `06ff802d6247f783706b1ef7847cca12` isi modul sama, `boot-lz4.img`, `system_dlkm`, dan `vendor_boot.img` `72042d23b9b2f82b193ea639131abc4e` identik dengan v3)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`; **belum di-flash/diuji live di perangkat** |
+| `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`1ec1b647e9c3`, 1 Des 2026) | **Build SensorHub v4: fix `scp-ultra` & OIS SCP freq (diuji live di perangkat)** | `vendor_dlkm.img`: `00e5dfa782e1d90ad9818ae344a1fe14` (`24551424` B; `209` modul)<br>*(dipakai bersama `vendor_boot.img` v3 `72042d23b9b2f82b193ea639131abc4e`)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul). Uji live: boot normal (`505` modul, `0` UBSAN/`hung_task`/`WARNING: CPU`), `scp-ultra` transisi `ON→START→STOP→OFF` PASS, OIS SCP boost `700 MHz` PASS; mengungkap 2 celah yang diperbaiki di v5 (ioctl OIS OTP `0xc0306911` & modul `elliptic-ultrasound.ko`) |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (`02eb46721357`, 1 Des 2026) | **Build SensorHub/CWB v3 (diuji live di perangkat)** | `boot-lz4.img`: `3876f5d0887c5c9924dccb7ac8eb3149`<br>`system_dlkm.flatten.erofs.img`: `a783683175798e74783dcf1305fa379e`<br>`vendor_boot.img`: `72042d23b9b2f82b193ea639131abc4e` (`221` modul)<br>`vendor_dlkm.img`: `c7f198d51306bb85eb883f1ded21479c` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `21e72d8d1b6cbbe72e58039de3e9503b` (`4206592` B; `57` modul) | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul). Uji live: boot normal (`505` modul), CWB RGB + IPI `cmd = 12`/`13` + kompensasi OLED ALS + 2x Doze/AOD PASS, `0` UBSAN/`hung_task`/`invalid sensor event` *(perangkat memakai `odm_dlkm_a` `3c2a747fe58a06b4edfb0f3b19a82c2d` yang isi modulnya identik)* |
 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (1 Des 2026) | **Build lts awal dengan bypass `firmware_load` & SensorHub v0** | `boot-lz4.img`: `3876f5d0887c5c9924dccb7ac8eb3149`<br>`system_dlkm.flatten.erofs.img`: `a783683175798e74783dcf1305fa379e`<br>`vendor_boot.img`: `8ab4fbf151bf3ef9f577dc79a006e620`<br>`vendor_dlkm.img`: `aa2bf302028338556e542b8f87b80097`<br>`odm_dlkm.img`: `3c2a747fe58a06b4edfb0f3b19a82c2d` | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`, `0` mismatch KCFI (`97` pasang), `548` `.ko`; boot normal |
 | `6.18.65-android17-6-gc985884f48da` (`ce7029e8c275`) | **Build harian terakhir yang diuji** | `vendor_boot.img`: `514e4b59e6482123c23bc60f920c926b` (`221` modul)<br>`vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)<br>`odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)<br>*(dipakai bersama `boot-lz4.img` + `system_dlkm.flatten.erofs.img` dari satu set build `./build.sh gki` yang sama)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `487` modul), `3/3` `check-private-structs.py`, `0` mismatch KCFI |
@@ -56,24 +57,28 @@ Diperbarui: 2026-12-01 (UTC)
   1 Desember 2026). Pemeriksaan `dmesg` khusus `mali_csffw`/`haptic_ram`
   belum dilampirkan; AVC userspace lain tetap terpisah.
 - **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
-- **SensorHub Transsion, CWB ALS, Elliptic Proximity & OIS (`964a8422777a`..`1ec1b647e9c3` / `6.12` `854c59fc8c23`..`d9f5928e66fe`):**
-  uji live v3 (`vendor_boot` `72042d23b9b2f82b193ea639131abc4e`, `vendor_dlkm`
-  `c7f198d51306bb85eb883f1ded21479c`) **PASS** untuk enumerasi 25 sensor,
-  capture CWB RGB live (`/proc/rgb_screeninfo` dinamis `68:82:109:5` ↔
-  `64:78:106:5` ↔ `0:0:0:5` ↔ `74:63:57:5`), kprobe IPI `cmd = 12` (skala
-  `5119 → 510`, `216 → 13`, `ret=0`) & `cmd = 13` (RGB `ret=0`), kompensasi
-  OLED pada ALS (`32–35 lux` stabil di sweep backlight `200 → 5119`), 2x
-  siklus Doze/AOD (`underrun_cnt=0`), `0` UBSAN/`hung_task`/`invalid sensor
-  event`, dan `0` flood `[capture]`. Dua bug terkonfirmasi di v3 sudah
-  diperbaiki dan dikemas di `vendor_dlkm.img` v4
-  (`00e5dfa782e1d90ad9818ae344a1fe14`, **belum di-flash/diuji live**):
-  (1) `snd-soc-mtk-scp-ultra` (`135c3df81301` / 6.12 `c67b29f3d5f8`)
-  inisialisasi `usnd_state = SCP_ULTRA_STATE_OFF` (`3`, bukan `-1`) untuk
-  `Elliptic Proximity`; (2) `sensorhub` (`1ec1b647e9c3` / 6.12
-  `d9f5928e66fe`) menambah tipe OIS Transsion (`73`, `95`, `96`, `105`) ke
-  tabel frekuensi SCP `HIGH` (`700 MHz`) dan routing SAP `custom_cmd`. Sisa
-  uji setelah flash v4: fungsional `Elliptic Proximity` (`AP 80`), verifikasi
-  boost SCP `700 MHz` + kinerja OIS kamera (`AP 73`), dan siklus screen-off
+- **SensorHub Transsion, CWB ALS, Elliptic Proximity & OIS (`964a8422777a`..`ff447152c5ca`, vendor `8e261b8` / `6.12` `854c59fc8c23`..`22964fe55ed8`, vendor `7d7e0bd`):**
+  uji live v3–v4 (`vendor_boot` `72042d23b9b2f82b193ea639131abc4e`,
+  `vendor_dlkm` v4 `00e5dfa782e1d90ad9818ae344a1fe14`) **PASS** untuk
+  enumerasi 25 sensor, capture CWB RGB live, IPI `cmd = 12`/`13`, kompensasi
+  OLED ALS (`32–35 lux` stabil), 2x siklus Doze/AOD (`underrun_cnt=0`),
+  `snd-soc-mtk-scp-ultra` (`ON → START → STOP → OFF`, `ret=1, ack_return=2`),
+  dan boost SCP `700 MHz` saat kamera membuka OIS (`AP 73`, `dw9828`),
+  dengan `0` UBSAN/`hung_task`/`WARNING: CPU`/`invalid sensor event`.
+  Dua celah fungsional tersisa yang terungkap pada uji v4 sudah diperbaiki
+  dan dikemas di `vendor_dlkm.img` v5 (`405d27f8b5d357f81cb990cf67cb6ad6`,
+  `8/8` `verify-kmi-abi.py`, `3/3` `check-private-structs.py`, **belum
+  di-flash/diuji live**):
+  (1) `camera_eeprom_v4l2` (`8e261b8` / 6.12 `7d7e0bd`) menambah ioctl
+  `X6871_CAM_CAL_OIS_READ` (`0xc0306911`) membaca 4 byte OTP gyro gain OIS
+  di EEPROM S5KHM6SX offset `0x3716` agar `SensorProvider` tidak mengirim
+  `gyro_gain=0` ke `dw9828`; (2) `scp` (`305b402141a2` / 6.12
+  `f104f2f6acd8`) & `elliptic-ultrasound.ko` (`ff447152c5ca` / 6.12
+  `22964fe55ed8`, manifest `cfa8dec`) menyediakan `/dev/elliptic0`, channel
+  IPI `56`/`57`, `SCP_ELLIPTIC_DEBUG_MEM = 22`, dan kontrol mixer ALSA
+  `Ultrasound *` bagi `sensors.elliptic.so` & Audio HAL. Sisa uji setelah
+  flash v5: event near/far `Elliptic Proximity` (`AP 80`), pembacaan OTP
+  OIS non-nol + stabilisasi fisik kamera (`AP 73`), dan siklus screen-off
   penuh (`Asleep`, `bl=0`) CWB. Lihat
   [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
   dan [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md).
@@ -102,11 +107,28 @@ Diperbarui: 2026-12-01 (UTC)
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) aman beberapa kali, jumlah uji belum dicatat |
 | Error minor kernel | **4 fixed (2 PASS, 2 belum dicek `dmesg`); 9 skip** | `kthread_run_worker()` (`7d92fc24ce41`) & `/proc/mtk_typec` (`112de113630b`) PASS; `spmi-mtk-pmif` (`efe9fd0a24e5`) & `tc_gauge` (`c57b6faadd68`) masuk `ce7029e8c275`, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
 | Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); belum hang lagi** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian tanpa hang lagi; belum ada log durasi uji ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
-| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB + ALS OLED PASS (v3); fix `scp-ultra` & OIS freq di v4 (belum di-flash)** | Uji live v3 (`02eb46721357`): `25` h/w sensor, CWB RGB live + IPI `cmd = 12`/`13` + kompensasi OLED ALS (`32–35 lux`) + 2x Doze/AOD PASS, `0` UBSAN/`hung_task`/`invalid sensor event`/`underrun`. Fix v4 (`135c3df81301`, `1ec1b647e9c3`) untuk `Elliptic Proximity` & SCP `700 MHz` OIS lulus `8/8` KMI/ABI (`vendor_dlkm` `00e5dfa782e1d90ad9818ae344a1fe14`), menunggu flash & uji live ([`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
+| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB + ALS OLED + `scp-ultra` + OIS `700 MHz` PASS (v3–v4); fix OIS OTP & `elliptic-ultrasound` di v5 (belum di-flash)** | Uji live v3–v4 (`02eb46721357`, `1ec1b647e9c3`): `25` h/w sensor, CWB RGB live + IPI `cmd = 12`/`13` + kompensasi OLED ALS (`32–35 lux`) + 2x Doze/AOD + `scp-ultra` `ON→START→STOP→OFF` + OIS SCP `700 MHz` PASS (`0` UBSAN/`hung_task`/`WARNING: CPU`). Fix v5 (`8e261b8`, `305b402141a2`, `ff447152c5ca`) untuk ioctl OTP OIS `0xc0306911` & driver `elliptic-ultrasound.ko` lulus `8/8` KMI/ABI (`vendor_dlkm` `405d27f8b5d357f81cb990cf67cb6ad6`, `488` modul runtime), menunggu flash & uji live ([`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
 ## Riwayat Uji Terverifikasi (25 November–1 Desember 2026)
+
+- **Uji live SensorHub v4 (`1ec1b647e9c3`, 1 Desember 2026):** `vendor_dlkm_a`
+  `00e5dfa782e1d90ad9818ae344a1fe14` (`505` modul, `0` UBSAN/`hung_task`/
+  `WARNING: CPU`) memverifikasi dua fix v4: (1) `snd-soc-mtk-scp-ultra`
+  bebas `scp not support`, membuka `ADDA` + `DL7` (`48 kHz`) + `VUL3`
+  (`48 kHz`), dan mengeksekusi transisi `mtk_scp_ultra_engine_state_set()`
+  penuh `ON (0) → START (1) → STOP (2) → OFF (3)` (`ret=1, ack_return=2` dari
+  SCP); (2) kamera memicu `sensor_control_scp(id=1, val=700)`, menaikkan
+  `/proc/scp_dvfs/scp_dvfs_ctrl` ke `cur=700MHz, expect=700MHz, kernel=700MHz`
+  dan turun kembali ke `cur=350MHz` (`freq=290`) saat kamera ditutup, dengan
+  `dw9828` mengalirkan `830` event (`~250 Hz`). Sesi ini sekaligus
+  membuktikan dua celah tersisa yang diperbaiki di v5 (`vendor_dlkm`
+  `405d27f8b5d357f81cb990cf67cb6ad6`, **belum di-flash**): kegagalan
+  `ioctl(/dev/camera_eeprom0, 0xc0306911)` (`ret=-1`) yang membuat
+  `gyro_gain_x/y = 0` pada OIS, dan ketiadaan modul `elliptic-ultrasound.ko`
+  (`/dev/elliptic0` + kontrol mixer ALSA `Ultrasound *`) sehingga `Elliptic
+  Proximity` belum mengeluarkan event near/far.
 
 - **Uji live SensorHub (`g15b092a2c7fb-rama982-4k`, 1 Desember 2026):**
   modul `sensorhub`/`hf_manager`/`leds_mtk`/`mediatek_drm_v1` termuat;
@@ -179,13 +201,13 @@ Diperbarui: 2026-12-01 (UTC)
 | 3 — Milestone `vendor_boot` | **Selesai** | 221 modul (tanpa `mkp.ko`), `emi-mpu-hook-v1.ko` di stage-1 |
 | Gerbang boot #1 | **Lulus** | TWRP PASS (touch + vibrator); boot sistem PASS setelah patch SELinux; Wi-Fi/BT PASS |
 | 4 — DLKM berat | **Selesai** | Sched, Mali, WLAN, cam/vcodec/audio |
-| 5 — Repack + verifier 8 gerbang | **Selesai** | 8/8 PASS, 487 modul runtime |
+| 5 — Repack + verifier 8 gerbang | **Selesai** | 8/8 PASS, 488 modul runtime (`221` + `210` + `57`) |
 
 ## Komposisi Build & Verifikasi 8 Gerbang
 
 - **Target build:** `//kernel_device_modules-6.18:mgk_64_k618_customer_modules_install.user`
-- **Staging penuh:** `548` `.ko` (`547` unik) pada pin `6.18-lts` `c22205f6c5bc` (`379` device OOT + `39` vendor OOT + `130` GKI); `547` `.ko` (`129` GKI) pada set uji live `g39d19ad1a460`; `546` `.ko` (`128` GKI) pada baseline `r13`
-- **Set runtime:** 487 `.ko` = **221** `vendor_boot` (tanpa `mkp.ko`) + **209** `vendor_dlkm` + **57** `odm_dlkm`
+- **Staging penuh:** `549` `.ko` pada v5 (`380` device OOT + `39` vendor OOT + `130` GKI, termasuk `elliptic-ultrasound.ko`); `548` `.ko` (`547` unik) pada pin `6.18-lts` `c22205f6c5bc` v0–v4; `547` `.ko` (`129` GKI) pada set uji live `g39d19ad1a460`; `546` `.ko` (`128` GKI) pada baseline `r13`
+- **Set runtime:** 488 `.ko` = **221** `vendor_boot` (tanpa `mkp.ko`) + **210** `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + **57** `odm_dlkm`
 - **Verifier (`tools/verify-kmi-abi.py --kver 6.18`):** **8/8 PASS** pada kedua profil (0 mismatch CRC, 0 impor `vmlinux` non-KMI, 0 kolisi `CONFIG_MODULE_SIG_PROTECT`, 0 unresolved symbol):
   - Baseline default `r13` (`6.18.32-android17-5-gecdaacc9a0ee-4k`, KMI 5): `abi.stg` `9.593` simbol.
   - Profil uji `6.18-lts` (`6.18.65`, KMI 6): `abi.stg` `9.843` simbol pada set teruji live penuh (`g39d19ad1a460`) dan `9.877` simbol pada pin `c22205f6c5bc` (`gc985884f48da`).

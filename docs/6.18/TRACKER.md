@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live & follow-up | Build v3 (`02eb46721357`) PASS di device untuk enumerasi, ALS, OIS HAL, CWB RGB live, dan filter action `8`; sisa uji siklus screen-off/on & `Elliptic Proximity` |
+| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v4 PASS di device untuk CWB RGB/ALS OLED, `scp-ultra`, dan OIS SCP `700 MHz`; v5 menambah ioctl OIS OTP `0xc0306911` & `elliptic-ultrasound.ko` (status uji di [`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -912,8 +912,9 @@ uji ke [`STATUS.md`](STATUS.md).
 
 ### 5.11 SensorHub Transsion — hasil uji live dan gap porting
 
-**Status:** **CWB v3 (`02eb46721357`) PASS di device; sisa uji fungsional
-terbuka.** Status uji terpusat dan MD5 build terbaru dirawat di
+**Status:** **v3–v4 PASS di device untuk CWB RGB/ALS OLED, `scp-ultra`, dan
+OIS SCP `700 MHz`; fix v5 untuk OIS OTP & `elliptic-ultrasound.ko` sudah
+di-build.** Status uji terpusat dan MD5 build terbaru dirawat di
 [`STATUS.md`](STATUS.md).
 
 #### Fix yang sudah diterapkan (v1–v3)
@@ -1083,15 +1084,86 @@ tran_sensor probed: brightness=1 cwb=1 roi=(836,46,58,58) nv=1/3
      (`HIGH`) dan `84` (`MEDIUM`) di `hf_sensor_type.h`, `sensor_freq.c`,
      serta routing SAP `custom_cmd.c`.
 
+#### Hasil uji live v4 & tiga fix baru di build v5 (1 Desember 2026)
+
+Uji live v4 pada `vendor_dlkm_a` `00e5dfa782e1d90ad9818ae344a1fe14` (`505`
+modul termuat, `0` UBSAN/`hung_task`/`WARNING: CPU`) memverifikasi kedua
+fix v4 sekaligus mengungkap dua celah fungsional tersisa:
+
+1. **Verifikasi v4 — `scp-ultra` & OIS SCP `700 MHz` PASS:**
+   - `snd-soc-mtk-scp-ultra` (`135c3df81301`): error `scp not support`
+     hilang; Audio HAL membuka `ADDA` + `DL7` (`48 kHz`) + `VUL3` (`48 kHz`)
+     + earpiece/mic; `mtk_scp_ultra_engine_state_set()` menjalankan transisi
+     lengkap `ON (0) → START (1) → STOP (2) → OFF (3)` dengan
+     `ret=1, ack_return=2` dari SCP; `elliptic_fusion` (`type:80`) masuk
+     Active List.
+   - OIS SCP `700 MHz` (`1ec1b647e9c3`): `sensor_control_scp(id=1, val=700)`
+     terpanggil saat kamera dibuka; `/proc/scp_dvfs/scp_dvfs_ctrl` naik ke
+     `cur=700MHz, expect=700MHz, kernel=700MHz` (`feature=1, freq=700,
+     enable=1`) dan turun kembali ke `cur=350MHz` (`freq=290`) saat kamera
+     ditutup; `dw9828` mengalirkan `830` event (`~250 Hz`, 5 event / 20 ms)
+     dengan respons PID hall teredam (`169.2 → -35.4 → -112.2 → +44.2 →
+     -19.0 → -1.0`).
+2. **Akar masalah & fix OIS masih terasa tidak aktif secara fisik — vendor
+   `8e261b8` (6.12 `7d7e0bd`):**
+   - **Gejala & bukti kprobe:** pengguna melaporkan kamera masih terasa
+     seperti tanpa OIS meskipun SCP naik ke `700 MHz`. Kprobe pada
+     `eeprom_ioctl()` saat kamera dibuka membuktikan `camerahalserver`
+     memanggil `ioctl(/dev/camera_eeprom0, 0xc0306911)`
+     (`_IOWR('i', 17, 0x30)`) dan menerima `ret=-1` (`No such command`).
+     Akibatnya `SensorProvider` mengirim `idata3=0, idata4=0`
+     (`gyro_gain_x=0, gyro_gain_y=0`) ke `dw9828`, sehingga gain kompensasi
+     gyro OIS bernilai nol.
+   - **Akar masalah (disassembly `camera_eeprom_v4l2.ko` stock):** biner
+     stock (`get_cal_OIS_data`, `do_OISread_OTPdata_hm6sx`,
+     `cal_layout_sois_table`) mengimplementasikan ioctl `0xc0306911` dengan
+     struct `0x30` byte (`sensor_id` di `+0x20`, `size` di `+0x28`,
+     `data[4]` di `+0x2c`) untuk membaca 4 byte OTP gyro gain OIS dari
+     EEPROM S5KHM6SX (`camera_eeprom0`, I2C `0x50`) pada offset `0x3716`.
+   - **Fix (`alps-vendor_mediatek_kernel_modules` `8e261b8` / 6.12
+     `7d7e0bd`):** tambahkan `X6871_CAM_CAL_OIS_READ` (`0xc0306911`) dan
+     `x6871_cam_cal_read_ois()` pada `mtkcam/cam_cal/src_v4l2/` (dengan
+     verifikasi header S5KHM6SX sebelum membaca 4 byte di offset `0x3716`).
+3. **Akar masalah & fix `Elliptic Proximity` menghasilkan 0 event near/far —
+   `305b402141a2` + `ff447152c5ca` (6.12 `f104f2f6acd8` + `22964fe55ed8`,
+   manifest `cfa8dec`):**
+   - **Gejala:** meskipun `scp-ultra` sudah membuka jalur `DL7`/`VUL3`, uji
+     di DevCheck dan panggilan 9 detik menghasilkan `0` event near/far.
+   - **Akar masalah:** `sensors.elliptic.so` (`/vendor/etc/elliptic_sensor.xml`)
+     membaca event proximity dari char device `/dev/elliptic0`, sementara
+     Audio HAL menyetel kontrol mixer ALSA `Ultrasound Mode`, `Ultrasound
+     Custom Setting *`, `Ultrasound RampDown`, `Ultrasound Suspend`, dan
+     `Ultrasound Log Level`. Pada `vendor_dlkm` stock X6871, semuanya
+     disediakan modul GPL `elliptic-ultrasound.ko` (`depends=scp,
+     mtk_tinysys_ipi`, dihubungkan melalui `elliptic_add_platform_controls()`
+     di akhir `mt6895_add_misc_control()` pada `snd-soc-mt6895-afe.ko`),
+     didukung ID IPI `56`/`57` dan `SCP_ELLIPTIC_DEBUG_MEM = 22`
+     (`NUMS_MEM_ID = 23`) pada `scp.ko`.
+   - **Fix:**
+     - `305b402141a2` / 6.12 `f104f2f6acd8`: tambah `IPI_OUT_ELLIPTIC_ULTRA_0
+       = 56`, `IPI_IN_ELLIPTIC_ULTRA_0 = 57` (`10` word), dan
+       `SCP_ELLIPTIC_DEBUG_MEM = 22` (`NUMS_MEM_ID = 23`) di `scp.ko`.
+     - `ff447152c5ca` / 6.12 `22964fe55ed8`: porting `elliptic-ultrasound.ko`
+       dari donor resmi Infinix MT6897 (`sound/soc/transsion/elliptic/`),
+       perbaikan API `class_create("chardev")` dan unbalanced `spin_unlock()`
+       di `elliptic_data_io_cleanup()`, hook `elliptic_add_platform_controls()`
+       di `mt6895-misc-control.c`, dan aktifkan `CONFIG_SND_SOC_ELLIPTIC_ULTRASOUND`
+       di `X6871.config`.
+     - Manifest `cfa8dec`: tambahkan `elliptic-ultrasound.ko` ke daftar modul
+       dan `modules.load` `vendor_dlkm` sebelum `snd-soc-mt6895-afe.ko`.
+
 #### Belum terverifikasi penuh & uji berikutnya
 
-1. Setelah flash `vendor_dlkm.img` v4 (`00e5dfa782e1d90ad9818ae344a1fe14`),
-   verifikasi live **`Elliptic Proximity` (`AP 80`)** (`usnd_state = 3`,
-   `UltrasoundOutOfCallManager` memulai engine SCP, event proximity masuk).
-2. Setelah flash `vendor_dlkm.img` v4, verifikasi boost SCP **`700 MHz`**
-   di `/proc/scp_dvfs/scp_dvfs_ctrl`, rate event & stabilisasi fisik **OIS
-   (`AP 73`)** di Camera (serta evaluasi ulang bila OIS masih terasa tidak
-   aktif pasca-boost `700 MHz`).
+1. Setelah flash `vendor_dlkm.img` v5 (MD5 terbaru dicatat di
+   [`STATUS.md`](STATUS.md)), verifikasi live **OIS (`AP 73`)**: kprobe
+   `eeprom_ioctl(0xc0306911)` mengembalikan `0`, `transceiver_config(73)`
+   mengirim `idata3`/`idata4` (`gyro_gain_x`/`gyro_gain_y`) non-nol ke
+   `dw9828`, SCP naik ke `700 MHz`, dan stabilisasi fisik lensa aktif di
+   Camera.
+2. Setelah flash `vendor_dlkm.img` v5, verifikasi live **`Elliptic
+   Proximity` (`AP 80`)**: `elliptic-ultrasound.ko` termuat, `/dev/elliptic0`
+   terbentuk, kontrol mixer `Ultrasound *` diterima tanpa error, dan event
+   near/far nyata masuk di `dumpsys sensorservice` / DevCheck / panggilan.
 3. Uji siklus **screen-off penuh (`Asleep`, `bl=0`)** pada CWB saat USB
    tidak menahan layar menyala. Status ringkas dan MD5 terbaru dirawat di
    [`STATUS.md`](STATUS.md).

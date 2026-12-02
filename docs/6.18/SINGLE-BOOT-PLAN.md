@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-02 (UTC)
 
-> **Status dokumen:** rencana teknis pra-implementasi (**belum diterapkan dan belum diuji di perangkat**). Pipeline **5-image standar** (`boot-lz4.img`, `system_dlkm`, `vendor_boot`, `vendor_dlkm`, `odm_dlkm`) serta baseline `r13` dan `6.12` tidak diubah oleh rencana ini. Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
+> **Status dokumen:** implementasi Tahap 1–3 selesai dan lulus seluruh verifikasi host/ABI (`boot-single-6.18-lts.img`, **belum diuji boot di perangkat**). Pipeline **5-image standar** (`boot-lz4.img`, `system_dlkm`, `vendor_boot`, `vendor_dlkm`, `odm_dlkm`) serta baseline `r13` dan `6.12` tetap utuh tanpa perubahan. MD5 build dan status uji perangkat terkini dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
 

@@ -1,0 +1,64 @@
+From 8ead2b5482e460edb39698b3c49a3bf8cdf74647 Mon Sep 17 00:00:00 2001
+From: Rama Bondan Prakoso <ramanarubp@gmail.com>
+Date: Wed, 2 Dec 2026 11:12:22 +0000
+Subject: [PATCH] initramfs: unpack built-in initramfs after bootloader initrd
+
+When building an opt-in single-image boot.img for X6871, the kernel
+carries a built-in initramfs containing only /lib/modules for 6.18.
+Unpack the bootloader-provided initrd (vendor_boot and init_boot) first,
+then overlay the built-in initramfs on top so the device's fstab, init,
+and recovery remain intact while /lib/modules is replaced by 6.18.
+
+If no external initrd is passed or CONFIG_INITRAMFS_FORCE is enabled,
+keep the existing behavior of unpacking only the built-in initramfs.
+
+Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>
+---
+ init/initramfs.c | 22 +++++++++++++++++-----
+ 1 file changed, 17 insertions(+), 5 deletions(-)
+
+diff --git a/init/initramfs.c b/init/initramfs.c
+index 6ddbfb17fb8f1..6bc0d9255beb6 100644
+--- a/init/initramfs.c
++++ b/init/initramfs.c
+@@ -717,13 +717,19 @@ static void __init populate_initrd_image(char *err)
+ 
+ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
+ {
+-	/* Load the built in initramfs */
+-	char *err = unpack_to_rootfs(__initramfs_start, __initramfs_size);
+-	if (err)
+-		panic_show_mem("%s", err); /* Failed to decompress INTERNAL initramfs */
++	char *err;
+ 
+-	if (!initrd_start || IS_ENABLED(CONFIG_INITRAMFS_FORCE))
++	/*
++	 * Unpack external initrd (vendor_boot + init_boot) first so the
++	 * built-in module layer overlays /lib/modules without clobbering
++	 * the device's own init, fstab, or recovery ramdisk.
++	 */
++	if (!initrd_start || IS_ENABLED(CONFIG_INITRAMFS_FORCE)) {
++		err = unpack_to_rootfs(__initramfs_start, __initramfs_size);
++		if (err)
++			panic_show_mem("%s", err);
+ 		goto done;
++	}
+ 
+ 	if (IS_ENABLED(CONFIG_BLK_DEV_RAM))
+ 		printk(KERN_INFO "Trying to unpack rootfs image as initramfs...\n");
+@@ -739,6 +745,12 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
+ #endif
+ 	}
+ 
++	if (__initramfs_size) {
++		err = unpack_to_rootfs(__initramfs_start, __initramfs_size);
++		if (err)
++			panic_show_mem("%s", err);
++	}
++
+ done:
+ 	security_initramfs_populated();
+ 
+-- 
+2.43.0
+

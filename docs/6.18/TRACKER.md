@@ -913,10 +913,12 @@ uji ke [`STATUS.md`](STATUS.md).
 
 ### 5.11 SensorHub Transsion — hasil uji live dan gap porting
 
-**Status:** **v3–v7 PASS di device untuk CWB RGB/ALS OLED, `Elliptic Proximity`,
-CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`), dan OIS (`dw9828` + SCP
-`700 MHz`); menunggu uji fisik fokus/OIS pengguna & CWB `bl=0`.** Status
-uji terpusat dan MD5 build terbaru dirawat di [`STATUS.md`](STATUS.md).
+**Status:** **v3–v8 PASS di device untuk CWB RGB/ALS OLED, `Elliptic
+Proximity`, CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`), OIS (`dw9828` +
+SCP `700 MHz`), dan siklus CWB `bl=0`; sisa uji fisik fokus/OIS pengguna.**
+Build hardening v10 (diagnostik NV/CWB/HWC + guard CWB) sudah compile/ABI
+PASS dan menunggu uji live. Status uji terpusat dan MD5 build terbaru
+dirawat di [`STATUS.md`](STATUS.md).
 
 #### Fix yang sudah diterapkan (v1–v3)
 
@@ -1321,12 +1323,54 @@ di perangkat** (`vendor_boot_a` `ac34755c981d8fa00bbef99e0dd19ee6`,
   `Awake` (`Display State=ON`, `5:13:10:8`), `[mtk_drm_cwb]` tetap di state
   `S` dengan `0` `WARNING: CPU`/underrun/hang baru.
 
+#### Source hardening v10: observability NV/CWB/HWC & guard CWB (1 Desember 2026)
+
+Tiga commit source diterapkan di 6.18 dan di-cherry-pick ke 6.12
+(`013d5383b19d`, `a7b92ae5ae92`, `342ec9d1c97e`) untuk menutup gap
+verifikasi dan paritas stock yang masih tersisa:
+
+1. **`14239d347358` — instrumentasi recovery/CWB + fallback probe:**
+   - `transceiver_restore_sensor()` mencatat keberhasilan replay NV dan
+     memanggil counter `tran_sensor_note_nv_restore()`; log yang dicari
+     setelah SCP recovery adalah
+     `transceiver restored N NV block(s) type=...`.
+   - `tran_sensor.c` mengekspos `/proc/tran_sensor_stats` (0600) dengan
+     counter NV store/restore, ALS enable/disable, brightness TX, CWB RGB
+     TX, CWB enable, HWC CWB, serta `last_nv_type/len/ret`.
+   - Jika `transsion_cwb_registor()` menolak ROI DT, jalur CWB di-disable
+     dan workqueue CWB dibersihkan; brightness/ALS tetap berjalan.
+2. **`0866ffd4ec29` — serialisasi + power guard CWB:**
+   - `transsion_cwb_enable()` sekarang diserialisasi dengan mutex dan
+     memegang `DISP_VIDLE_USER_CRTC` selama ROI → enable → set user buffer,
+     seperti wrapper stock.
+   - `tran_cwb_active_lcm` diinisialisasi `-1` dan dikosongkan saat enable
+     gagal/disable agar callback in-flight tidak memakai slot lama.
+3. **`0ef1be65910c` — validasi ioctl HWC + statistik state monitor:**
+   - ioctl `0x4008610b` menolak `rgb_packet.length` nonzero selain 3,
+     sambil mempertahankan fallback stock length-0 → 3.
+   - `/proc/hf_manager_stats` (0600) mengekspos counter HWC CWB dan state
+     monitor init/poll/stop/destroy/report. Ini membuat `HfStateLooper`
+     dan jalur HWC bisa diuji tanpa log per-call.
+
+Build v10 (`0ef1be65910c` + vendor `0f7a30c`) lulus `8/8`
+`verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3`
+`check-private-structs.py`, `0` warning/error baru pada file yang diubah,
+dan `kernel_dirty_files=0`. Artefak: `vendor_boot`
+`aaaec5e73459a4cef91f59b1435a81af`, `vendor_dlkm`
+`9af8c5da91e3bbaed9fd09681f00d50d`, `odm_dlkm`
+`06ff802d6247f783706b1ef7847cca12`. **Belum diuji live di perangkat.**
+
 #### Belum terverifikasi penuh & uji berikutnya
 
 1. **Uji genggam tangan pengguna pada Camera:** verifikasi subjektif kecepatan
    fokus PDAF/AF dan efek redaman fisik OIS saat digerakkan dengan tangan.
-2. **Deep suspend penuh (`Asleep`) tanpa kabel USB** pada CWB. Status ringkas
-   dan MD5 terbaru dirawat di [`STATUS.md`](STATUS.md).
+2. **Deep suspend penuh (`Asleep`) tanpa kabel USB** pada CWB.
+3. **Uji live build v10:** baca `/proc/tran_sensor_stats` dan
+   `/proc/hf_manager_stats`; paksa SCP recovery lalu pastikan muncul
+   `transceiver restored 3 NV block(s) type=5`; jalankan state monitor +
+   ioctl HWC `0x4008610b`; ulangi uji CWB RGB, layar mati/AOD, dan pastikan
+   tidak ada regresi `hung_task`/flood log. Status ringkas dan MD5 terbaru
+   dirawat di [`STATUS.md`](STATUS.md).
 
 ### 5.12 Kamera makro/depth `gc02m3*`: gambar terbalik 180 derajat
 

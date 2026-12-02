@@ -133,7 +133,17 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
      follow-up `c7166229547b` / 6.12 `517f483ab9cc` membuang action `8`
      sebelum validasi event biasa; `0` kemunculan `invalid sensor event`
      pada uji live v3–v8.
-3. **Penutupan:**
+3. **Hardening source v10 (compile/ABI PASS, uji live pending):**
+   `14239d347358` menambah log/counter restore NV dan
+   `/proc/tran_sensor_stats`, sekaligus menonaktifkan jalur CWB bila ROI
+   registrasi gagal; `0866ffd4ec29` menambah serialisasi + outer
+   `DISP_VIDLE_USER_CRTC` pada `transsion_cwb_enable()`; `0ef1be65910c`
+   memvalidasi length ioctl HWC dan menambah `/proc/hf_manager_stats`.
+   Artefak v10: `vendor_boot` `aaaec5e73459a4cef91f59b1435a81af`,
+   `vendor_dlkm` `9af8c5da91e3bbaed9fd09681f00d50d`. Setelah boot, cek kedua
+   node statistik; setelah SCP recovery, cari log
+   `transceiver restored 3 NV block(s) type=5`.
+4. **Penutupan:**
    - Sisa penilaian manual genggam tangan oleh pengguna atas kecepatan
      fokus AF/PDAF & redaman fisik OIS serta *deep suspend* (`Asleep`) tanpa
      USB, lalu mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).

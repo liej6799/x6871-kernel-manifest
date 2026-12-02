@@ -33,8 +33,28 @@ Pengukuran langsung terhadap hasil build `6.18.66-android17-6-g2b579a354616-4k`,
 | `599` `.ko` (`221` `vendor_boot` + `210` `vendor_dlkm` + `57` `odm_dlkm` + `111` `system_dlkm` bertanda tangan) terkompresi `zstd` | `~24,80 MiB` | — | — |
 | **Estimasi `boot-single-6.18-lts.img` (`Image.lz4` + initramfs `zstd` + AVB footer)** | **`~46–47 MiB`** | **`boot_a = 64 MiB`** (`67.108.864` B) | **`~17 MiB` aman** |
 | `Image` pasca-dekompresi LZ4 (`42 MiB` kernel + `~25 MiB` initramfs `zstd` + BSS) | **`~75 MiB`** | **`124,5 MiB`** (`dtb` `0x47C80000` − `kernelLoadAddr` `0x40000000`) | **`~50 MiB` aman** |
-| Posisi `ramdisk` di DRAM (`vendor_boot`) | `0x66F00000` (`+623 MiB`) | Tidak bersinggungan dengan `Image` | Aman |
+| Posisi `ramdisk` di DRAM (`mb_ramdisk` preloader) | `0x66F00000`, batas keras `64,00 MiB` (`0x4000000`) | `vendor_boot` (`32,02`–`43,53 MiB`) + `boot.ramdisk` (`0 B`) + `0x400` ≤ `64,00 MiB` | `20,47`–`31,98 MiB` aman untuk KernelSU |
 | Buffer sementara Fase 2 (`vmalloc`, ~15–25 `.ko` firmware-dependent + dependensi) | `~12–18 MiB` (dibebaskan otomatis selesai Fase 2) | RAM perangkat `12 GiB` | `0 B` permanen |
+
+### Mengapa Built-In `initramfs_last` (Bukan Separated `--ramdisk` di `boot.img`)
+
+Analisis biner `preloader.img` (`memory_layout.c`) dan `lk.img` (`app/mt_boot/mt_boot.c`) stock X6871 memastikan tiga batas keras bootloader:
+
+1. **Alokasi mblock `preloader.img`:**
+   - `mb_kernel`: `0x40000000`, ukuran **`124,50 MiB`** (`0x7c80000`) — sangat lega untuk `Image` + built-in `initramfs.cpio.zst` (`63,90 MiB` uncompressed).
+   - `mb_dtb`: `0x47c80000`, ukuran **`4,00 MiB`** (`0x400000`).
+   - `mb_ramdisk`: `0x66f00000`, ukuran **`64,00 MiB`** (`0x4000000`).
+2. **Validasi & urutan concat `lk.img` (`header_version >= 3`):**
+   - `boot_linux_from_storage()` memeriksa `get_ramdisk_real_sz() + 0x400 <= mb_ramdisk.size` (di mana `get_ramdisk_real_sz() = vendor_boot.vendor_ramdisk_size + boot.ramdisk_size`); jika melewati `64,00 MiB`, LK langsung `ASSERT(0)` (`ramdisk_map_sz (0x%x) cannot overrun mb_ramdisk.size (0x%llx)`).
+   - Pada normal boot, LK menyalin `vendor_ramdisk` `type=1` (`PLATFORM`) ke `0x66f00000`, melewati `type=2` (`RECOVERY`), lalu menyalin ramdisk `boot.img` **langsung menempel** di belakangnya (0 byte padding).
+3. **Konflik batas ukuran & format `LZ4_LEGACY` jika modul dipindah ke `--ramdisk` `boot.img`:**
+   - `vendor_boot` stock memakai `LZ4_LEGACY` (`02 21 4c 18`, `32,02 MiB` total; `entry[0]` `28,96 MiB` berakhir tepat di blok ke-10 tanpa terminator `0x00000000`), sedangkan `vendor_boot` OrangeFox memakai `ZSTD` (`43,53 MiB`, menyisakan hanya `20,47 MiB` di `mb_ramdisk`).
+   - Arsip `539` `.ko` (`92,16 MiB` uncompressed) gagal pada seluruh format kompresi separated ramdisk:
+     - `LZ4_LEGACY` (`32,68 MiB`): total `64,70 MiB` (stock) / `76,21 MiB` (OrangeFox) -> melewati `mb_ramdisk` `64,00 MiB`.
+     - `GZIP` (`27,64 MiB`): total `71,17 MiB` melewati `mb_ramdisk` di OrangeFox, dan di `vendor_boot` stock `lib/decompress_unlz4.c` membaca magic `1f 8b 08 00` sebagai panjang blok LZ4 berikutnya (`Decoding failed` -> kernel panic).
+     - `ZSTD` (`21,99 MiB`): total `65,52 MiB` tetap melewati `mb_ramdisk` di OrangeFox, ditolak `ksud` (`unsupported cpio header`), dan juga bentrok dengan `unlz4()` di stock.
+
+Dengan demikian, desain **built-in `initramfs_last`** (`ramdisk_size = 0` di `boot.img`) adalah satu-satunya jalur universal di X6871: seluruh modul memanfaatkan kapasitas `mb_kernel` (`124,50 MiB`), tidak menyentuh batas `mb_ramdisk` (`64,00 MiB`), bebas bentrok format kompresi `vendor_boot`, dan tetap menyisakan `~21,7 MiB` pada partisi `boot_a` untuk patcher KernelSU.
 
 ---
 

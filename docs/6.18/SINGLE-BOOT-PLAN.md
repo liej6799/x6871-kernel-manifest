@@ -8,10 +8,10 @@ Diperbarui: 2026-12-02 (UTC)
 
 ## 1. Tujuan & Latar Belakang
 
-Menyediakan profil build **opsional/eksperimental** yang menghasilkan satu berkas **`boot-single-6.18-lts.img`** (*self-contained*), sehingga pengguna cukup menjalankan:
+Menyediakan profil build **opsional/eksperimental** yang menghasilkan satu berkas **`boot-single-6.18-lts-rama982.img`** (*self-contained*), sehingga pengguna cukup menjalankan:
 
 ```bash
-fastboot flash boot boot-single-6.18-lts.img
+fastboot flash boot boot-single-6.18-lts-rama982.img
 ```
 
 tanpa mengubah `vendor_boot`, `vendor_dlkm`, `odm_dlkm`, maupun `system_dlkm` (dan *rollback* cukup 1 perintah `fastboot flash boot <boot-stock.img>`).
@@ -31,7 +31,7 @@ Pengukuran langsung terhadap hasil build `6.18.66-android17-6-g2b579a354616-4k`,
 |---|---:|---:|---:|
 | Kernel `Image.lz4` (`6.18.66`) | `21,27 MiB` (`21.274.624` B) | — | — |
 | `599` `.ko` (`221` `vendor_boot` + `210` `vendor_dlkm` + `57` `odm_dlkm` + `111` `system_dlkm` bertanda tangan) terkompresi `zstd` | `~24,80 MiB` | — | — |
-| **Estimasi `boot-single-6.18-lts.img` (`Image.lz4` + initramfs `zstd` + AVB footer)** | **`~46–47 MiB`** | **`boot_a = 64 MiB`** (`67.108.864` B) | **`~17 MiB` aman** |
+| **Estimasi `boot-single-6.18-lts-rama982.img` (`Image.lz4` + initramfs `zstd` + AVB footer)** | **`~46–47 MiB`** | **`boot_a = 64 MiB`** (`67.108.864` B) | **`~17 MiB` aman** |
 | `Image` pasca-dekompresi LZ4 (`42 MiB` kernel + `~25 MiB` initramfs `zstd` + BSS) | **`~75 MiB`** | **`124,5 MiB`** (`dtb` `0x47C80000` − `kernelLoadAddr` `0x40000000`) | **`~50 MiB` aman** |
 | Posisi `ramdisk` di DRAM (`mb_ramdisk` preloader) | `0x66F00000`, batas keras `64,00 MiB` (`0x4000000`) | `vendor_boot` (`32,02`–`43,53 MiB`) + `boot.ramdisk` (`0 B`) + `0x400` ≤ `64,00 MiB` | `20,47`–`31,98 MiB` aman untuk KernelSU |
 | Buffer sementara Fase 2 (`vmalloc`, ~15–25 `.ko` firmware-dependent + dependensi) | `~12–18 MiB` (dibebaskan otomatis selesai Fase 2) | RAM perangkat `12 GiB` | `0 B` permanen |
@@ -99,7 +99,7 @@ Inspeksi langsung terhadap `gki_defconfig`, hasil build Kleaf `6.18.66`, simbol 
 
 ```mermaid
 flowchart TD
-    A["LK MT6895 memuat boot-single-6.18-lts.img (Image.lz4 ~46 MiB)"] --> B["Dekompresi Image (~67 MiB) ke 0x40000000 (margin ~50 MiB di bawah DTB 0x47C80000)"]
+    A["LK MT6895 memuat boot-single-6.18-lts-rama982.img (Image.lz4 ~46 MiB)"] --> B["Dekompresi Image (~67 MiB) ke 0x40000000 (margin ~50 MiB di bawah DTB 0x47C80000)"]
     B --> C["do_populate_rootfs() — initramfs_last"]
     C --> C1["1. Unpack initrd bootloader (vendor_boot + init_boot: fstab, init, recovery)"]
     C1 --> C2["2. Unpack built-in initramfs.cpio.zst menimpa /lib/modules/*"]
@@ -147,7 +147,12 @@ Aturan kualitas wajib pada patch kernel:
 
 | Berkas Baru (`x6871-kernel-manifest`) | Ringkasan Perubahan |
 |---|---|
-| `tools/build-single-boot.sh` | 1) Memakai git worktree sementara dari `common` `HEAD` (`$TMPDIR/single-boot-work/common-src`) dan menerapkan 2 patch single-boot hanya di worktree tersebut.<br>2) Menyalin `.config`, `abi_symbollist.raw`, `certs/signing_key.pem`, dan `certs/signing_key.x509` dari `out_bazel_6.18`, mengaktifkan `CONFIG_X6871_SINGLE_BOOT_LOADER=y` + `CONFIG_INITRAMFS_COMPRESSION_ZSTD=y`, dan membangun dengan toolchain persis Kleaf (`clang-r596125`).<br>3) Membangun `x6871_dlkm_load.ko`, menjalankan `stage-single-boot.py`, menyetel `CONFIG_INITRAMFS_SOURCE`, lalu relink `Image` + `Image.lz4`.<br>4) Menjalankan seluruh *hard gate* (paritas `vmlinux.symvers`, paritas X.509 cert, ukuran `Image` < `115 MiB`, packing `mkbootimg` v4 + `avbtool add_hash_footer`, `avbtool verify_image`, ukuran `boot-single-6.18-lts.img` ≤ `64 MiB`).<br>5) Menulis `boot-single-6.18-lts.img.buildinfo` berisi commit hash, jumlah modul per fase, ukuran, dan MD5. |
+| `tools/build-single-boot.sh` | 1) Memakai git worktree sementara dari `common` `HEAD` (`$TMPDIR/single-boot-work/common-src`) dan menerapkan 2 patch single-boot hanya di worktree tersebut.<br>2) Menyalin `.config`, `abi_symbollist.raw`, `certs/signing_key.pem`, dan `certs/signing_key.x509` dari `out_bazel_6.18`, mengaktifkan `CONFIG_X6871_SINGLE_BOOT_LOADER=y` + `CONFIG_INITRAMFS_COMPRESSION_ZSTD=y`, dan membangun dengan toolchain persis Kleaf (`clang-r596125`).<br>3) Membangun `x6871_dlkm_load.ko`, menjalankan `stage-single-boot.py`, menyetel `CONFIG_INITRAMFS_SOURCE`, lalu relink `Image` + `Image.lz4`.<br>4) Menjalankan seluruh *hard gate* (paritas `vmlinux.symvers`, paritas X.509 cert, ukuran `Image` < `115 MiB`, packing `mkbootimg` v4 + `avbtool add_hash_footer`, `avbtool verify_image`, ukuran `boot-single-6.18-lts-rama982.img` ≤ `64 MiB`).<br>5) Menulis `boot-single-6.18-lts-rama982.img.buildinfo` berisi commit hash, jumlah modul per fase, ukuran, dan MD5. |
+
+Script memakai `LOCALVERSION_SUFFIX=-rama982` secara default, sehingga kernel
+release menjadi `...-rama982-4k` dan nama artefak default
+`boot-single-6.18-lts-rama982.img`. Override dengan `--suffix` atau environment
+`LOCALVERSION_SUFFIX` bila diperlukan.
 
 ---
 
@@ -160,17 +165,17 @@ Aturan kualitas wajib pada patch kernel:
 3. `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic` pada set modul yang sama -> **8/8 PASS**.
 4. `tools/check-private-structs.py --kver 6.18` -> **3/3 PASS**; `tools/scan-cfi-tracepoints.py --vmlinux <single>/vmlinux` -> **0 mismatch**.
 5. Inspeksi `cpio -t < initramfs.cpio` hanya memuat `lib/modules/*`; `modules.load` diakhiri `x6871_dlkm_load.ko`; `modules.load.recovery` tidak memuat `x6871_dlkm_load.ko`.
-6. Batas ukuran: `Image` uncompressed < `115 MiB`; `boot-single-6.18-lts.img` ≤ `67.108.864` B (`64 MiB`); `unpack_bootimg` header v4 (`ramdisk size: 0`); `avbtool verify_image` PASS.
+6. Batas ukuran: `Image` uncompressed < `115 MiB`; `boot-single-6.18-lts-rama982.img` ≤ `67.108.864` B (`64 MiB`); `unpack_bootimg` header v4 (`ramdisk size: 0`); `avbtool verify_image` PASS.
 7. `checkpatch.pl` 0 error pada setiap commit.
 
 ### 6.2 Verifikasi Perangkat Bertahap (Manual)
 
 1. **Siapkan rollback:** simpan `boot-lz4.img` (set 5-image aktif) dan `boot.img` stock di PC.
 2. **Tahap Uji 1 (Validasi loader di atas 5-image `6.18` yang terpasang):**
-   - `fastboot flash boot boot-single-6.18-lts.img && fastboot reboot`
+   - `fastboot flash boot boot-single-6.18-lts-rama982.img && fastboot reboot`
    - Periksa `uname -r`, `dmesg | grep x6871_modload` (Fase 1 & Fase 2 sukses, 0 gagal, buffer `vmalloc` bebas), 0 error `firmware`/`Unknown symbol`/`UBSAN`/`Oops`, serta fungsi Wi-Fi, BT, GPS, GPU, Audio, Kamera/SensorHub/CWB/OIS, Touch, dan FOD.
 3. **Tahap Uji 2 (Skenario penuh di atas partisi stock `6.12`):**
-   - Flash `vendor_boot`, `vendor_dlkm`, `odm_dlkm`, dan `system_dlkm` stock `6.12`, lalu flash **hanya** `fastboot flash boot boot-single-6.18-lts.img`.
+   - Flash `vendor_boot`, `vendor_dlkm`, `odm_dlkm`, dan `system_dlkm` stock `6.12`, lalu flash **hanya** `fastboot flash boot boot-single-6.18-lts-rama982.img`.
    - Verifikasi seluruh checklist Tahap Uji 1 ditambah `getprop vendor.all.modules.ready` = `1`, `lsmod | wc -l` setara set 5-image (`~500+`), dan verifikasi boot Recovery.
 4. **Rollback 1 perintah:** `fastboot flash boot <boot-sebelumnya.img>`.
 

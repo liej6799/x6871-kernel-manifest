@@ -4,8 +4,11 @@
 #
 # Usage:
 #   ./tools/build-single-boot.sh
-#   ./tools/build-single-boot.sh --out "$HOME/tmp/6.18.66-single/boot-single-6.18-lts.img"
+#   ./tools/build-single-boot.sh --out "$HOME/tmp/6.18.66-single/boot-single-6.18-lts-rama982.img"
 #   ./tools/build-single-boot.sh --ws "$HOME/6.18/ws" --out-dir "$HOME/6.18/ws/out_bazel_6.18"
+#
+# Default LOCALVERSION_SUFFIX is -rama982; override with --suffix or the
+# LOCALVERSION_SUFFIX environment variable.
 #
 # Prerequisites:
 #   Both `./build.sh user` and `./build.sh gki` must already have succeeded in
@@ -23,7 +26,8 @@ WS="$DEFAULT_WS"
 BAZEL_OUT_ROOT=""
 WORK_DIR="$TMPDIR/single-boot-work"
 OUT=""
-SUFFIX="${LOCALVERSION_SUFFIX:-}"
+DEFAULT_SUFFIX="-rama982"
+SUFFIX="${LOCALVERSION_SUFFIX:-$DEFAULT_SUFFIX}"
 CLEAN=0
 
 # Hardware limits verified for X6871 (MT6895):
@@ -58,7 +62,7 @@ BAZEL_OUT_ROOT=$(realpath "$BAZEL_OUT_ROOT")
 mkdir -p "$TMPDIR" "$WORK_DIR"
 WORK_DIR=$(realpath "$WORK_DIR")
 if [ -z "$OUT" ]; then
-    OUT="$TMPDIR/x6871/boot-single-6.18-lts.img"
+    OUT="$TMPDIR/x6871/boot-single-6.18-lts${SUFFIX}.img"
 fi
 mkdir -p "$(dirname "$OUT")"
 

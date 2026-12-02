@@ -282,7 +282,7 @@ Verifikasi build, repack, & uji live `6.18` (`0f5b97affe91`):
 - `tools/check-private-structs.py`: PASS `3/3` (`vb2_dc_buf`, `0` untracked structs, `110` entri `ack_headers.bzl`).
 - Build `user` `6.18`: selesai sukses (`5548` aksi, `0` compiler warning baru pada `balance.c`, `vip.c`, `task_turbo.c`).
 - Repack & `tools/verify-kmi-abi.py`: PASS `8/8` (`GKI release: 6.18.65-android17-6-gc985884f48da-4k`, `9877` simbol ABI, `0` mismatch, `487` modul).
-- MD5 artefak repack batch proxy execution (`6.18`, `fb1b344d97c2`):
+- MD5 artefak repack batch proxy execution (`6.18`, `0f5b97affe91`):
   - `vendor_boot.img`: `2b0728cc9b7b5ff1f6603fa4cb990dc7` (`67108864` B)
   - `vendor_dlkm.img`: `54283b9f32b0f25a7f5a075f7235f834` (`24551424` B; `209` modul)
   - `odm_dlkm.img`: `5a7163405eecdd5139ee4c4a9ba05e4e` (`4206592` B; `57` modul)

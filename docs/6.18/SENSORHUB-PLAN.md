@@ -1,8 +1,8 @@
 # Rencana Penerapan SensorHub Transsion (`mediatek,tran_sensor`)
 
-Diperbarui: 2026-12-01 (UTC)
+Diperbarui: 2026-12-02 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`bc0a9b5e493d`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`f62f200a4f93`, vendor `7d7e0bd`..`b57dfb8`). Detail hasil uji live v3–v8, sisa uji manual Camera/CWB `bl=0`, status `6.12` (belum dibangun/diuji ulang), dan MD5 build terbaru dirawat terpusat di [`STATUS.md`](STATUS.md) serta [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
+> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 dan hardening v10 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`0ef1be65910c`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`342ec9d1c97e`, vendor `7d7e0bd`..`b57dfb8`). Detail hasil uji live v3–v8 & v10 (CWB `bl=0` sudah PASS di v8), sisa uji manual Camera/deep suspend/restore NV pasca SCP recovery, status `6.12` (belum dibangun/diuji ulang), dan MD5 build terbaru dirawat terpusat di [`STATUS.md`](STATUS.md) serta [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
 >
 > Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
 

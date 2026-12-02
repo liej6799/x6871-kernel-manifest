@@ -1,6 +1,6 @@
 # Tracker 6.18 — Status Isu, Verifikasi, dan Known Limitation
 
-Diperbarui: 2026-12-01 (UTC)
+Diperbarui: 2026-12-02 (UTC)
 
 > Dokumen ini berfokus pada **analisis akar masalah, bukti log, commit fix, dan *known limitation*** pada port 6.18.
 > Untuk **status uji perangkat terkini, checklist item yang belum terverifikasi penuh, dan MD5 build terbaru**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
@@ -28,7 +28,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
-| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v8 **PASS di device** untuk CWB RGB/ALS OLED (R/B `[B, G, R]` & `/proc/rgb_screeninfo` `0666` `5:R:G:B`), **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; sisa uji fisik fokus/OIS & CWB `bl=0` ([`STATUS.md`](STATUS.md)) |
+| §5.11 | SensorHub Transsion — uji live & follow-up | v3–v8 **PASS di device** untuk CWB RGB/ALS OLED (R/B `[B, G, R]`, `/proc/rgb_screeninfo` `0666` `5:R:G:B`, siklus `bl=0`), **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; hardening v10 **PASS live parsial** (`stats`/HWC/state monitor/CWB); sisa uji fisik fokus/OIS, deep suspend, & restore NV pasca SCP recovery ([`STATUS.md`](STATUS.md)) |
 | §5.12 | Kamera makro/depth `gc02m3*` | Paritas `0x0101=0x03` & `IMAGE_HV_MIRROR` sesuai biner stock pada `gc02m3macro_mipi_raw` + sibling `gc02m3_mipi_raw` (`0f7a30c` / `6.12` `78ddc2f`); compile & `8/8` ABI PASS, menunggu uji live ([`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 

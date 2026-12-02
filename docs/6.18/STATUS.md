@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-12-01 (UTC)
+Diperbarui: 2026-12-02 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -19,7 +19,7 @@ Diperbarui: 2026-12-01 (UTC)
   `patches/common-6.18-selinux-firmware-load-compat.patch`.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
-  diuji ulang** pasca-penyamaan commit (`f62f200a4f93` / vendor `78ddc2f`).
+  diuji ulang** pasca-penyamaan commit (`342ec9d1c97e` / vendor `78ddc2f`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
@@ -138,11 +138,36 @@ Diperbarui: 2026-12-01 (UTC)
 | Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) aman beberapa kali, jumlah uji belum dicatat |
 | Error minor kernel | **4 fixed (2 PASS, 2 belum dicek `dmesg`); 9 skip** | `kthread_run_worker()` (`7d92fc24ce41`) & `/proc/mtk_typec` (`112de113630b`) PASS; `spmi-mtk-pmif` (`efe9fd0a24e5`) & `tc_gauge` (`c57b6faadd68`) masuk `ce7029e8c275`, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
 | Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); belum hang lagi** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian tanpa hang lagi; belum ada log durasi uji ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
-| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB + ALS OLED + `Elliptic Proximity` + CAM_CAL OTP + OIS `dw9828`/`700 MHz` PASS (v3–v7); uji fisik fokus/OIS & CWB `bl=0` terbuka** | Uji live v3–v7 (`02eb46721357`..`ff447152c5ca`, vendor `5233535`, `vendor_dlkm` `0fe650472def6b0c523e07854453c8b1`): `25` h/w sensor, CWB RGB + ALS OLED (`32–35 lux`) + 2x Doze/AOD + **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `5.00` ↔ `0.00`, uji manual OK) + **`X6871_CAM_CAL_READ` PASS** (`ret=0x0` untuk `3A_GAIN`/`SHADING_TABLE`/`PDAF`, `0` `ERR_NO_PDAF`) + **OIS OTP & `dw9828` PASS** (`gyro_gain_x=12035, gyro_gain_y=11409`, `2.421` event/`~250 Hz`, SCP `700 MHz`); menunggu uji manual fokus/OIS pengguna & CWB `bl=0` ([`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
+| SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB R/G/B + `bl=0` + ALS OLED + `Elliptic Proximity` + CAM_CAL OTP + OIS `dw9828`/`700 MHz` + hardening v10 PASS live parsial; sisa uji fisik fokus/OIS, deep suspend, & restore NV pasca SCP recovery** | Uji live v3–v8 (`02eb46721357`..`bc0a9b5e493d`, vendor `5233535`) & hardening v10 (`0ef1be65910c`, vendor `0f7a30c`, `vendor_boot` `aaaec5e73459a4cef91f59b1435a81af`, `vendor_dlkm` `9af8c5da91e3bbaed9fd09681f00d50d`): `25` h/w sensor, CWB RGB murni R/G/B (`5:232:38:4` / `5:71:239:33` / `5:65:45:245`), siklus layar mati `bl=0` (`5:0:0:0`) → AOD → bangun, `/proc/rgb_screeninfo` `0666`, **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `5.00` ↔ `0.00`), **`X6871_CAM_CAL_READ` PASS** (`ret=0x0` untuk `3A_GAIN`/`SHADING_TABLE`/`PDAF`), **OIS OTP & `dw9828` PASS** (`12035`/`11409`, `~250 Hz`, SCP `700 MHz`), serta v10 `/proc/tran_sensor_stats`, `/proc/hf_manager_stats`, HWC ioctl valid/invalid, dan state monitor PASS (`nv_store=3`, `nv_restore=0` belum dipicu SCP recovery) ([`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
-## Riwayat Uji Terverifikasi (25 November–1 Desember 2026)
+## Riwayat Uji Terverifikasi (25 November–2 Desember 2026)
+
+- **Uji live SensorHub hardening v10 (`0ef1be65910c` + `0f7a30c`, 2 Desember 2026):**
+  `vendor_boot_a` `aaaec5e73459a4cef91f59b1435a81af`, `vendor_dlkm_a`
+  `9af8c5da91e3bbaed9fd09681f00d50d`, `odm_dlkm_a`
+  `06ff802d6247f783706b1ef7847cca12` (`0` `cmdq_sec_pkt_wait_complete`,
+  `hung_task`, `UBSAN`, `Oops`, `invalid cwb`, maupun `WARNING: CPU`)
+  **PASS live parsial**: `/proc/tran_sensor_stats` dan
+  `/proc/hf_manager_stats` (`0600`) aktif; HWC ioctl valid `ret=0` dan
+  `length=2` ditolak `-EINVAL`; state monitor `init/poll/stop/destroy`
+  `ret=0` (`type=5 state=1`); CWB `active=1` (`cwb_enable ok=1 fail=0`,
+  `brightness_tx ok=49 fail=0`, `cwb_rgb_tx ok=3628 fail=0`,
+  `hwc_cwb ok=6 fail=0`, `nv_store=3`); `nv_restore=0` karena SCP recovery
+  belum dipicu, dan fallback CWB gagal registrasi belum diuji.
+
+- **Uji live SensorHub/CWB v8 (`bc0a9b5e493d` + `5233535`, 1 Desember 2026):**
+  `vendor_boot_a` `ac34755c981d8fa00bbef99e0dd19ee6`, `vendor_dlkm_a`
+  `c0544c18606b40952b2be869bc56c81f`, `odm_dlkm_a`
+  `06ff802d6247f783706b1ef7847cca12` (`506` modul, `25` sensor, `0`
+  UBSAN/Oops/`hung_task`/EMIMPU/MIUMPU) **PASS**: `/proc/rgb_screeninfo`
+  mode `0666` (`stype:r:g:b`, baca non-root OK, `0` AVC), uji kanal murni
+  R/G/B (`bl=4095`: `5:232:38:4` / `5:71:239:33` / `5:65:45:245`), siklus
+  layar mati `bl=0` (`5:0:0:0` → AOD `5:1:1:1` → bangun `5:13:10:8`), serta
+  Camera Foto (`237.399` B JPEG) + Video (`16` MB MP4, AF `afState=2`, OIS
+  `12035`/`11409`, SCP `700 MHz`) dengan `1x` `WARNING: CPU` non-fatal
+  `mtk_cam_vb2_buf_prepare` saat transisi Foto → Video.
 
 - **Uji live SensorHub v7 (`ff447152c5ca` + `5233535`, 1 Desember 2026):**
   `vendor_dlkm_a` `0fe650472def6b0c523e07854453c8b1` (`506` modul, `/dev/elliptic0`

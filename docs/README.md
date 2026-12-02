@@ -21,7 +21,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [COMMIT-AUDIT.md](6.18/COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 serta ringkasan batch perbaikan *forward-fix* pada kedua repo modul OOT.
 - [SENSORHUB-RE.md](6.18/SENSORHUB-RE.md) — hasil analisis *reverse engineering* `sensorhub` Transsion (`mediatek,tran_sensor`), firmware SCP (`scp.img`), ekstensi `hf_manager`/`leds-mtk`, CWB `mediatek_drm_v1`, dan kelayakan porting X6871.
 - [SENSORHUB-PLAN.md](6.18/SENSORHUB-PLAN.md) — rencana penerapan bertahap `sensorhub` Transsion (verifikasi HAL stock, ABI `hf_manager`, brightness `leds-mtk`, backup NV, CWB `mediatek_drm_v1`, guard wajib, dan prosedur uji).
-- [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — rencana teknis profil opsional single `boot.img` (`initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan verifikasi bertahap untuk X6871).
+- [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — arsitektur & panduan profil opsional single `boot.img` (metode standar built-in `initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan analisis batas `preloader`/`lk` X6871).
 
 ## Arsip Historis (`archive/`, read-only)
 

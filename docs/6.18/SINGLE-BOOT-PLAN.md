@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-02 (UTC)
 
-> **Status dokumen:** implementasi Tahap 1–3 selesai, lulus seluruh verifikasi host/ABI, dan prototipe awal (`8a71e52be9968e39a51091b1441df744`) **lulus uji boot live di atas modul stock `6.12`** (laporan pengguna, 2 Des 2026; verifikasi rinci `dmesg`/subsistem dan varian `-rama982` `64 MiB` menyusul). Pipeline **5-image standar** (`boot-lz4.img`, `system_dlkm`, `vendor_boot`, `vendor_dlkm`, `odm_dlkm`) serta baseline `r13` dan `6.12` tetap utuh tanpa perubahan. MD5 build dan status uji perangkat terkini dirawat terpusat di [`STATUS.md`](STATUS.md).
+> **Status dokumen:** implementasi Tahap 1–3 selesai, lulus seluruh verifikasi host/ABI, dan metode built-in **`initramfs_last`** **lulus uji boot live di atas modul stock `6.12`** (baik prototipe awal maupun varian `-rama982` `64 MiB` dengan padding `boot_a` untuk KernelSU; laporan pengguna, 2 Des 2026). Metode `initramfs_last` ditetapkan sebagai standar single-boot X6871 setelah percobaan separated `--ramdisk` terverifikasi terbentur batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` & `LZ4_LEGACY` stock tanpa terminator EOF). Pipeline **5-image standar** (`boot-lz4.img`, `system_dlkm`, `vendor_boot`, `vendor_dlkm`, `odm_dlkm`) serta baseline `r13` dan `6.12` tetap utuh tanpa perubahan. MD5 build, status uji perangkat terkini, dan sisa item belum terverifikasi (`dmesg`/subsistem rinci & Recovery di mode single-boot) dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
 
@@ -176,9 +176,9 @@ Aturan kualitas wajib pada patch kernel:
 
 ---
 
-## 7. Keputusan Terbuka yang Perlu Dikonfirmasi
+## 7. Keputusan Desain Final
 
-1. **Urutan uji:** mulai dari Tahap Uji 1 (di atas 5-image 6.18) lalu lanjut ke Tahap Uji 2 (di atas partisi stock 6.12)?
-2. **Toleransi `-ENOEXEC`:** aktif otomatis khusus pada kernel single-boot (tanpa perlu ubah `bootconfig`/`cmdline` di `vendor_boot` stock, bisa dimatikan via `x6871_single_boot_tolerate=0`)?
-3. **Isolasi trigger module:** taruh `x6871_dlkm_load.c` di `tools/single-boot/` (repo manifest) agar `alps-kernel_device_modules` tetap bersih?
-4. **Cakupan Recovery pada `vendor_boot` stock 6.12:** fokus utama boot Android normal di atas stock 6.12 (plus kompatibel penuh dengan OrangeFox `k6.18` yang sudah punya `permissive kernel;`)?
+1. **Metode pengemasan standar (`initramfs_last`):** modul dikemas ke built-in `initramfs.cpio.zst` (`zstd -19 -T0`) dengan `patches/common-6.18-single-boot-initramfs-last.patch` dan `ramdisk_size = 0` di header `boot.img`, serta padding tepat `64 MiB` (`boot_a`) agar menyisakan `~21,7 MiB` untuk patcher KernelSU. Pendekatan separated `--ramdisk` ditutup karena batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` dan `LZ4_LEGACY` stock tanpa terminator EOF).
+2. **Toleransi `-ENOEXEC`:** aktif otomatis khusus pada kernel single-boot (`x6871_single_boot_tolerate=1`, tanpa ubah `bootconfig`/`cmdline` di `vendor_boot` stock; dapat dimatikan via `x6871_single_boot_tolerate=0`).
+3. **Isolasi trigger module & patch:** `x6871_dlkm_load.c` dan kedua patch single-boot disimpan di repo manifest (`tools/single-boot/` dan `patches/`) dan hanya diterapkan pada git worktree sementara agar `common` Kleaf standar dan kedua repo modul OOT tetap bersih.
+4. **Cakupan uji & sisa verifikasi:** boot normal di atas modul stock `6.12` telah lulus uji live pada perangkat (lihat [`STATUS.md`](STATUS.md)); tangkapan `dmesg`/checklist subsistem penuh serta uji boot Recovery pada mode single-boot tetap dicatat sebagai item lanjutan.

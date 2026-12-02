@@ -2,10 +2,11 @@
 <!--
   Overlay manifest AOSP android17-6.18 untuk Infinix GT 20 Pro (X6871, MT6895).
 
-  Jalankan dari root workspace kernel:
+  Jalankan dari root workspace kernel (lihat docs/guides/BUILD.md untuk
+  opsi shallow clone):
 
     repo init -u https://android.googlesource.com/kernel/manifest \
-              -b common-android17-6.18-2026-09 --depth=1
+              -b common-android17-6.18-2026-09
     mkdir -p .repo/local_manifests
     cp ~/x6871-kernel-manifest/local_manifest-6.18.xml \
        .repo/local_manifests/x6871-6.18.xml
@@ -14,7 +15,7 @@
   Profil ini adalah target port 6.18 (docs/6.18/STATUS.md dan
   docs/archive/6.18/PLAN-INITIAL.md):
     - GKI AOSP murni dipin ke tag android17-6.18-2026-09_r13
-      (kernel/common 910ab23e44c4, Linux 6.18.32, KMI 5, 4 KB)
+      (tag 910ab23e44c4 / commit ecdaacc9a0ee, Linux 6.18.32, KMI 5, 4 KB)
       di path bawaan common.
     - kernel/build tetap milik AOSP main-kernel-2026 (bawaan manifest).
     - bazel_mgk_rules / bazel_common_rules dari Motorola, dipatch

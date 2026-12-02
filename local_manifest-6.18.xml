@@ -19,7 +19,8 @@
       di path bawaan common.
     - kernel/build tetap milik AOSP main-kernel-2026 (bawaan manifest).
     - bazel_mgk_rules / bazel_common_rules dari Motorola, dipatch
-      idempotent oleh setup.sh memakai patches/bazel_mgk_rules-6.18.patch.
+      idempotent oleh setup.sh memakai patches/bazel_mgk_rules-6.18.patch
+      dan patches/bazel_common_rules-6.18.patch.
     - Device modules dan vendor modules memakai branch x6871-android17-6.18.
 
   Repo berat yang tidak dipakai build DDK dibuang untuk menghemat disk.

@@ -140,6 +140,17 @@ if [ "$KVER" = "6.18" ]; then
   # Root MODULE.bazel harus memakai versi yang sudah dipatch (deps main-kernel-2026).
   cp "$MGK_MODULE" MODULE.bazel
 
+  COMMON_RULES_PATCH=$HERE/patches/bazel_common_rules-6.18.patch
+  [ -f "$COMMON_RULES_PATCH" ] || die "$COMMON_RULES_PATCH tidak ada"
+  if git -C build/bazel_common_rules apply --reverse --check "$COMMON_RULES_PATCH" 2>/dev/null; then
+    echo 'bazel_common_rules: patch 6.18 sudah terpasang'
+  elif git -C build/bazel_common_rules apply --check "$COMMON_RULES_PATCH"; then
+    git -C build/bazel_common_rules apply "$COMMON_RULES_PATCH"
+    echo 'bazel_common_rules: patch 6.18 terpasang'
+  else
+    die 'patch bazel_common_rules-6.18 tidak dapat diterapkan; cek revisi dan perubahan lokal'
+  fi
+
   SUFFIX_PATCH=$HERE/patches/kleaf-localversion-suffix.patch
   [ -f "$SUFFIX_PATCH" ] || die "$SUFFIX_PATCH tidak ada"
   if git -C build/kernel apply --reverse --check "$SUFFIX_PATCH" 2>/dev/null; then
@@ -169,7 +180,7 @@ if [ "$KVER" = "6.18" ]; then
       return
     fi
 
-    git -C common -c core.hooksPath=/dev/null \
+    git -C common -c core.hooksPath=/dev/null -c commit.gpgsign=false \
       -c user.name="Rama Bondan Prakoso" -c user.email="ramanarubp@gmail.com" \
       am --committer-date-is-author-date "$patch"
     echo "common: patch $label terpasang (git am)"

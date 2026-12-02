@@ -60,6 +60,10 @@ Dengan demikian, desain **built-in `initramfs_last`** (`ramdisk_size = 0` di `bo
 
 ## 3. Analisis Celah & Keputusan Desain Khusus X6871
 
+Catatan istilah: "stock" di dokumen ini adalah firmware X6871 Android 16 /
+kernel 6.12 (branch referensi `X6871-16.3.0.155SP20(OP008PF001AZ)`), bukan
+donor Transsion 6.1.
+
 Inspeksi langsung terhadap `gki_defconfig`, hasil build Kleaf `6.18.66`, simbol `.ko` X6871, serta log boot perangkat menemukan 5 kendala yang membedakan X6871 dari OnePlus 13:
 
 | Kendala Terverifikasi di X6871 | Dampak Jika Pakai Metode OP13 Mentah | Solusi di Rancangan X6871 |
@@ -67,8 +71,8 @@ Inspeksi langsung terhadap `gki_defconfig`, hasil build Kleaf `6.18.66`, simbol 
 | `gki_defconfig` menyetel `CONFIG_STATIC_USERMODEHELPER=y` dan `PATH=""` | `call_usermodehelper("/k618_umh", ...)` gagal diam-diam kecuali `STATIC_USERMODEHELPER` dimatikan | **Loader in-kernel di `kernel/module/`** memanggil `load_module()` langsung (lewat `info->kargs`) — `CONFIG_STATIC_USERMODEHELPER=y` tetap utuh |
 | Kleaf `trim` men-trim `call_usermodehelper` dan `filp_open` dari `vmlinux.symvers` | Modul OOT `k618_load.ko` gagal `modpost` atau mengubah `abi.stg`/`vmlinux.symvers` | Loader berada di built-in `kernel/module/` dengan trigger modul kosong `x6871_dlkm_load.ko` — **0 perubahan pada `vmlinux.symvers`** (`10.030` simbol identik) |
 | **12 modul aktif** di `vendor_dlkm`/`odm_dlkm` memanggil `request_firmware*()` — termasuk `conninfra.ko` (`conninfra.cfg`) & `connfem.ko` (`connfem.cfg`) secara sinkron via `request_firmware_direct()`, plus `mali_kbase`, `snd-soc-fs1599`, `wlan`, `bt`, `apusys`, `leds-aw22xxx` | Memuatnya di first-stage sebelum `/vendor` ter-mount membuat `request_firmware*()` gagal `-2` (`-ENOENT`) sehingga Wi-Fi/BT/GPU/audio mati | **Loader 2-fase:** Fase 1 memuat `system_dlkm` + DLKM non-firmware di first-stage dan men-stash modul Fase 2 ke `vmalloc`; Fase 2 memuatnya otomatis begitu `/vendor/etc/build.prop` muncul pasca-`switch_root` |
-| `4` modul aktif (`bt_drv_6895.ko`, `gps_pwr.ko`, `gps_scp.ko`, `gps_drv_dl_v050.ko`) tidak ada di `vendor_dlkm/modules.load` (dimuat on-demand oleh `init.bt_drv.rc` & `init.gps_drv.rc`) | Jika `/vendor_dlkm` masih stock 6.1, `insmod` dari `.rc` mencoba memuat `.ko` 6.1 dan gagal | Keempat modul dimasukkan ke daftar Fase 2 setelah `conninfra.ko`, sehingga saat `.rc` berjalan modul 6.18 sudah aktif (`-EEXIST`) |
-| `111` modul `system_dlkm` dilindungi `CONFIG_MODULE_SIG_PROTECT=y` (kunci ephemeral Kleaf) dan ~20 modul khusus stock 6.1 tidak dibangun | Relink dengan kunci baru menolak `system_dlkm`; second-stage `insmod_sh` atas `/vendor_dlkm` stock 6.1 menemui `-ENOEXEC` | Relink memakai ulang `certs/signing_key.pem` + `signing_key.x509` persis dari build Kleaf (`.ko` `system_dlkm` disalin tanpa strip); toleransi `-ENOEXEC` aktif khusus saat loader single-boot berjalan |
+| `4` modul aktif (`bt_drv_6895.ko`, `gps_pwr.ko`, `gps_scp.ko`, `gps_drv_dl_v050.ko`) tidak ada di `vendor_dlkm/modules.load` (dimuat on-demand oleh `init.bt_drv.rc` & `init.gps_drv.rc`) | Jika `/vendor_dlkm` masih stock 6.12, `insmod` dari `.rc` mencoba memuat `.ko` 6.12 dan gagal | Keempat modul dimasukkan ke daftar Fase 2 setelah `conninfra.ko`, sehingga saat `.rc` berjalan modul 6.18 sudah aktif (`-EEXIST`) |
+| `111` modul `system_dlkm` dilindungi `CONFIG_MODULE_SIG_PROTECT=y` (kunci ephemeral Kleaf) dan ~20 modul khusus stock 6.12 tidak dibangun | Relink dengan kunci baru menolak `system_dlkm`; second-stage `insmod_sh` atas `/vendor_dlkm` stock 6.12 menemui `-ENOEXEC` | Relink memakai ulang `certs/signing_key.pem` + `signing_key.x509` persis dari build Kleaf (`.ko` `system_dlkm` disalin tanpa strip); toleransi `-ENOEXEC` aktif khusus saat loader single-boot berjalan |
 
 ### Daftar 12 Modul Aktif Pengguna `request_firmware*()` (Seed Fase 2)
 
@@ -109,7 +113,7 @@ flowchart TD
     I --> J["First-stage init mount /system, /vendor, /vendor_dlkm, /odm_dlkm, /system_dlkm & switch_root"]
     J --> K["kthread Fase 2 mendeteksi /vendor/etc/build.prop (~t=2.8s)"]
     K --> L["Fase 2 memuat modul firmware-dependent + dependensi via load_module() & free_copy()"]
-    L --> M["Second-stage init / insmod_sh (~t=4.8s): modul 6.18 -> -EEXIST (OK), modul stock 6.1 -> -ENOEXEC ditoleransi"]
+    L --> M["Second-stage init / insmod_sh (~t=4.8s): modul 6.18 -> -EEXIST (OK), modul stock 6.12 -> -ENOEXEC ditoleransi"]
     M --> N["vendor.all.modules.ready=1 -> Android boot penuh"]
 ```
 
@@ -165,8 +169,8 @@ Aturan kualitas wajib pada patch kernel:
 2. **Tahap Uji 1 (Validasi loader di atas 5-image `6.18` yang terpasang):**
    - `fastboot flash boot boot-single-6.18-lts.img && fastboot reboot`
    - Periksa `uname -r`, `dmesg | grep x6871_modload` (Fase 1 & Fase 2 sukses, 0 gagal, buffer `vmalloc` bebas), 0 error `firmware`/`Unknown symbol`/`UBSAN`/`Oops`, serta fungsi Wi-Fi, BT, GPS, GPU, Audio, Kamera/SensorHub/CWB/OIS, Touch, dan FOD.
-3. **Tahap Uji 2 (Skenario penuh di atas partisi stock `6.1`):**
-   - Flash `vendor_boot`, `vendor_dlkm`, `odm_dlkm`, dan `system_dlkm` stock `6.1`, lalu flash **hanya** `fastboot flash boot boot-single-6.18-lts.img`.
+3. **Tahap Uji 2 (Skenario penuh di atas partisi stock `6.12`):**
+   - Flash `vendor_boot`, `vendor_dlkm`, `odm_dlkm`, dan `system_dlkm` stock `6.12`, lalu flash **hanya** `fastboot flash boot boot-single-6.18-lts.img`.
    - Verifikasi seluruh checklist Tahap Uji 1 ditambah `getprop vendor.all.modules.ready` = `1`, `lsmod | wc -l` setara set 5-image (`~500+`), dan verifikasi boot Recovery.
 4. **Rollback 1 perintah:** `fastboot flash boot <boot-sebelumnya.img>`.
 
@@ -174,7 +178,7 @@ Aturan kualitas wajib pada patch kernel:
 
 ## 7. Keputusan Terbuka yang Perlu Dikonfirmasi
 
-1. **Urutan uji:** mulai dari Tahap Uji 1 (di atas 5-image 6.18) lalu lanjut ke Tahap Uji 2 (di atas partisi stock 6.1)?
+1. **Urutan uji:** mulai dari Tahap Uji 1 (di atas 5-image 6.18) lalu lanjut ke Tahap Uji 2 (di atas partisi stock 6.12)?
 2. **Toleransi `-ENOEXEC`:** aktif otomatis khusus pada kernel single-boot (tanpa perlu ubah `bootconfig`/`cmdline` di `vendor_boot` stock, bisa dimatikan via `x6871_single_boot_tolerate=0`)?
 3. **Isolasi trigger module:** taruh `x6871_dlkm_load.c` di `tools/single-boot/` (repo manifest) agar `alps-kernel_device_modules` tetap bersih?
-4. **Cakupan Recovery pada `vendor_boot` stock 6.1:** fokus utama boot Android normal di atas stock 6.1 (plus kompatibel penuh dengan OrangeFox `k6.18` yang sudah punya `permissive kernel;`)?
+4. **Cakupan Recovery pada `vendor_boot` stock 6.12:** fokus utama boot Android normal di atas stock 6.12 (plus kompatibel penuh dengan OrangeFox `k6.18` yang sudah punya `permissive kernel;`)?

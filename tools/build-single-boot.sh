@@ -23,6 +23,7 @@ WS="$DEFAULT_WS"
 BAZEL_OUT_ROOT=""
 WORK_DIR="$TMPDIR/single-boot-work"
 OUT=""
+SUFFIX="${LOCALVERSION_SUFFIX:-}"
 CLEAN=0
 
 # Hardware limits verified for X6871 (MT6895):
@@ -36,14 +37,15 @@ info() { echo "[single-boot] $*"; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --ws|--out-dir|--work-dir|--out)
-            [[ -n ${2:-} && $2 != --* ]] || die "$1 requires a path" ;;
+        --ws|--out-dir|--work-dir|--out|--suffix)
+            [[ -n ${2:-} && $2 != --* ]] || die "$1 requires a path/value" ;;
     esac
     case "$1" in
         --ws) WS="$2"; shift 2 ;;
         --out-dir) BAZEL_OUT_ROOT="$2"; shift 2 ;;
         --work-dir) WORK_DIR="$2"; shift 2 ;;
         --out) OUT="$2"; shift 2 ;;
+        --suffix) SUFFIX="$2"; shift 2 ;;
         --clean) CLEAN=1; shift ;;
         -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
         *) die "unknown argument: $1" ;;
@@ -137,23 +139,42 @@ if [ "$CLEAN" = "1" ]; then
 fi
 mkdir -p "$OUT_SINGLE/certs"
 
+# Compute target kernel release (appending optional LOCALVERSION_SUFFIX before -4k/-16k).
+BASE_LOCALVER=$(tr -d '\n' < "$KLEAF_CFG_DIR/localversion")
+if [ -n "$SUFFIX" ] && [[ "$BASE_LOCALVER" != *"$SUFFIX" ]]; then
+    TARGET_LOCALVER="${BASE_LOCALVER}${SUFFIX}"
+else
+    TARGET_LOCALVER="$BASE_LOCALVER"
+fi
+TARGET_REL="${KVER_REL/${BASE_LOCALVER}/${TARGET_LOCALVER}}"
+
 # Always refresh Kleaf's config inputs & ephemeral signing key so signatures
 # match system_dlkm from the same Kleaf build.
-cp -f "$KLEAF_CFG_DIR/.config" "$OUT_SINGLE/.config"
-cp -f "$KLEAF_CFG_DIR/localversion" "$OUT_SINGLE/localversion"
+HAVE_WARM_BASE=0
+if [ -f "$OUT_SINGLE/vmlinux.symvers" ] && [ -f "$OUT_SINGLE/System.map" ] && \
+   [ -f "$OUT_SINGLE/Module.symvers" ] && \
+   cmp -s <(sort "$KLEAF_KDIR/vmlinux.symvers") <(sort "$OUT_SINGLE/vmlinux.symvers") && \
+   cmp -s "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"; then
+    HAVE_WARM_BASE=1
+fi
+
+printf '%s\n' "$TARGET_LOCALVER" > "$OUT_SINGLE/localversion"
 cp -f "$KLEAF_CFG_DIR/abi_symbollist.raw" "$OUT_SINGLE/abi_symbollist.raw"
 cp -f "$KLEAF_CFG_DIR/protected_module_names_list" "$OUT_SINGLE/protected_module_names_list"
 cp -f "$KLEAF_KDIR/certs/signing_key.pem" "$OUT_SINGLE/certs/signing_key.pem"
 cp -f "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"
 
-# Enable opt-in single-boot loader and zstd initramfs; freeze release string to
-# match Kleaf's exact localversion file (no extra -dirty or hash suffix).
-"$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
-    -e X6871_SINGLE_BOOT_LOADER \
-    -d LOCALVERSION_AUTO \
-    -d INITRAMFS_FORCE \
-    -e INITRAMFS_COMPRESSION_ZSTD \
-    --set-str INITRAMFS_SOURCE ""
+if [ "$HAVE_WARM_BASE" = "0" ] || [ ! -f "$OUT_SINGLE/.config" ]; then
+    cp -f "$KLEAF_CFG_DIR/.config" "$OUT_SINGLE/.config"
+    # Enable opt-in single-boot loader; freeze release string via localversion file.
+    "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
+        -e X6871_SINGLE_BOOT_LOADER \
+        -d LOCALVERSION_AUTO \
+        -d INITRAMFS_FORCE \
+        --set-str INITRAMFS_SOURCE ""
+fi
+
+info "target release: $TARGET_REL"
 
 # --- 3. Build base vmlinux + trigger module + relinked Image.lz4 -----------
 # Run inside Kleaf's execroot with its exact hermetic toolchain environment.
@@ -180,15 +201,20 @@ cp -f "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"
     J=$(nproc)
     KMAKE=(make -C "$COMMON_SRC" O="$OUT_SINGLE" ARCH=arm64 $TOOL_ARGS -j"$J")
 
-    info "Step 1/4: olddefconfig + build base vmlinux (for trigger module & symvers)"
-    "${KMAKE[@]}" olddefconfig >/dev/null
-    "${KMAKE[@]}" vmlinux modpost modules_prepare
-    awk -F'\t' '$3 == "vmlinux"' "$OUT_SINGLE/Module.symvers" > "$OUT_SINGLE/vmlinux.symvers"
+    if [ "$HAVE_WARM_BASE" = "0" ]; then
+        info "Step 1/4: olddefconfig + build base vmlinux (for trigger module & symvers)"
+        "${KMAKE[@]}" olddefconfig >/dev/null
+        "${KMAKE[@]}" vmlinux modpost modules_prepare
+        awk -F'\t' '$3 == "vmlinux"' "$OUT_SINGLE/Module.symvers" > "$OUT_SINGLE/vmlinux.symvers"
+    else
+        info "Step 1/4: reusing warm base vmlinux & symvers (skipping double relink)"
+        "${KMAKE[@]}" modules_prepare
+    fi
 
     # Verify exact release string & KMI symvers parity BEFORE packing modules.
     SINGLE_REL=$(cat "$OUT_SINGLE/include/config/kernel.release")
-    [ "$SINGLE_REL" = "$KVER_REL" ] || \
-        die "kernel.release mismatch: single=$SINGLE_REL kleaf=$KVER_REL"
+    [ "$SINGLE_REL" = "$TARGET_REL" ] || \
+        die "kernel.release mismatch: single=$SINGLE_REL expected=$TARGET_REL"
     cmp -s <(sort "$KLEAF_KDIR/vmlinux.symvers") <(sort "$OUT_SINGLE/vmlinux.symvers") || {
         diff -u <(sort "$KLEAF_KDIR/vmlinux.symvers") <(sort "$OUT_SINGLE/vmlinux.symvers") | head -n 40 >&2 || true
         die "vmlinux.symvers differs from Kleaf build!"
@@ -205,8 +231,9 @@ cp -f "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"
     "${KMAKE[@]}" M="$TRIG_DIR" modules
     [ -f "$TRIG_DIR/x6871_dlkm_load.ko" ] || die "x6871_dlkm_load.ko not built"
 
-    info "Step 3/4: stage combined /lib/modules & build initramfs.cpio"
+    info "Step 3/4: stage combined /lib/modules & compress initramfs.cpio.zst (multi-threaded)"
     CPIO="$WORK_DIR/initramfs.cpio"
+    CPIO_ZST="$WORK_DIR/initramfs.cpio.zst"
     python3 "$ROOT/tools/single-boot/stage-single-boot.py" \
         --staging "$STAGING" \
         --system-dlkm-dir "$SYS_DLKM_DIR" \
@@ -220,12 +247,15 @@ cp -f "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"
         --out-cpio "$CPIO" \
         --strip llvm-strip \
         --depmod depmod
+    # Pre-compress with multi-threaded zstd; usr/Makefile passes .cpio.* through
+    # verbatim (compress-y := copy) without double compression or 1-thread stall.
+    zstd -19 -T0 -f --quiet "$CPIO" -o "$CPIO_ZST"
+    info "initramfs.cpio.zst   : $(stat -c%s "$CPIO_ZST") bytes ($(( $(stat -c%s "$CPIO_ZST") / 1048576 )) MiB)"
 
-    info "Step 4/4: relink Image + Image.lz4 with zstd-compressed built-in initramfs"
+    info "Step 4/4: relink Image + Image.lz4 with pre-compressed initramfs.cpio.zst"
     "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
-        --set-str INITRAMFS_SOURCE "$CPIO" \
-        -d INITRAMFS_FORCE \
-        -e INITRAMFS_COMPRESSION_ZSTD
+        --set-str INITRAMFS_SOURCE "$CPIO_ZST" \
+        -d INITRAMFS_FORCE
     "${KMAKE[@]}" olddefconfig >/dev/null
     "${KMAKE[@]}" Image Image.lz4 modpost
     awk -F'\t' '$3 == "vmlinux"' "$OUT_SINGLE/Module.symvers" > "$OUT_SINGLE/vmlinux.symvers"
@@ -257,10 +287,9 @@ rm -f "$TMP_BOOT"
     --kernel "$IMG_LZ4" \
     -o "$TMP_BOOT"
 
-# Match Kleaf GKI boot-lz4.img AVB hash footer format (Algorithm: NONE).
-BOOT_ORIG_SIZE=$(stat -c%s "$TMP_BOOT")
-# Round up partition_size for AVB hash footer to 4 KiB + 128 KiB footer headroom.
-BOOT_PART_SIZE=$(( ((BOOT_ORIG_SIZE + 131072 + 4095) / 4096) * 4096 ))
+# Pad to exact boot_a partition size (64 MiB) so boot patchers (e.g. KernelSU)
+# have full headroom inside the image while keeping the AVB hash footer valid.
+BOOT_PART_SIZE="$MAX_BOOT_BYTES"
 "$TOOLS_BIN/avbtool" add_hash_footer \
     --image "$TMP_BOOT" \
     --partition_size "$BOOT_PART_SIZE" \
@@ -292,7 +321,7 @@ S2_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/x6871_post_vendor.load")
 
 cat > "$OUT.buildinfo" <<EOF
 utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-kernel_release=$KVER_REL
+kernel_release=$TARGET_REL
 common_commit=$COMMON_HEAD
 kernel_commit=$DM_COMMIT
 kernel_dirty_files=$DM_DIRTY

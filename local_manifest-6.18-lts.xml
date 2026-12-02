@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Tambahkan setelah local_manifest-6.18.xml sebagai zz-x6871-6.18-lts.xml.
-     Profil uji GKI build lokal android17-6.18-lts (6.18.65, KMI 6, 4 KB). -->
+     Profil uji GKI build lokal android17-6.18-lts (6.18.66, KMI 6, 4 KB). -->
 <manifest>
   <extend-project name="kernel/common"
-                  revision="c22205f6c5bc5c483d45ffd8d39340a505976a2a"
+                  revision="8822b8a9b90c56af2a57c7e08510a3463c33ac06"
                   upstream="refs/heads/android17-6.18-lts" />
 </manifest>

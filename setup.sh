@@ -186,14 +186,12 @@ if [ "$KVER" = "6.18" ]; then
     echo "common: patch $label terpasang (git am)"
   }
 
-  apply_common_lts_patch \
-    "$HERE/patches/common-6.18-blk-plug-invalidate-ts.patch" \
-    blk_plug_invalidate_ts c22205f6c5bc5c483d45ffd8d39340a505976a2a
-  # Pin setelah patch blk di atas. Patch ini melewati pemeriksaan SELinux
-  # firmware_load pada pembacaan firmware kernel seperti perilaku 6.12.
+  # Patch ini melewati pemeriksaan SELinux firmware_load pada pembacaan
+  # firmware kernel seperti perilaku 6.12. Fix blk_finish_plug() sudah masuk
+  # upstream 6.18.66 (b459d8fc7a59e) sehingga patch blok lama tidak diperlukan.
   apply_common_lts_patch \
     "$HERE/patches/common-6.18-selinux-firmware-load-compat.patch" \
-    selinux_firmware_load_compat c985884f48da556c8a735d49171b56de69e73327
+    selinux_firmware_load_compat 8822b8a9b90c56af2a57c7e08510a3463c33ac06
 fi
 
 echo

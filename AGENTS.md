@@ -156,9 +156,8 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
 
 - **Jangan pakai `/tmp`** — gunakan `~/tmp` / `$TMPDIR`.
 - **Tree GKI (`kernel-6.12` / `common`) tidak boleh diedit** untuk adaptasi
-  modul atau KMI (pengecualian sementara hanya dua patch SHA-gated pada profil
-  uji `6.18-lts` lewat `setup.sh`:
-  `patches/common-6.18-blk-plug-invalidate-ts.patch` dan
+  modul atau KMI (pengecualian sementara hanya satu patch SHA-gated pada
+  profil uji `6.18-lts` lewat `setup.sh`:
   `patches/common-6.18-selinux-firmware-load-compat.patch`).
 - **Wajib lulus 8/8 `tools/verify-kmi-abi.py`** sebelum uji/rilis; jangan
   memasukkan modul GKI terproteksi (`CONFIG_MODULE_SIG_PROTECT`) ke

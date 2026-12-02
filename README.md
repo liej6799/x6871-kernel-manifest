@@ -79,7 +79,7 @@ Gunakan workspace terpisah dari 6.12. Ada dua profil:
 
 | Profil | Manifest | Kernel | KMI | Catatan |
 |---|---|---|---|---|
-| `6.18-lts` | `local_manifest-6.18-lts.xml` | `6.18.65` | 6 | Dipakai untuk uji terakhir |
+| `6.18-lts` | `local_manifest-6.18-lts.xml` | `6.18.66` | 6 | Profil uji terbaru (build lokal) |
 | Default | `local_manifest-6.18.xml` | `6.18.32` | 5 | Sebagai pembanding |
 
 Untuk profil default:
@@ -96,7 +96,7 @@ KVER=6.18 ~/x6871-kernel-manifest/setup.sh
 KVER=6.18 ~/x6871-kernel-manifest/build.sh user
 ```
 
-Untuk profil `6.18-lts`, ikuti [langkah di BUILD.md](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61865-kmi-6-build-gki-lokal). Perintah verifikasi ada di [status 6.18](docs/6.18/STATUS.md#perintah-kerja).
+Untuk profil `6.18-lts`, ikuti [langkah di BUILD.md](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal). Perintah verifikasi ada di [status 6.18](docs/6.18/STATUS.md#perintah-kerja).
 
 ## Sebelum flash
 

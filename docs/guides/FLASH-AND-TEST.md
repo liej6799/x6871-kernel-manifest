@@ -113,7 +113,7 @@ verifier. Profil ini hanya pembanding; jangan mencampurnya dengan image
 
 #### 6.18-lts dengan `OUT_DIR` khusus
 
-Profil 6.18-lts di [panduan build](BUILD.md#profil-uji-618-lts-android17-618-lts-61865-kmi-6-build-gki-lokal)
+Profil 6.18-lts di [panduan build](BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal)
 memakai `OUT_DIR="$PWD/out_bazel_6.18_lts"`. Skrip repack hanya mencari
 `out_bazel` secara default, jadi staging harus diberikan eksplisit. Jalankan
 build `user` dan `gki` terlebih dahulu, lalu:

@@ -11,18 +11,23 @@ Diperbarui: 2026-12-02 (UTC)
 
 ## Status Uji Terkini & Image Rujukan
 
-- **6.18-lts (`6.18.65`, KMI 6 build GKI lokal):** dipakai sebagai perangkat
-  harian oleh maintainer pada build **`ce7029e8c275`** (cukup stabil; sejak
-  ke-4 fix scheduler/`task_turbo` diterapkan belum ada hang lagi). Profil
-  manifest `local_manifest-6.18-lts.xml` menunjuk ke `c22205f6c5bc` dengan
-  dua patch SHA-gated: `patches/common-6.18-blk-plug-invalidate-ts.patch` dan
-  `patches/common-6.18-selinux-firmware-load-compat.patch`.
+- **6.18-lts (`6.18.66`, KMI 6 build GKI lokal):** dipakai sebagai perangkat
+  harian oleh maintainer (terakhir teruji live pada `6.18.65` build
+  **`ce7029e8c275`** dan SensorHub v10 **`0ef1be65910c`**; sejak ke-4 fix
+  scheduler/`task_turbo` diterapkan belum ada hang lagi). Profil manifest
+  `local_manifest-6.18-lts.xml` kini menunjuk ke `8822b8a9b90c` (`6.18.66`,
+  KMI 6) dengan satu patch SHA-gated
+  `patches/common-6.18-selinux-firmware-load-compat.patch` (menghasilkan
+  `2b579a354616`; fix `blk_finish_plug()` sudah masuk upstream `6.18.66`
+  melalui `b459d8fc7a59e`). Set 5 image `6.18.66` telah lulus build dan
+  verifikasi statis, tetapi **belum diuji boot di perangkat**.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
   diuji ulang** pasca-penyamaan commit (`342ec9d1c97e` / vendor `78ddc2f`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
+| `6.18.66-android17-6-g2b579a354616-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Build 5 image penuh `6.18-lts` (`8822b8a9b90c`, Linux `6.18.66`) — compile/ABI PASS, belum diuji boot di perangkat** | `boot-lz4.img`: `bf7fdd8c82dbcabe03dd9c6da1636d25` (`21.274.624` B)<br>`system_dlkm.flatten.erofs.img`: `fd95b7e39008ffaeb0566af508e73809` (`16.044.032` B)<br>`vendor_boot-6.18-lts.img`: `1d937dc2891741dbbb8354cd843c8c83` (`67.108.864` B; `221` modul)<br>`vendor_dlkm.img`: `aa6a813b902af961f9a214f7c69863e8` (`24.551.424` B; `210` modul, `192` di `modules.load`)<br>`odm_dlkm.img`: `14d4422971344c927a76ef1c4c0a28a9` (`4.206.592` B; `57` modul) | `8/8` `verify-kmi-abi.py --strict-vermagic` (`10.030` simbol ABI, `488` modul runtime, `549` `.ko` staging / `548` unik), `3/3` `check-private-structs.py`, `0` mismatch KCFI (`99` pasang), `kernel_dirty_files=0`; hanya 1 patch GKI (`selinux-firmware-load-compat`; `blk_finish_plug()` sudah upstream di `b459d8fc7a59e`); **belum diuji boot di perangkat** |
 | `6.18.65-android17-6-g15b092a2c7fb-4k` (`0ef1be65910c` + vendor `0f7a30c`, 1 Des 2026) | **Build SensorHub hardening v10: diagnosa NV/CWB/HWC dan guard CWB — PASS live untuk stats/HWC/state monitor/CWB; restore NV setelah SCP recovery belum diuji** | `vendor_boot.img`: `aaaec5e73459a4cef91f59b1435a81af` (`67.108.864` B; `221` modul)<br>`vendor_dlkm.img`: `9af8c5da91e3bbaed9fd09681f00d50d` (`24.551.424` B; `210` modul, `192` di `modules.load`)<br>`odm_dlkm.img`: `06ff802d6247f783706b1ef7847cca12` (`4.206.592` B; `57` modul)<br>*(dipakai bersama `boot-lz4.img` `3876f5d0887c5c9924dccb7ac8eb3149` + `system_dlkm.flatten.erofs.img` `a783683175798e74783dcf1305fa379e`)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`, `0` warning/error baru pada file diubah, `kernel_dirty_files=0`; menambah `/proc/tran_sensor_stats` + `/proc/hf_manager_stats` (0600), fallback CWB saat registrasi ROI gagal, outer `DISP_VIDLE_USER_CRTC` + serialisasi CWB, validasi length ioctl HWC; **uji live 2 Des 2026**: `/proc/tran_sensor_stats` + `/proc/hf_manager_stats` aktif, HWC ioctl valid `ret=0` dan invalid length `-EINVAL`, state monitor init/poll/stop/destroy `ret=0` (`type=5 state=1`), CWB `active=1` dengan `cwb_enable ok=1 fail=0`, `brightness_tx ok=49 fail=0`, `cwb_rgb_tx ok=3628 fail=0`, `hwc_cwb ok=6 fail=0`, `nv_store=3`; `nv_restore=0` karena SCP recovery belum dipicu. Backport 6.12: `013d5383b19d`, `a7b92ae5ae92`, `342ec9d1c97e` (belum dibangun) |
 | `6.18.65-android17-6-g15b092a2c7fb-4k` (`bc0a9b5e493d` + vendor `0f7a30c`, 1 Des 2026) | **Build v9: fix orientasi terbalik kamera makro/depth (`gc02m3*` `IMAGE_HV_MIRROR`) — compile/ABI PASS, menunggu uji live** | `vendor_dlkm.img`: `f3af7ef433fb06b70e7661343f007300` (`24.551.424` B; `210` modul, `192` di `modules.load`)<br>*(memakai `vendor_boot.img` `ac34755c981d8fa00bbef99e0dd19ee6` & `odm_dlkm.img` `06ff802d6247f783706b1ef7847cca12` identik dari v8, plus `boot-lz4.img` `3876f5d0887c5c9924dccb7ac8eb3149` + `system_dlkm.flatten.erofs.img` `a783683175798e74783dcf1305fa379e`)* | `0` warning/error baru pada `gc02m3*`, `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`; `0x0101=0x03` + `IMAGE_HV_MIRROR` terverifikasi di `.data` `imgsensor.ko`; **belum diuji live di perangkat (`gc02m3macro`/`gc02m3`); `6.12` (`78ddc2f`) belum dibangun** |
 | `6.18.65-android17-6-g15b092a2c7fb-4k` (`bc0a9b5e493d` + vendor `5233535`, 1 Des 2026) | **Build SensorHub/CWB v8: fix urutan byte `[B, G, R]` `tran_cwb_copy_done()` & format/mode `/proc/rgb_screeninfo` (diuji live di perangkat)** | `vendor_boot.img`: `ac34755c981d8fa00bbef99e0dd19ee6` (`67.108.864` B; `221` modul)<br>`vendor_dlkm.img`: `c0544c18606b40952b2be869bc56c81f` (`24.551.424` B; `210` modul, `192` di `modules.load`)<br>`odm_dlkm.img`: `06ff802d6247f783706b1ef7847cca12` (`4.206.592` B; `57` modul)<br>*(dipakai bersama `boot-lz4.img` `3876f5d0887c5c9924dccb7ac8eb3149` + `system_dlkm.flatten.erofs.img` `a783683175798e74783dcf1305fa379e`)* | `8/8` `verify-kmi-abi.py` (`9.877` simbol ABI, `488` modul runtime), `3/3` `check-private-structs.py`. Uji live (`vendor_boot_a`/`vendor_dlkm_a`/`odm_dlkm_a` cocok): boot normal (`506` modul, `25` sensor), **`/proc/rgb_screeninfo` & kanal R/G/B CWB PASS** (`0666`, R=`5:232:38:4`, G=`5:71:239:33`, B=`5:65:45:245`), **Camera Foto+Video (`237.399` B JPEG, `16` MB MP4, AF `afState=2`, OIS `12035`/`11409` + SCP `700 MHz`) PASS**, **siklus layar mati `bl=0` (`5:0:0:0` → `5:1:1:1` AOD → bangun `5:13:10:8`) PASS**, `0` UBSAN/Oops/`hung_task`/EMIMPU/MIUMPU (`1x` `WARNING: CPU` non-fatal `mtk_cam_vb2_buf_prepare` saat alokasi Video); sisa penilaian fisik OIS/PDAF pengguna & deep suspend tanpa USB |
@@ -316,7 +321,7 @@ Diperbarui: 2026-12-02 (UTC)
 - **Set runtime:** 488 `.ko` = **221** `vendor_boot` (tanpa `mkp.ko`) + **210** `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + **57** `odm_dlkm`
 - **Verifier (`tools/verify-kmi-abi.py --kver 6.18`):** **8/8 PASS** pada kedua profil (0 mismatch CRC, 0 impor `vmlinux` non-KMI, 0 kolisi `CONFIG_MODULE_SIG_PROTECT`, 0 unresolved symbol):
   - Baseline default `r13` (`6.18.32-android17-5-gecdaacc9a0ee-4k`, KMI 5): `abi.stg` `9.593` simbol.
-  - Profil uji `6.18-lts` (`6.18.65`, KMI 6): `abi.stg` `9.843` simbol pada set teruji live penuh (`g39d19ad1a460`) dan `9.877` simbol pada pin `c22205f6c5bc` (`gc985884f48da`).
+  - Profil uji `6.18-lts` (KMI 6): `abi.stg` `10.030` simbol pada pin `8822b8a9b90c` (`6.18.66`, `g2b579a354616`), `9.877` simbol pada pin `c22205f6c5bc` (`6.18.65`, `gc985884f48da`/`g15b092a2c7fb`), dan `9.843` simbol pada set teruji live penuh awal (`g39d19ad1a460`).
 
 ## Perintah kerja
 
@@ -350,8 +355,7 @@ cd "$HOME/x6871-kernel-manifest"
 - `kernel-6.18` / `common` **tidak boleh diedit** untuk adaptasi modul; seluruh
   adaptasi berada di device modules, vendor modules, atau overlay manifest
   (pengecualian sementara hanya untuk profil uji `6.18-lts`: `setup.sh`
-  menerapkan patch SHA-gated
-  `patches/common-6.18-blk-plug-invalidate-ts.patch` dan
+  menerapkan satu patch SHA-gated
   `patches/common-6.18-selinux-firmware-load-compat.patch`).
 - Profil `6.18-lts` memakai patch kernel `firmware_load` agar policy Android 16
   tidak perlu diubah; kernel 6.18 lain tetap memerlukan patch policy

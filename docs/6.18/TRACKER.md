@@ -1364,8 +1364,9 @@ dan `kernel_dirty_files=0`. Artefak: `vendor_boot`
 Uji live 2 Des 2026 pada perangkat yang menjalankan v10:
 
 - `/proc/tran_sensor_stats`: `probed=1 brightness=1 cwb=1 ml_als=1 nv=1/3`,
-  ALS aktif, `brightness_tx`/`cwb_rgb_tx` sukses tanpa fail,
-  `cwb_enable ok=1 fail=0 active=1`, `nv_store=3`, `nv_restore ok=0`.
+  ALS aktif, `brightness_tx ok=49 fail=0`, `cwb_rgb_tx ok=3628 fail=0`,
+  `cwb_enable ok=1 fail=0 active=1`, `hwc_cwb ok=6 fail=0`,
+  `nv_store=3`, `nv_restore ok=0`.
 - `/proc/hf_manager_stats`: HWC CWB `calls=9 ok=6 fail=3` (3 fail adalah uji
   length invalid yang memang ditolak `-EINVAL`), state monitor
   `init=6/6 poll=6/6/0 stop=6/6 destroy=6/6 report=1 last=1`.

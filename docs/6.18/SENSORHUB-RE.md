@@ -4,7 +4,7 @@ Diperbarui: 2026-12-01 (UTC)
 
 > **Status dokumen & batasan verifikasi:** dokumen ini adalah hasil **analisis statis (*reverse engineering*) biner `.ko`, DTBO overlay, dan firmware SCP (`scp.img`, MD5 `a797f979ef275d15e8dbdb23727930fb`) dari firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)`** terhadap tree sumber `6.18`. Implementasi porting, status build, dan uji perangkat live tidak diduplikasi di sini.
 >
-> Status implementasi dan uji live terbaru ada di [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md) dan [`TRACKER.md`](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status perangkat terpusat ada di [`STATUS.md`](STATUS.md). Untuk pemetaan node hardware `/tran_sensor_cust`, lihat [`DEVICES.md`](../hardware/DEVICES.md#2-node-tanpa-driver-sendiri-7--mana-yang-penting).
+> Status implementasi dan uji live terbaru ada di [`TRACKER.md`](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status perangkat terpusat ada di [`STATUS.md`](STATUS.md). Arsip rencana penerapan per tahap ada di [`SENSORHUB-PLAN.md`](../archive/6.18/SENSORHUB-PLAN.md). Untuk pemetaan node hardware `/tran_sensor_cust`, lihat [`DEVICES.md`](../hardware/DEVICES.md#2-node-tanpa-driver-sendiri-7--mana-yang-penting).
 
 ---
 

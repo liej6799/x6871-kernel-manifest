@@ -921,6 +921,11 @@ PASS dan **PASS live parsial**: stats, HWC ioctl, state monitor, dan CWB
 sehat; restore NV setelah SCP recovery belum dipicu. Status uji terpusat dan
 MD5 build terbaru dirawat di [`STATUS.md`](STATUS.md).
 
+Rencana penerapan per tahap beserta daftar file dan commit yang diubah sudah
+selesai dan diarsipkan di
+[`SENSORHUB-PLAN.md`](../archive/6.18/SENSORHUB-PLAN.md); bagian di bawah
+mempertahankan analisis akar masalah dan bukti uji live.
+
 #### Fix yang sudah diterapkan (v1–v3)
 
 - **CWB WDMA IRQ wake** (`d530936c62aa` 6.18 / `ebe4269eaa30` 6.12):

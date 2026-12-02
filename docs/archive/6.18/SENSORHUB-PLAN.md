@@ -1,23 +1,39 @@
-# Rencana Penerapan SensorHub Transsion (`mediatek,tran_sensor`)
+# Arsip Rencana Penerapan SensorHub Transsion (`mediatek,tran_sensor`)
 
-Diperbarui: 2026-12-02 (UTC)
+Diarsipkan: 2026-12-02 (UTC)
 
-> **Status dokumen & batasan verifikasi:** implementasi Tahap 1–3 dan hardening v10 berbasis analisis ulang `scp.img` (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, SHA-256 `3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL stock `X6871-16.3.0.155SP20(OP008PF001AZ)` sudah diterapkan pada `alps-kernel_device_modules` branch `x6871-android17-6.18` (`964a8422777a`..`0ef1be65910c`) dan `alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`342ec9d1c97e`, vendor `7d7e0bd`..`b57dfb8`). Detail hasil uji live v3–v8 & v10 (CWB `bl=0` sudah PASS di v8), sisa uji manual Camera/deep suspend/restore NV pasca SCP recovery, status `6.12` (belum dibangun/diuji ulang), dan MD5 build terbaru dirawat terpusat di [`STATUS.md`](STATUS.md) serta [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
->
-> Untuk hasil *reverse engineering* lengkap biner `.ko`, DTBO, dan `scp.img`, lihat [`SENSORHUB-RE.md`](SENSORHUB-RE.md). Untuk status uji perangkat terkini, lihat [`STATUS.md`](STATUS.md).
+> **Arsip historis (read-only).** Rencana penerapan bertahap SensorHub
+> (Tahap 1–3 dan hardening v10) sudah diterapkan di `6.18` dan di-backport
+> ke `6.12`, sehingga dokumen ini disimpan sebagai catatan implementasi per
+> file dan commit. Checklist uji yang masih terbuka, status uji terkini, dan
+> MD5 build dirawat di [`STATUS.md`](../../6.18/STATUS.md) dan
+> [`TRACKER.md` §5.11](../../6.18/TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
+
+**Cakupan arsip:** implementasi Tahap 1–3 dan hardening v10 berbasis analisis
+ulang `scp.img` (`6.291.456` B, MD5
+`a797f979ef275d15e8dbdb23727930fb`, SHA-256
+`3645e3a421a87cd773671a3b6e2685122430d4b57db0f6ad469873f500bea52e`) dan HAL
+stock `X6871-16.3.0.155SP20(OP008PF001AZ)`, diterapkan pada
+`alps-kernel_device_modules` branch `x6871-android17-6.18`
+(`964a8422777a`..`0ef1be65910c`) dan
+`alps-vendor_mediatek_kernel_modules` (`8e261b8`..`5233535`), serta
+disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`342ec9d1c97e`,
+vendor `7d7e0bd`..`b57dfb8`). Hasil *reverse engineering* lengkap biner
+`.ko`, DTBO, dan `scp.img` ada di
+[`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md).
 
 ---
 
 ## 1. Hasil Analisa Ulang (`scp.img`, Userspace HAL Stock, & Tree `6.18`)
 
 ### 1.1 Verifikasi Ulang `scp.img`
-Analisa ulang biner `scp.img` mengonfirmasi kecocokan penuh dengan [`SENSORHUB-RE.md`](SENSORHUB-RE.md):
+Analisa ulang biner `scp.img` mengonfirmasi kecocokan penuh dengan [`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md):
 
 - **Struktur partisi MKIMG:** `tinysys-scp-RV55_A` (`0x0`, `1.291.776` B / `0x13b600`, FreeRTOS `v10.1.0.1` LLVM RV55), `cert1` (`0x13b800`, `1.733` B), dan `cert2` (`0x13c0d0`, `1.047` B).
 - **Driver & sensor terdaftar di SCP:** `stk35f62_als` (`stk3bfx` + `STKLIB` `AutoK mode1` dengan `calcOLEDNoise`, tanpa `stk_max_brightness_val` sehingga fallback skala brightness = `511`), `lsm6dsvq_acc`, `lsm6dsv_temp` (`AP 71`), `dw9828` + `ois_subdev` (`AP 73`), `mmc5603`/`af6133e`, `elliptic_fusion` (`AP 80`), `anti_touch_ultrasound` (`AP 91`), `head_posture` (`AP 93`), `pickup` (`AP 99`), dan `vehicle` (`AP 104`).
 - **Handler IPI SCP:** `cmd = 4` (`calibration config`), `cmd = 12` (`transceiver debug`, menerima `len = 4` dengan log `ctrl invalid length` lalu tetap lanjut ke `stk3bfx_als_set_lcm_param`; panjang `8` B disarankan agar bebas log peringatan), `cmd = 13` (`transceiver recv host param` untuk RGB CWB ke `stk3bfx_als_set_cwb_param`), dan `cmd = 14` (no-op).
 
-### 1.2 Verifikasi Userspace HAL Stock (Menutup Prasyarat [`SENSORHUB-RE.md` §7.1](SENSORHUB-RE.md#7-keamanan-hardware-guard-wajib--urutan-porting-bertahap))
+### 1.2 Verifikasi Userspace HAL Stock (Menutup Prasyarat [`SENSORHUB-RE.md` §7.1](../../6.18/SENSORHUB-RE.md#7-keamanan-hardware-guard-wajib--urutan-porting-bertahap))
 Inspeksi langsung biner userspace dari dump firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)` memastikan prasyarat userspace terjawab:
 
 | Biner Userspace Stock | Ukuran | Temuan Simbol / String Kunci | Kebutuhan Sisi Kernel |
@@ -48,7 +64,7 @@ Inspeksi langsung biner userspace dari dump firmware stock `X6871-16.3.0.155SP20
 3. Backup & restore kalibrasi NV ALS/PS lintas SCP recovery (`sensorhub.ko` -> SCP `cmd = 4`).
 4. Under-display ALS CWB (`mediatek_drm_v1.ko` <-> `sensorhub.ko` -> SCP `cmd = 13`) beserta 3 guard keamanan wajib di DRM `v1`.
 
-**Di-skip (sesuai [`AGENTS.md`](../../AGENTS.md)):**
+**Di-skip (sesuai [`AGENTS.md`](../../../AGENTS.md)):**
 - Seluruh telemetri proprietary (`tranlog_local`, `trancare_sensor_sendData` / `libtid`, `tran_aee_notifier_call` / `tnek`, `sensorhub_cloud_engine_*`).
 - Jalur DT nonaktif di X6871 (`hall_wq`, `charger_wq`, `tran-360-als-support`, `tran-sar-debug` / `aw_sar_ps_notify`, `tran-disp-notif-support`, `tran-lcm-supplier-info-support` / `cmd = 14`).
 - Perubahan pada tree `common` (`kernel-6.18`) maupun `dtb`/`dtbo.img` stock.
@@ -89,7 +105,7 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
 
 ---
 
-## 4. Verifikasi Build & Uji Perangkat
+## 4. Verifikasi Build & Uji Perangkat (saat fase ditutup)
 
 1. **Verifikasi Build & Statis (`6.18-lts` v8, sudah lulus):**
    - Build `6.18-lts` v8 (`bc0a9b5e493d`, vendor `5233535`) menghasilkan
@@ -102,7 +118,7 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    - `tools/scan-cfi-tracepoints.py`: **0 mismatch** (`97` pasangan diperiksa dari `2.931` tracepoint pada baseline `6.18-lts`).
    - `tools/check-private-structs.py --kver 6.18`: **3/3 PASS**.
    - `checkpatch.pl`: **0 error** pada seluruh commit (`6.18` maupun `6.12`).
-   - Status uji live, status build `6.12`, dan MD5 image terbaru dicatat di [`STATUS.md`](STATUS.md).
+   - Status uji live, status build `6.12`, dan MD5 image terbaru dicatat di [`STATUS.md`](../../6.18/STATUS.md).
 2. **Uji Perangkat Bertahap:**
    - **Batch A (Tahap 1 + 2 + v4–v7) — PASS live di device (sisa uji fisik fokus/OIS pengguna):**
      modul termuat; `/proc/hf_manager` mendaftarkan `71`, `73`, `80`, `87`,
@@ -146,7 +162,8 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    aktif dengan TX sukses tanpa fail. Sisa uji: picu SCP recovery lalu cari
    log `transceiver restored 3 NV block(s) type=5`; fallback CWB gagal
    registrasi belum diuji.
-4. **Penutupan:**
+4. **Penutupan (dicatat saat arsip):**
    - Sisa penilaian manual genggam tangan oleh pengguna atas kecepatan
      fokus AF/PDAF & redaman fisik OIS serta *deep suspend* (`Asleep`) tanpa
-     USB, lalu mutakhirkan [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).
+     USB dirawat di [`STATUS.md`](../../6.18/STATUS.md) dan
+     [`TRACKER.md` §5.11](../../6.18/TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).

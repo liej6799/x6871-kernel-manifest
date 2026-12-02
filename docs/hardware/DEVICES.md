@@ -68,7 +68,7 @@ Dari sisi pengguna, hal penting yang perlu diketahui dibanding firmware bawaan:
   `Elliptic Proximity`) kini sudah di-port ke `6.18` & `6.12` serta lulus uji
   live di `6.18` (rincian RE, implementasi, dan status uji ada di
   [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md),
-  [`SENSORHUB-PLAN.md`](../6.18/SENSORHUB-PLAN.md), dan
+  [`SENSORHUB-PLAN.md` (arsip)](../archive/6.18/SENSORHUB-PLAN.md), dan
   [`STATUS.md`](../6.18/STATUS.md)).
 - **Kesehatan baterai (`battery_health`) tetap tersedia tanpa `tc,trancare`:**
   hasil *reverse engineering* biner `tc_trancare.ko` stock (`33.016` B)
@@ -112,7 +112,7 @@ dengan stock (`tc_pe5`):
 | Node | compatible | Yang memakai | Dampak | Perlu tindakan? |
 |---|---|---|---|---|
 | `frag@37/tc_trancare` | `tc,trancare` | `tc_trancare.ko` (stock, tanpa source; bergantung `transsion_tranlog.ko`) | **tidak ada pada hardware/fitur baterai** — hanya mengirim metrik charger ke telemetri `tranlog` (`device_chg_chg` / `BSP_CHARGER` / `USD_HW_CHG_CHECK`); `battery_health_percent`, `battery_health_level`, dan `tran_battery_cycle` tetap disediakan `tc_charger_framework` | **tidak (skip)** — telemetri tanpa fungsi hardware |
-| `/tran_sensor_cust` | `mediatek,tran_sensor` | `sensorhub.ko` versi Transsion | pada snapshot awal 6.12 patch belum ada; kini sudah di-port (`tran-cwb-support`, `un_als_support`, `ml_lcm_info`, brightness, restore NV) | **selesai di-port** (lihat [`SENSORHUB-PLAN.md`](../6.18/SENSORHUB-PLAN.md) & [`STATUS.md`](../6.18/STATUS.md)) |
+| `/tran_sensor_cust` | `mediatek,tran_sensor` | `sensorhub.ko` versi Transsion | pada snapshot awal 6.12 patch belum ada; kini sudah di-port (`tran-cwb-support`, `un_als_support`, `ml_lcm_info`, brightness, restore NV) | **selesai di-port** (lihat [`SENSORHUB-PLAN.md` (arsip)](../archive/6.18/SENSORHUB-PLAN.md) & [`STATUS.md`](../6.18/STATUS.md)) |
 | `frag@37/tc_adapter_control` | `transsion, adapter_control` | `tc_misc_intf.c` (`of_find_compatible_node`), `tc_basic_charger.c`, `tc_auto_test.c` | **tidak ada** — node data, konsumennya sudah ada di source kita | tidak |
 | `frag@31` | `tc_pe5` | `tc_pep50.ko` (kita build) | **tidak ada** — DT vendor menulis `tc_pe5` tanpa koma, sedangkan driver (stock maupun source kita) mencocokkan `tc,pe5`; jadi perilakunya sama dengan stock | tidak |
 | `frag@73` | `mediatek,md1_sim1_hot_plug_eint-eint` | eint controller (`mediatek,eint`) | **tidak ada** — node anak EINT, ditangani induknya | tidak |

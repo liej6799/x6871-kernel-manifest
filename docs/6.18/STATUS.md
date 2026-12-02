@@ -105,7 +105,7 @@ Diperbarui: 2026-12-02 (UTC)
   **kecepatan fokus PDAF/AF dan stabilisasi fisik OIS** di Camera, serta
   *deep suspend* penuh (`Asleep`) tanpa kabel USB.
   Lihat [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
-  dan [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md).
+  dan [`SENSORHUB-PLAN.md` (arsip)](../archive/6.18/SENSORHUB-PLAN.md).
 - **SensorHub hardening v10 (`14239d347358`, `0866ffd4ec29`, `0ef1be65910c`):**
   **PASS live parsial (2 Des 2026).** `/proc/tran_sensor_stats` dan
   `/proc/hf_manager_stats` aktif; HWC ioctl valid `ret=0`, length invalid
@@ -382,9 +382,9 @@ cd "$HOME/x6871-kernel-manifest"
 - [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 pada modul OOT
 - [`API-AUDIT.md`](API-AUDIT.md) — audit perubahan semantik API 6.13–6.18 dan scan KCFI
 - [`SENSORHUB-RE.md`](SENSORHUB-RE.md) — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) dan kelayakan porting X6871
-- [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md) — rencana penerapan bertahap `sensorhub` Transsion, verifikasi userspace HAL stock, dan guard CWB `mediatek_drm_v1`
 - [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md) — arsitektur & panduan Single Boot Image `6.18-lts` (metode standar built-in `initramfs_last`, loader 2-fase in-kernel, dan batas `preloader`/`lk`)
 - [`PMX110-REFERENCE.md`](../archive/6.18/PMX110-REFERENCE.md) — arsip referensi biner `.ko` OPPO PMX110 (MediaTek 6.18, Fase 2)
 - [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md) — patch policy SELinux `firmware_load`
 - [`PLAN-INITIAL.md`](../archive/6.18/PLAN-INITIAL.md) — arsip rencana awal Fase 0–5
 - [`BRINGUP-LOG.md`](../archive/6.18/BRINGUP-LOG.md) — arsip kronologi bringup `test1`–`test13`, analisa MIUMPU/APU, dan regresi audio DPCM
+- [`SENSORHUB-PLAN.md`](../archive/6.18/SENSORHUB-PLAN.md) — arsip rencana & catatan penerapan bertahap `sensorhub` Transsion (Tahap 1–3, hardening v10)

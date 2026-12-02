@@ -21,7 +21,7 @@ Tiga hal yang menentukan prosedur:
 
 1. **Pembagian modul di X6871:**
    - `vendor_boot` memuat modul first-stage dan recovery. Pada 6.12 ada 222 modul, pada 6.18 ada 221.
-   - `vendor_dlkm` dan `odm_dlkm` memuat 266 modul (209 + 57). Modul GKI yang dilindungi tanda tangan tidak disertakan.
+   - `vendor_dlkm` dan `odm_dlkm` saat ini memuat 267 modul (210 + 57, termasuk `elliptic-ultrasound.ko`; build referensi `v19-kmi6` memuat 266 = 209 + 57). Modul GKI yang dilindungi tanda tangan tidak disertakan.
 2. **Kecocokan modul diukur dari simbol dan CRC, bukan release string.** Build memakai `CONFIG_MODVERSIONS`. Modul tetap bisa dimuat selama simbol dan CRC-nya cocok, meskipun string `vermagic` berbeda. Pakai pasangan image dari generasi KMI yang sama.
 3. **Build modul tidak menghasilkan DTB atau DTBO.** DTB diambil dari base recovery (OrangeFox/TWRP), dan `dtbo.img` bawaan perangkat dipakai apa adanya.
 
@@ -266,7 +266,7 @@ Hal berikut **bukan** bug:
 - **`modules.load` 165 entri dan `modules.load.recovery` 216 entri (`215` di 6.18 karena `mkp.ko` dihapus).** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
 - **`mtk-socinfo.ko` ada dua kali** (di `kernel/` dan `extra/`). Skrip sengaja memilih salinan `kernel/`, karena itu yang sudah terbukti boot.
 - **Staging KMI 6 berisi 553 file / 552 nama unik** setelah pemangkasan. Daftar 222 modul `vendor_boot` dikunci oleh `tools/recovery-modules.txt`, bukan dari nama stock.
-- **Set runtime 6.18-lts memuat 487 modul** = 221 `vendor_boot` + 209 `vendor_dlkm` + 57 `odm_dlkm`; staging penuh berisi 548 `.ko` (`547` unik pada pin `c22205f6c5bc`; 546 `.ko` pada baseline `r13`). Angka ini berbeda dari 6.12 karena profil dan daftar modulnya berbeda.
+- **Set runtime 6.18-lts memuat 488 modul** = 221 `vendor_boot` + 210 `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + 57 `odm_dlkm`; staging penuh berisi 549 `.ko` pada v5+ (`548` pada pin `c22205f6c5bc` v0–v4; 546 `.ko` pada baseline `r13`). Angka ini berbeda dari build referensi 6.12 (`v19-kmi6`) karena profil dan daftar modulnya berbeda.
 - **DTB dari base recovery dan DTBO bawaan** dipakai apa adanya. Jika driver melaporkan properti Device Tree yang tidak dikenal, cek apakah properti itu cocok dengan driver yang dibangun.
 - **API hardware baru** di `clk-common`, `tran_ldo`, dan `tran_usb_ctrl`. Pantau probe-nya.
 

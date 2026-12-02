@@ -1,5 +1,5 @@
 #!/bin/bash
-# [HISTORIS — sudah ter-commit di alps-kernel_device_modules-6.12 branch x6871-android16-6.12]
+# [HISTORIS — sudah ter-commit di alps-kernel_device_modules branch x6871-android16-6.12]
 # Salin modul Transsion yang mandiri dari donor mt6897 ke tree kernel.
 # Jalankan dari root workspace, setelah `setup.sh`.
 #

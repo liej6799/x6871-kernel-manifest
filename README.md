@@ -20,9 +20,9 @@ Jika Anda ingin kernel yang paling banyak diuji di perangkat, pakai **6.18-lts**
 **6.18-lts** sudah boot ke Android dan TWRP, dan dipakai sebagai perangkat harian oleh maintainer. Fitur yang sudah berfungsi:
 
 - TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio
-- Kamera foto dan rekam video 1080p
+- Kamera foto dan rekam video 1080p, baca OTP/OIS kamera
 - Pemutaran video H.264, VP8, VP9, dan AV1
-- Sensor suhu, layar sentuh
+- Sensor suhu, layar sentuh, SensorHub (kompensasi ALS OLED dan Elliptic Proximity)
 
 **6.12** pernah boot ke Android dan TWRP dengan GKI resmi `android16-6.12-2026-09_r16` (`6.12.92`) pada build sebelum penyamaan commit. Fitur yang tercatat berfungsi pada build tersebut:
 

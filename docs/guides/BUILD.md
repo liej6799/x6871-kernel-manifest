@@ -127,7 +127,7 @@ cp "$manifest/local_manifest-6.18-lts.xml" .repo/local_manifests/zz-x6871-6.18-l
 repo sync -j16
 KVER=6.18 "$manifest/setup.sh"
 
-# Build staging penuh (548 .ko / 547 unik; 487 modul masuk set runtime)
+# Build staging penuh (549 .ko / 548 unik pada v5+; 488 modul masuk set runtime)
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" user
 # Build GKI lokal
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
@@ -228,7 +228,7 @@ Untuk port berikutnya:
 - Pakai `=m` untuk implementasi modular dan `IS_ENABLED()` jika kode harus aktif untuk `y` maupun `m`.
 - Setelah pindah versi, cek `.config` akhir. Kconfig bisa membuang opsi jika dependensinya tidak terpenuhi.
 
-Validasi 6.12 (`user`, KMI 6): 553 file staging, 419 file flat; 488 modul di tiga image lulus 8 pemeriksaan `verify-kmi-abi.py`. Profil 6.18 memakai angka berbeda: staging 548 `.ko` (`547` unik pada `6.18-lts` pin `c22205f6c5bc`; 546 `.ko` pada baseline `r13`), dengan 487 modul runtime. Status per profil KMI 5/KMI 6 ada di [STATUS.md](../6.18/STATUS.md).
+Validasi 6.12 (`user`, KMI 6, build `v19-kmi6`): 553 file staging, 419 file flat; 488 modul di tiga image lulus 8 pemeriksaan `verify-kmi-abi.py`. Profil 6.18 memakai angka berbeda: staging 549 `.ko` pada v5+ (`548` pada pin `6.18-lts` awal `c22205f6c5bc`; 546 `.ko` pada baseline `r13`), dengan 488 modul runtime (`221` + `210` + `57`, termasuk `elliptic-ultrasound.ko`). Status per profil KMI 5/KMI 6 ada di [STATUS.md](../6.18/STATUS.md).
 
 ### Build baseline MTK tanpa driver X6871
 
@@ -258,7 +258,7 @@ Langkah ini mengganti tree `kernel_device_modules-6.12` dengan baseline MTK. Man
 | Modul stock di firmware | 237 (`vendor_boot`) dan 288 (`vendor_dlkm` + `odm_dlkm`) |
 | Nama stock `vendor_boot` yang tidak ada di build | 20 |
 | Modul recovery `vendor_boot` | 222 |
-| Modul DLKM | 266 (209 `vendor_dlkm` + 57 `odm_dlkm`) |
+| Modul DLKM | 266 pada build `v19-kmi6` (209 `vendor_dlkm` + 57 `odm_dlkm`); daftar `tools/dlkm/` saat ini 267 (210 + 57, ditambah `elliptic-ultrasound.ko`) |
 | Target build | `//kernel_device_modules-6.12:mgk_64_k612_customer_modules_install.user` |
 | Build terakhir | Sukses, 2026-11-22 |
 | Runtime (`v19-kmi6`) | Lulus boot di GKI resmi KMI 6 sebelum penyamaan commit; status terkini lihat [STATUS.md](../6.18/STATUS.md) |

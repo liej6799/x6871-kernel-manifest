@@ -1,6 +1,6 @@
 # Patch SELinux `firmware_load` untuk Kernel 6.18
 
-Diperbarui: 2026-11-30
+Diperbarui: 2026-12-02
 
 Ada dua jalur yang bisa dipakai:
 
@@ -64,9 +64,7 @@ Yang dilakukan patch:
 
 | File | Perubahan |
 |---|---|
-| `security/selinux/hooks.c` | Pemeriksaan `firmware_load` dilewati untuk pembacaan firmware kernel dan fallback loader, seperti perilaku 6.12. |
-| `security/selinux/ss/services.c` | Helper untuk membedakan permission yang tidak dikenal dari permission yang ada tetapi ditolak policy. |
-| `security/selinux/include/security.h` | Deklarasi helper tersebut. |
+| `security/selinux/hooks.c` | Pemeriksaan `SYSTEM__FIRMWARE_LOAD` pada `selinux_kernel_read_file()` (`READING_FIRMWARE`) dan `selinux_kernel_load_data()` (`LOADING_FIRMWARE`) dilewati, seperti perilaku 6.12. Pemeriksaan modul, policy, kexec, dan sertifikat tetap tidak berubah. |
 
 Artinya firmware yang dibaca kernel tidak lagi dihalangi oleh permission
 `firmware_load`, baik policy belum mendefinisikannya maupun mendefinisikannya

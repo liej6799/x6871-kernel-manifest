@@ -1,5 +1,5 @@
 #!/bin/bash
-# [HISTORIS — sudah ter-commit di alps-kernel_device_modules-6.12 branch x6871-android16-6.12]
+# [HISTORIS — sudah ter-commit di alps-kernel_device_modules branch x6871-android16-6.12]
 # Pasang fondasi charger Transsion: tc_charger_class, tc_adapter_class,
 # tc_algorithm_class, tc_misc_intf (+ tc_common_class dari script lain).
 # Jalankan dari root workspace. Lihat docs/archive/6.12/PLAN.md §6.2d.

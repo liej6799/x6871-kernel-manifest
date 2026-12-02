@@ -156,9 +156,10 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
 
 - **Jangan pakai `/tmp`** — gunakan `~/tmp` / `$TMPDIR`.
 - **Tree GKI (`kernel-6.12` / `common`) tidak boleh diedit** untuk adaptasi
-  modul atau KMI (pengecualian sementara hanya patch SHA-gated
-  `patches/common-6.18-blk-plug-invalidate-ts.patch` pada profil uji `6.18-lts`
-  lewat `setup.sh` hingga upstream fix masuk).
+  modul atau KMI (pengecualian sementara hanya dua patch SHA-gated pada profil
+  uji `6.18-lts` lewat `setup.sh`:
+  `patches/common-6.18-blk-plug-invalidate-ts.patch` dan
+  `patches/common-6.18-selinux-firmware-load-compat.patch`).
 - **Wajib lulus 8/8 `tools/verify-kmi-abi.py`** sebelum uji/rilis; jangan
   memasukkan modul GKI terproteksi (`CONFIG_MODULE_SIG_PROTECT`) ke
   `vendor_boot`, `vendor_dlkm`, atau `odm_dlkm`.
@@ -252,6 +253,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/6.18/COMMIT-AUDIT.md` — audit statis commit modul OOT (`P0`–`P3`)
   - `docs/6.18/API-AUDIT.md` — audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/6.18/SENSORHUB-RE.md` — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) & kelayakan porting X6871
+  - `docs/6.18/SENSORHUB-PLAN.md` — rencana penerapan bertahap `sensorhub` Transsion, verifikasi HAL stock, dan guard CWB `mediatek_drm_v1`
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji
   - `docs/guides/SELINUX-6.18.md` — patch SELinux `firmware_load` untuk boot 6.18

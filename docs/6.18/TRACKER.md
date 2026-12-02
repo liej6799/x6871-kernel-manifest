@@ -917,8 +917,9 @@ uji ke [`STATUS.md`](STATUS.md).
 Proximity`, CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`), OIS (`dw9828` +
 SCP `700 MHz`), dan siklus CWB `bl=0`; sisa uji fisik fokus/OIS pengguna.**
 Build hardening v10 (diagnostik NV/CWB/HWC + guard CWB) sudah compile/ABI
-PASS dan menunggu uji live. Status uji terpusat dan MD5 build terbaru
-dirawat di [`STATUS.md`](STATUS.md).
+PASS dan **PASS live parsial**: stats, HWC ioctl, state monitor, dan CWB
+sehat; restore NV setelah SCP recovery belum dipicu. Status uji terpusat dan
+MD5 build terbaru dirawat di [`STATUS.md`](STATUS.md).
 
 #### Fix yang sudah diterapkan (v1–v3)
 
@@ -1358,19 +1359,36 @@ Build v10 (`0ef1be65910c` + vendor `0f7a30c`) lulus `8/8`
 dan `kernel_dirty_files=0`. Artefak: `vendor_boot`
 `aaaec5e73459a4cef91f59b1435a81af`, `vendor_dlkm`
 `9af8c5da91e3bbaed9fd09681f00d50d`, `odm_dlkm`
-`06ff802d6247f783706b1ef7847cca12`. **Belum diuji live di perangkat.**
+`06ff802d6247f783706b1ef7847cca12`.
+
+Uji live 2 Des 2026 pada perangkat yang menjalankan v10:
+
+- `/proc/tran_sensor_stats`: `probed=1 brightness=1 cwb=1 ml_als=1 nv=1/3`,
+  ALS aktif, `brightness_tx`/`cwb_rgb_tx` sukses tanpa fail,
+  `cwb_enable ok=1 fail=0 active=1`, `nv_store=3`, `nv_restore ok=0`.
+- `/proc/hf_manager_stats`: HWC CWB `calls=9 ok=6 fail=3` (3 fail adalah uji
+  length invalid yang memang ditolak `-EINVAL`), state monitor
+  `init=6/6 poll=6/6/0 stop=6/6 destroy=6/6 report=1 last=1`.
+- Uji ioctl userspace: HWC valid `ret=0`; HWC `length=2` `-EINVAL`; state
+  monitor init/poll/stop/destroy `ret=0` dan hasil poll
+  `type=5 state=1`.
+- `/proc/rgb_screeninfo` live `5:117:91:78`; `dmesg` tanpa
+  `cmdq_sec_pkt_wait_complete`, `hung_task`, `UBSAN`, `Oops`,
+  `invalid cwb`, maupun `WARNING: CPU`.
+- **Belum diuji:** restore NV `cmd=4` pasca SCP recovery (`nv_restore=0`)
+  dan fallback CWB saat registrasi ROI gagal.
 
 #### Belum terverifikasi penuh & uji berikutnya
 
 1. **Uji genggam tangan pengguna pada Camera:** verifikasi subjektif kecepatan
    fokus PDAF/AF dan efek redaman fisik OIS saat digerakkan dengan tangan.
 2. **Deep suspend penuh (`Asleep`) tanpa kabel USB** pada CWB.
-3. **Uji live build v10:** baca `/proc/tran_sensor_stats` dan
-   `/proc/hf_manager_stats`; paksa SCP recovery lalu pastikan muncul
-   `transceiver restored 3 NV block(s) type=5`; jalankan state monitor +
-   ioctl HWC `0x4008610b`; ulangi uji CWB RGB, layar mati/AOD, dan pastikan
-   tidak ada regresi `hung_task`/flood log. Status ringkas dan MD5 terbaru
-   dirawat di [`STATUS.md`](STATUS.md).
+3. **Sisa uji live build v10:** paksa SCP recovery lalu pastikan muncul
+   `transceiver restored 3 NV block(s) type=5` dan counter
+   `nv_restore` naik; uji fallback CWB saat ROI registrasi gagal; ulangi
+   CWB RGB, layar mati/AOD, dan pastikan tidak ada regresi
+   `hung_task`/flood log. Status ringkas dan MD5 terbaru dirawat di
+   [`STATUS.md`](STATUS.md).
 
 ### 5.12 Kamera makro/depth `gc02m3*`: gambar terbalik 180 derajat
 

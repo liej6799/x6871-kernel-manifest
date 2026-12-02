@@ -34,10 +34,9 @@ Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>
  kernel/module/Kconfig             |  12 +
  kernel/module/Makefile            |   1 +
  kernel/module/internal.h          |  17 ++
- kernel/module/main.c              |  62 ++++-
- kernel/module/x6871_single_boot.c | 431 ++++++++++++++++++++++++++++++
- 5 files changed, 514 insertions(+), 9 deletions(-)
- create mode 100644 kernel/module/x6871_single_boot.c
+ kernel/module/main.c              |  62 +++++-
+ kernel/module/x6871_single_boot.c | 449 ++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 532 insertions(+), 9 deletions(-)
 
 diff --git a/kernel/module/Kconfig b/kernel/module/Kconfig
 index 8376a75b5d889..fd0eee4e5c1bf 100644
@@ -211,10 +210,10 @@ index e9e5a07ca550e..9fbb9664e33a9 100644
  /* Keep in sync with MODULE_FLAGS_BUF_SIZE !!! */
 diff --git a/kernel/module/x6871_single_boot.c b/kernel/module/x6871_single_boot.c
 new file mode 100644
-index 0000000000000..aa88c08a6cda1
+index 0000000000000..72a8fa2173f5f
 --- /dev/null
 +++ b/kernel/module/x6871_single_boot.c
-@@ -0,0 +1,431 @@
+@@ -0,0 +1,449 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Two-phase single-boot DLKM loader for X6871 (MT6895).
@@ -243,6 +242,7 @@ index 0000000000000..aa88c08a6cda1
 +#include <linux/slab.h>
 +#include <linux/string.h>
 +#include <linux/vmalloc.h>
++#include <uapi/linux/magic.h>
 +#include "internal.h"
 +
 +#define X6871_MOD_DIR		"/lib/modules"
@@ -384,19 +384,35 @@ index 0000000000000..aa88c08a6cda1
 +	}
 +}
 +
-+static bool vendor_firmware_ready(u64 waited_ms)
++static bool path_on_real_fs(const char *pathname, unsigned long *sb_magic)
 +{
 +	struct path p;
++	unsigned long magic;
 +
-+	if (!kern_path("/vendor/firmware/conninfra.cfg", LOOKUP_FOLLOW, &p)) {
-+		path_put(&p);
++	if (kern_path(pathname, LOOKUP_FOLLOW, &p))
++		return false;
++	magic = p.dentry->d_sb->s_magic;
++	path_put(&p);
++	if (magic == RAMFS_MAGIC || magic == TMPFS_MAGIC)
++		return false;
++	if (sb_magic)
++		*sb_magic = magic;
++	return true;
++}
++
++/*
++ * Recovery/OrangeFox vendor_boot ramdisks can embed a /vendor/firmware copy in
++ * rootfs/tmpfs before Android first-stage init switches root and mounts the
++ * real /vendor and /odm partitions. Require a non-ramfs/non-tmpfs superblock
++ * (e.g. erofs/ext4) so Phase 2 never races ahead of /vendor mount.
++ */
++static bool vendor_firmware_ready(u64 waited_ms, unsigned long *sb_magic)
++{
++	if (path_on_real_fs("/vendor/firmware/conninfra.cfg", sb_magic) &&
++	    path_on_real_fs("/odm", NULL))
 +		return true;
-+	}
-+	if (waited_ms >= 2000 &&
-+	    !kern_path("/vendor/firmware", LOOKUP_FOLLOW, &p)) {
-+		path_put(&p);
++	if (waited_ms >= 2000 && path_on_real_fs("/vendor/firmware", sb_magic))
 +		return true;
-+	}
 +	return false;
 +}
 +
@@ -406,27 +422,28 @@ index 0000000000000..aa88c08a6cda1
 +	struct x6871_stashed_mod *m, *tmp;
 +	u64 t0 = now_ms(), waited = 0;
 +	unsigned int loaded = 0, existed = 0, failed = 0;
++	unsigned long sb_magic = 0;
 +	bool ready = false;
 +
 +	while (waited < X6871_VENDOR_TIMEOUT_MS) {
-+		if (vendor_firmware_ready(waited)) {
++		if (vendor_firmware_ready(waited, &sb_magic)) {
 +			ready = true;
 +			break;
 +		}
-+		msleep(50);
++		msleep(25);
 +		waited = now_ms() - t0;
 +	}
 +
 +	if (!ready) {
-+		pr_err("x6871_modload: stage2 timeout waiting for /vendor/firmware (%llu ms)\n",
++		pr_err("x6871_modload: stage2 timeout waiting for real /vendor/firmware (%llu ms)\n",
 +		       waited);
 +		free_stashed_list(stash);
 +		kfree(stash);
 +		return 0;
 +	}
 +
-+	pr_info("x6871_modload: stage2 starting after %llu ms (/vendor/firmware ready)\n",
-+		waited);
++	pr_info("x6871_modload: stage2 starting after %llu ms (/vendor/firmware ready, sb=0x%lx)\n",
++		waited, sb_magic);
 +	t0 = now_ms();
 +
 +	list_for_each_entry_safe(m, tmp, stash, list) {
@@ -646,6 +663,3 @@ index 0000000000000..aa88c08a6cda1
 +
 +	return err;
 +}
--- 
-2.43.0
-

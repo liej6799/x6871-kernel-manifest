@@ -29,7 +29,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
 | §5.11 | SensorHub Transsion — uji live & follow-up | v3–v8 **PASS di device** untuk CWB RGB/ALS OLED (R/B `[B, G, R]`, `/proc/rgb_screeninfo` `0666` `5:R:G:B`, siklus `bl=0`), **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; hardening v10 **PASS live parsial** (`stats`/HWC/state monitor/CWB); sisa uji fisik fokus/OIS, deep suspend, & restore NV pasca SCP recovery ([`STATUS.md`](STATUS.md)) |
-| §5.12 | Kamera makro/depth `gc02m3*` | Paritas `0x0101=0x03` & `IMAGE_HV_MIRROR` sesuai biner stock pada `gc02m3macro_mipi_raw` + sibling `gc02m3_mipi_raw` (`0f7a30c` / `6.12` `78ddc2f`); compile & `8/8` ABI PASS, menunggu uji live ([`STATUS.md`](STATUS.md)) |
+| §5.12 | Kamera makro/depth `gc02m3*` | Paritas `0x0101=0x03` & `IMAGE_HV_MIRROR` sesuai biner stock pada `gc02m3macro_mipi_raw` + sibling `gc02m3_mipi_raw` (`0f7a30c` / `6.12` `78ddc2f`); compile & `8/8` ABI PASS, sudah diuji live ([`STATUS.md`](STATUS.md)) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -1447,7 +1447,8 @@ imgsensor 2-0010: [sensor3][gc02m3macro_mipi_raw][dump_perframe_info]
   **`x6871-android16-6.12`** (`78ddc2f1e6fe`, `Fixes: 346936e55df7`):
   mengubah `0x0101` dari `0x00` ke `0x03` dan `.mirror = IMAGE_HV_MIRROR`
   pada `gc02m3macro_mipi_raw` dan `gc02m3_mipi_raw`.
-- Hasil verifikasi dan status uji live dirawat di [`STATUS.md`](STATUS.md).
+- **Uji live:** fix sudah diuji di perangkat dan orientasi makro/depth
+  normal; status uji terkini dirawat di [`STATUS.md`](STATUS.md).
 
 ## 6. Error Minor/Rendah
 

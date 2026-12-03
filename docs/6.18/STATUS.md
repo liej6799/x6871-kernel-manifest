@@ -5,7 +5,7 @@ Diperbarui: 2026-12-03 (UTC)
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
 - Analisis akar masalah, bukti log, commit fix, dan *known limitation*: [`TRACKER.md`](TRACKER.md)
-- Audit statis commit modul OOT (`P0`–`P3` dan batch pasca-hang): [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md)
+- Audit statis commit modul OOT (`P0`–`P2`, P3 ditutup, dan batch pasca-hang): [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md)
 - Syarat SELinux `firmware_load` untuk boot sistem 6.18: [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md)
 - Kronologi bringup `test1`–`test13` dan analisa yang sudah ditutup: [`BRINGUP-LOG.md`](../archive/6.18/BRINGUP-LOG.md)
 

@@ -229,23 +229,14 @@ Untuk port berikutnya:
 
 Validasi 6.12 (`user`, KMI 6, build `v19-kmi6`): 553 file staging, 419 file flat; 488 modul di tiga image lulus 8 pemeriksaan `verify-kmi-abi.py`. Profil 6.18 memakai angka berbeda: staging 549 `.ko` pada v5+ (`548` pada pin `6.18-lts` awal `c22205f6c5bc`; 546 `.ko` pada baseline `r13`), dengan 488 modul runtime (`221` + `210` + `57`, termasuk `elliptic-ultrasound.ko`). Status per profil KMI 5/KMI 6 ada di [STATUS.md](../6.18/STATUS.md).
 
-### Build baseline MTK tanpa driver X6871
+### Build baseline MTK generik (tidak lagi didukung)
 
-Pakai langkah ini hanya untuk memverifikasi baseline MTK. Workspace baseline harus terpisah dari workspace port dan sudah di-sync dengan `local_manifest.xml`; contoh di bawah memakai root `~/x6871-mtk-baseline/kernel`.
-
-```bash
-~/x6871-kernel-manifest/scripts/reproduce-cleanup.sh ~/kernel-kernel_device_modules-6.12
-
-cd ~/x6871-mtk-baseline/kernel/kernel_device_modules-6.12
-git fetch ~/kernel-kernel_device_modules-6.12 mtk-base-latest
-git checkout -B mtk-base-latest FETCH_HEAD
-cd ..
-
-~/x6871-kernel-manifest/setup.sh
-OVERLAYS="" ~/x6871-kernel-manifest/build.sh user
-```
-
-Langkah ini mengganti tree `kernel_device_modules-6.12` dengan baseline MTK. Manifest vendor tidak berubah. Untuk SoC lain, atur `PLATFORM` (default `mt6895`).
+Repo ini hanya membangun target **X6871** lewat allowlist
+`kernel_device_modules-<KVER>/kernel/kleaf/x6871_modules.bzl`. Baseline MTK
+generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` untuk SoC lain)
+**tidak lagi dibangun, diuji, maupun didukung**; hasilnya bukan bagian rilis
+dan tidak boleh dipakai untuk menilai regresi X6871. Langkah baseline lama
+sengaja tidak lagi didokumentasikan di sini.
 
 ## Status ringkas 6.12
 

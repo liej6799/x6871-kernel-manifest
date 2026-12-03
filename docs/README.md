@@ -4,7 +4,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 
 ## Panduan Operasional (`guides/`)
 
-- [BUILD.md](guides/BUILD.md) — lingkungan workspace, `X6871.config`, perintah build 6.12 & 6.18, baseline MTK, repack `vendor_boot`/DLKM, setup patch zstd `Android_boot_image_editor`, catatan referensi KMI 7, profil uji 6.18-lts, serta aturan keras build.
+- [BUILD.md](guides/BUILD.md) — lingkungan workspace, `X6871.config`, perintah build 6.12 & 6.18 (hanya target X6871), repack `vendor_boot`/DLKM, setup patch zstd `Android_boot_image_editor`, catatan referensi KMI 7, profil uji 6.18-lts, serta aturan keras build.
 - [FLASH-AND-TEST.md](guides/FLASH-AND-TEST.md) — komposisi artefak 6.18-lts & 6.12, prosedur repack/flash & rollback, checklist subsistem, dan debugging `modules.dep`.
 - [SELINUX-6.18.md](guides/SELINUX-6.18.md) — patch kompatibilitas kernel `firmware_load` otomatis untuk profil `6.18-lts`, plus prosedur patch policy untuk kernel 6.18 lain.
 

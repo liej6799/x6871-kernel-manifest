@@ -9,6 +9,9 @@
 #   ./scripts/reproduce-cleanup.sh [dir-tujuan]
 #
 # Butuh: git, python3, ~3 GB disk.
+#
+# Legacy: baseline MTK generik tidak lagi dibangun/diuji; skrip ini disimpan
+# sebagai referensi historis.
 set -e
 
 DEST=${1:-kernel-kernel_device_modules-6.12}

@@ -155,6 +155,11 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
 ## 6. Build, GKI, DTB/DTBO, dan image
 
 - **Jangan pakai `/tmp`** — gunakan `~/tmp` / `$TMPDIR`.
+- **Build hanya target X6871:** seluruh build, repack, dan validasi memakai
+  allowlist `kernel_device_modules-<KVER>/kernel/kleaf/x6871_modules.bzl`.
+  Baseline MTK generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM`
+  SoC lain) tidak lagi dibangun, diuji, atau didukung; hasilnya bukan bagian
+  rilis dan tidak dipakai menilai regresi X6871.
 - **Tree GKI (`kernel-6.12` / `common`) tidak boleh diedit** untuk adaptasi
   modul atau KMI (pengecualian sementara hanya satu patch SHA-gated pada
   profil uji `6.18-lts` lewat `setup.sh`:
@@ -249,7 +254,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/README.md` — peta/indeks dokumentasi
   - `docs/6.18/STATUS.md` — sumber tunggal status uji terkini, MD5 build rujukan, checklist item terbuka, dan perintah kerja 6.18
   - `docs/6.18/TRACKER.md` — analisis akar masalah, bukti log, commit fix, dan *known limitation* 6.18
-  - `docs/6.18/COMMIT-AUDIT.md` — audit statis commit modul OOT (`P0`–`P3`)
+  - `docs/6.18/COMMIT-AUDIT.md` — audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
   - `docs/6.18/API-AUDIT.md` — audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/6.18/SENSORHUB-RE.md` — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) & kelayakan porting X6871
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)

@@ -6,16 +6,17 @@
 #   KVER=6.18 ./build.sh user               # profil 6.18 default (GKI common, KMI 5)
 #   KVER=6.18 ./build.sh gki                # build lokal boot-lz4.img + system_dlkm 6.18
 #   ./build.sh userdebug                    # userdebug, mt6895, overlay X6871
-#   OVERLAYS="" ./build.sh user             # tanpa overlay (untuk baseline MTK murni)
-#   PLATFORM=mt6991 ./build.sh user         # override SoC target
+#   OVERLAYS="" ./build.sh user             # legacy; baseline MTK tidak didukung
+#   PLATFORM=mt6991 ./build.sh user         # legacy; hanya X6871 yang didukung
 #
 # OVERLAYS: nama file di kernel_device_modules-<KVER>/kernel/configs/,
 # dipisah spasi. Default: entry_level_legacy.config X6871.config
-# (set OVERLAYS="" untuk menonaktifkan). Lihat docs/guides/BUILD.md.
+# (legacy; hanya target X6871 yang didukung). Lihat docs/guides/BUILD.md.
 #
+# Build yang didukung hanya target X6871 (allowlist x6871_modules.bzl).
+# Baseline MTK generik hanya catatan historis, tidak lagi dibangun/diuji.
 # Output terverifikasi 6.12:
 #   - Port X6871 (x6871-android16-6.12, KMI 6): 553 file staging (552 unik), 419 .ko flat (413 target OOT X6871)
-#   - Baseline MTK murni (mtk-base-latest, OVERLAYS=""): 1.401 .ko, 0 error
 #
 # Tiga hal yang wajib, semuanya dari build.sh MTK/Samsung asli:
 #   --allow_ddk_unsafe_headers=1

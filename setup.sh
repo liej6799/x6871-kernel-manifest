@@ -111,7 +111,7 @@ fi
 # 20 grup module tidak dipublikasikan Motorola dan tidak ada di donor OPPO.
 # Kalau labelnya dibiarkan, Bazel gagal "no such package".
 # Branch port x6871-android16-6.12 sudah bersih; langkah ini hanya mengubah
-# mgk_64.bzl bila masih ada label tak tersedia (mis. baseline mtk-base-latest).
+# mgk_64.bzl bila masih ada label tak tersedia.
 MODS='afs_core_cus|afs_core_int|cpufreq_cus|cpufreq_int|fpsgo_cus|fpsgo_int|game_cus|game_int|gpio_sap_ctrl|met_drv_secure_v3|msync2_frd_cus|msync2_frd_int|mtk_input|perf_common_cus|perf_common_int|sched_int|task_turbo_cus|task_turbo_int|thinmd_exception|wwan'
 
 if grep -qE "//vendor/mediatek/kernel_modules/($MODS)([/:])" "$F"; then

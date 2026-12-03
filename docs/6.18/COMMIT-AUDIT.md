@@ -1,8 +1,8 @@
 # Audit Commit Awal 6.12 & Bringup 6.18 pada Repo Modul OOT
 
-Diperbarui: 2026-11-30 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan
+Diperbarui: 2026-12-03 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan; temuan P3 ditutup
 
-> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta batch `spmi-mtk-pmif`/`tc_gauge` dan 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`, [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Temuan `P3` (modul tidak aktif) masih berupa rencana. Untuk **status uji perangkat terkini dan checklist item belum terverifikasi**, lihat [`STATUS.md`](STATUS.md); daftar analisis log ada di [`TRACKER.md`](TRACKER.md) dan audit API 6.13–6.18 di [`API-AUDIT.md`](API-AUDIT.md).
+> Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta batch `spmi-mtk-pmif`/`tc_gauge` dan 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`, [`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Temuan `P3` (modul tidak aktif) **ditutup (won't fix)** karena build hanya target X6871; modul tersebut tidak pernah dibangun atau dimuat. Untuk **status uji perangkat terkini dan checklist item belum terverifikasi**, lihat [`STATUS.md`](STATUS.md); daftar analisis log ada di [`TRACKER.md`](TRACKER.md) dan audit API 6.13–6.18 di [`API-AUDIT.md`](API-AUDIT.md).
 
 ## Kebijakan & Ringkasan
 
@@ -15,7 +15,7 @@ Diperbarui: 2026-11-30 (UTC) — Batch 1–4, follow-up review, tiga fix uji liv
 | **P0 — Crash / Panic / Korupsi Memori (Aktif)** | 6 | Wajib dibenahi lebih dulu (Wi-Fi Hotspot/hrtimer, DMA-BUF debug, MML V4L2, `task_turbo`, `pmic_lvsys_notify`) |
 | **P1 — Bug Fungsional / ABI / Race / Leak (Aktif)** | 11 | UFS refcount/vops, EEVDF `balance.c`, DPE `kzalloc`, `tran-led-core`, `tc_tfcp_ta`/`pca_tfcp_ta`, Goodix IRQ wake, `mtk_vcodec_util`, `tkv`, `perf_common_v`, `tran_extcon_usb`, `leds-aw22xxx` & `tran_fp` |
 | **P2 — Gap Backport 6.12 & Cleanup Layak (Aktif)** | 2 + 6 | 2 fix 6.18 yang berlaku di `6.12` (`met_drv_v3` `pm_qos`, `mtk-vcodec` `dma_buf_vunmap_unlocked`) + 6 cleanup sisa debug/guard |
-| **P3 — Cacat Nyata di Modul Tidak Aktif (Opsional)** | 6 | Modul tidak dibangun di `x6871_modules.bzl` (`afs_common_utils`, `mtk-aie` `53`, `drivers/trusty`, `mtk_iommu_v1`, `synaptics_dsx`) |
+| **P3 — Cacat Nyata di Modul Tidak Aktif (Ditutup)** | 6 (ditutup) | Modul tidak dibangun di `x6871_modules.bzl` (`afs_common_utils`, `mtk-aie` `53`, `drivers/trusty`, `mtk_iommu_v1`, `synaptics_dsx`); build hanya target X6871, sehingga tidak ada jalur yang memuatnya |
 | **Skip / Sudah Bersih** | — | Sejarah commit lama, konversi CRLF→LF, kosmetik minor, dan subsistem aktif yang sudah bersih |
 
 ## Baseline Audit
@@ -347,9 +347,14 @@ Verifikasi build & keamanan ABI `6.18` (`ce7029e8c275`):
 
 ---
 
-## 4. Prioritas P3 — Cacat Nyata di Modul Tidak Aktif X6871 (Opsional)
+## 4. Prioritas P3 — Cacat Nyata di Modul Tidak Aktif X6871 (Ditutup)
 
-Modul berikut **tidak** termasuk dalam `x6871_modules.bzl`, sehingga tidak masuk image X6871, namun mengandung cacat kode nyata bila suatu saat diaktifkan atau dibuild target MTK generik:
+**Status: ditutup (won't fix).** Repo ini hanya membangun target X6871 lewat
+allowlist `x6871_modules.bzl`; baseline MTK generik dan target SoC lain tidak
+lagi dibangun, diuji, atau didukung. Modul berikut **tidak** termasuk dalam
+allowlist tersebut, sehingga tidak pernah masuk image X6871 dan cacatnya
+tidak dapat terpicu di jalur yang didukung. Daftar disimpan sebagai
+referensi historis bila cakupan build diperluas di masa depan:
 
 - `vendor` (`6.18`): `afs_common_utils/src/jank_detection_common.c:660-661` (`b04917c`, `hrtimer_init(&timer_forcepull)` terhapus sementara `.function` tertinggal → `base == NULL`).
 - `vendor` (`6.18`): `mtkcam/mtk-aie/mtk_aie_53.c:1564, 1579` (`17b9cf8`, masih memakai `fh_to_ctx(fh)` yang `NULL`; aktifnya `mtk_aie_isp71.c` sudah diperbaiki `96f4120`).

@@ -860,9 +860,10 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `56f9d11ba8a44c348d96de2b8cabdc43`, `221` modul, `dtb` identik stock
   `ead6a965b0aaacc2a9c520721693f342`): lolos **8/8** `verify-kmi-abi.py`
   (`9.877` simbol ABI, `487` modul) dan `check-private-structs.py` PASS.
-- **Tindak lanjut & diagnosa:** ulangi reboot dari TWRP dan catat hasilnya di
-  [`STATUS.md`](STATUS.md). Bila gejala muncul lagi sebelum screen off/on,
-  tangkap `dmesg` + `mtkfb diagnose` saat gejala masih aktif.
+- **Tindak lanjut & diagnosa:** reboot TWRP sudah diuji ulang; hasil dan
+  status terkini dicatat di [`STATUS.md`](STATUS.md). Bila gejala muncul lagi
+  sebelum screen off/on, tangkap `dmesg` + `mtkfb diagnose` saat gejala masih
+  aktif.
 
 ### 5.10 Stabilitas: hang senyap 29 November 2026
 

@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-12-02 (UTC)
+Diperbarui: 2026-12-03 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -12,9 +12,12 @@ Diperbarui: 2026-12-02 (UTC)
 ## Status Uji Terkini & Image Rujukan
 
 - **6.18-lts (`6.18.66`, KMI 6 build GKI lokal):** dipakai sebagai perangkat
-  harian oleh maintainer (terakhir teruji live pada `6.18.65` build
-  **`ce7029e8c275`** dan SensorHub v10 **`0ef1be65910c`**; sejak ke-4 fix
-  scheduler/`task_turbo` diterapkan belum ada hang lagi). Profil manifest
+  harian oleh maintainer. Tiga hari pemakaian sejak fix (30 November–3
+  Desember 2026) tanpa hang senyap berulang meskipun perangkat di-reboot
+  lebih dari 10 kali dari TWRP; akar masalah pasti hang 29 November belum
+  dibuktikan. Build yang dipakai dalam periode: `6.18.65` build
+  **`ce7029e8c275`** (SensorHub v10 `0ef1be65910c`) dan single-boot v2
+  `6.18.66` **`89065264eb5cf7ea55c36dec65927d46`**. Profil manifest
   `local_manifest-6.18-lts.xml` kini menunjuk ke `8822b8a9b90c` (`6.18.66`,
   KMI 6) dengan satu patch SHA-gated
   `patches/common-6.18-selinux-firmware-load-compat.patch` (menghasilkan
@@ -45,21 +48,18 @@ Diperbarui: 2026-12-02 (UTC)
 
 **Item terbuka, belum terverifikasi penuh, atau di-skip:**
 
-- **Fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`):**
-  sudah masuk sejak `vendor_boot` `56f9d11ba8a44c348d96de2b8cabdc43`,
-  `2b0728cc9b7b5ff1f6603fa4cb990dc7`, dan `ce7029e8c275`. Reboot dari TWRP
-  sudah beberapa kali aman, namun jumlah uji pasti belum dicatat sehingga
-  belum dianggap terverifikasi penuh.
-- **Stabilitas jangka panjang & akar hang 29 November (`ce7029e8c275`):**
-  perangkat dipakai harian tanpa hang berulang, tetapi catatan durasi uji
-  terstruktur dan penyebab pasti hang senyap `39m22s` pada build uji
-  sebelumnya (`2b0728cc9b7b5ff1f6603fa4cb990dc7`) belum didokumentasikan
+- **Akar masalah hang senyap 29 November (`ce7029e8c275`):** rekurensi tidak
+  teramati selama tiga hari pemakaian (30 November–3 Desember 2026) dan >10
+  reboot TWRP, tetapi penyebab pasti hang `39m22s` pada
+  `2b0728cc9b7b5ff1f6603fa4cb990dc7` belum dibuktikan dan uptime kontinu
+  tidak diukur karena reboot
   ([`TRACKER.md` §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)).
 - **Verifikasi `dmesg` boot awal `spmi-mtk-pmif` & `tc_gauge` (`ce7029e8c275`):**
   kedua fix (`efe9fd0a24e5`, `c57b6faadd68`) sudah masuk build harian, tetapi
   tangkapan `dmesg` detik-detik awal boot belum diambil pasca-flash.
 - **Display C3D dual-pipe (`ac19f94d5e3e` / `b0786849b492`):** boot & PQ
-  **PASS** di `6.18.65`; tinggal pemantauan pemakaian harian jangka panjang.
+  **PASS** di `6.18.65` dan 10+ reboot TWRP tanpa layar setengah hijau/biru
+  (3 Desember 2026); pemantauan pemakaian harian jangka panjang berlanjut.
 - **Touch `report_rate_switch=1`:** pengukuran terpisah recovery report rate
   pasca sleep/wake belum dijalankan.
 - **`tranhalconfig` (terbuka, userspace/SELinux):** `222` AVC & `audit_lost:
@@ -144,15 +144,24 @@ Diperbarui: 2026-12-02 (UTC)
 | Thermal LVTS (`soc_temp_lvts`) | **PASS di device** | Tabel 25 sensor stock (`cbabf0ea8c34`); `0` `Failed to register lvts tz`, `40` thermal zone aktif (`soc_max` `59.5°C` -> `72.6°C`; `apu2` `No data available` saat idle; `camera0..4` belum didaftarkan `imgsensor`) |
 | DPE `v4l2_fh` & CMDQ `vote mminfra` | **PASS di device** | `b83dca0` (`0` `v4l2_open` WARN, `[DPE]DPE open`/`release` bersih) & `a71cfd2` (`0` `vote mminfra on err`) |
 | Video VP8 / VP9 / AV1 | **PASS di device** | `213a184315ef` + `a719a23cee6d` + `ac2e63fe0411` (`VDEC_VP8 = 5`); VP9 (`25` sesi s.d. `1080x1920`), VP8 720p (`c2.mtk.vpx.decoder`, 120/120 frame, `132.0 fps`), dan AV1 720p/1080p (`c2.mtk.av1.decoder`, 120/120 frame, `228.0 / 110.5 fps`) PASS (`0` error) |
-| Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel: reboot TWRP beberapa kali aman, belum yakin penuh** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`, pantau harian); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) aman beberapa kali, jumlah uji belum dicatat |
+| Display dual-pipe (`mediatek_drm_v1` & `panel-rm69220`) | **C3D boot PASS; fix panel PASS (10+ reboot TWRP tanpa half-tint)** | C3D (`ac19f94d5e3e` / `b0786849b492`) boot `6.18.65` PASS (`0` `skip flip`/`SRAM config`/`flush failed`); fix `panel-rm69220` pasca reboot TWRP (`175efc9f11d7` / `175263d9b928`) terverifikasi pada 10+ reboot dari TWRP tanpa layar setengah hijau/biru (laporan pengguna, 3 Desember 2026) |
 | Error minor kernel | **4 fixed (2 PASS, 2 belum dicek `dmesg`); 9 skip** | `kthread_run_worker()` (`7d92fc24ce41`) & `/proc/mtk_typec` (`112de113630b`) PASS; `spmi-mtk-pmif` (`efe9fd0a24e5`) & `tc_gauge` (`c57b6faadd68`) masuk `ce7029e8c275`, belum dicek di `dmesg` boot awal; 9 item lain paritas stock/userspace |
-| Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); belum hang lagi** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI) dan dipakai harian tanpa hang lagi; belum ada log durasi uji ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
+| Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); 3 hari tanpa hang & >10 reboot TWRP** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI). Tiga hari pemakaian (30 November–3 Desember 2026) tanpa hang berulang meski >10 reboot TWRP; akar masalah pasti belum dibuktikan dan uptime kontinu tidak diukur ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
 | SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB R/G/B + `bl=0` + ALS OLED + `Elliptic Proximity` + CAM_CAL OTP + OIS `dw9828`/`700 MHz` + hardening v10 PASS live parsial; sisa uji fisik fokus/OIS, deep suspend, & restore NV pasca SCP recovery** | Uji live v3–v8 (`02eb46721357`..`bc0a9b5e493d`, vendor `5233535`) & hardening v10 (`0ef1be65910c`, vendor `0f7a30c`, `vendor_boot` `aaaec5e73459a4cef91f59b1435a81af`, `vendor_dlkm` `9af8c5da91e3bbaed9fd09681f00d50d`): `25` h/w sensor, CWB RGB murni R/G/B (`5:232:38:4` / `5:71:239:33` / `5:65:45:245`), siklus layar mati `bl=0` (`5:0:0:0`) → AOD → bangun, `/proc/rgb_screeninfo` `0666`, **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `5.00` ↔ `0.00`), **`X6871_CAM_CAL_READ` PASS** (`ret=0x0` untuk `3A_GAIN`/`SHADING_TABLE`/`PDAF`), **OIS OTP & `dw9828` PASS** (`12035`/`11409`, `~250 Hz`, SCP `700 MHz`), serta v10 `/proc/tran_sensor_stats`, `/proc/hf_manager_stats`, HWC ioctl valid/invalid, dan state monitor PASS (`nv_store=3`, `nv_restore=0` belum dipicu SCP recovery) ([`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
-## Riwayat Uji Terverifikasi (25 November–2 Desember 2026)
+## Riwayat Uji Terverifikasi (25 November–3 Desember 2026)
 
+- **Uji harian tiga hari & reboot TWRP (3 Desember 2026):** perangkat
+  harian `6.18.65` (`ce7029e8c275`) lalu single-boot v2 `6.18.66`
+  (`89065264eb5cf7ea55c36dec65927d46`) dipakai tiga hari sejak fix
+  (30 November–3 Desember 2026) tanpa hang senyap berulang meskipun
+  perangkat di-reboot >10 kali dari TWRP; fix `panel-rm69220`
+  (`175efc9f11d7` / `175263d9b928`) juga tidak lagi menampilkan layar
+  setengah hijau/biru pada 10+ reboot tersebut (laporan pengguna). Akar
+  masalah pasti hang 29 November belum dibuktikan dan uptime kontinu tidak
+  diukur karena reboot; sisa uji Recovery single-boot tetap terbuka.
 - **Uji boot live Single Boot Image metode `initramfs_last` (`6.18.66`, 2 Desember 2026):**
   kedua build built-in `initramfs_last` (`boot-single-6.18-lts.img`
   `8a71e52be9968e39a51091b1441df744` dan varian `64 MiB` padding `boot_a`

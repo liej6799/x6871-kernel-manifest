@@ -141,6 +141,7 @@ Hal yang wajib diperhatikan:
 - **Verifikasi wajib.** Setelah repack, jalankan verifier dengan `--kver 6.18`, `--ws "$PWD"`, `--out-dir "$PWD/out_bazel_6.18_lts"`, serta `--vb-dir`, `--vd-dir`, dan `--od-dir` yang menunjuk hasil repack. Hasilnya harus 8/8 PASS. Verifier tidak punya opsi `--staging`; staging hanya dipakai skrip repack. Contoh perintah lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 - **Status uji & MD5 build rujukan.** Status uji terkini `6.18-lts` (termasuk status fix panel, tindak lanjut stabilitas di [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026), dan MD5 build terbaru) dirawat terpusat di [STATUS.md](../6.18/STATUS.md).
 - **Opsional:** `patches/kleaf-localversion-suffix.patch` menambah env `LOCALVERSION_SUFFIX`. Tanpa env ini, tidak ada efek.
+- **Single `boot.img` (opsional):** setelah build `user` dan `gki` selesai, jalankan `tools/build-single-boot.sh` untuk mengemas satu `boot-single-6.18-lts-rama982.img` (`64 MiB`); rincian arsitektur dan verifikasi ada di [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
 
 ## Repack image
 
@@ -178,6 +179,8 @@ Patch ini menambah:
 - Deteksi dan kompresi zstd di `ZipHelper.kt`.
 - Cabang zstd di `Common.kt` untuk unpack dan pack ramdisk.
 - Perbaikan ramdisk kosong di `AndroidCpio.kt` (ramdisk `emptyrecovery` 60 byte).
+
+Gradle membutuhkan **JDK penuh** (memiliki `javac`). Jika Java default sistem hanya JRE (mis. `java-21-openjdk-amd64` tanpa `javac`), arahkan `gradle.properties` di folder packer ke JDK yang terpasang, misalnya `org.gradle.java.home=/usr/lib/jvm/java-17-openjdk-amd64`, agar `./gradlew unpack` dan `./gradlew pack --offline` berjalan tanpa `JAVA_HOME` manual.
 
 ### Repack DLKM dan verifikasi KMI/ABI
 

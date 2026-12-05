@@ -53,7 +53,9 @@ Kernel 6.18 lain tetap memerlukan [patch policy SELinux](SELINUX-6.18.md).
 Checksum MD5 build teruji & harian terbaru dirawat di
 [STATUS.md](../6.18/STATUS.md); untuk hasil repack lokal, selalu verifikasi
 checksum dari `<out>.buildinfo` dan pastikan `tools/verify-kmi-abi.py` lulus
-8/8.
+8/8. Sebagai alternatif opsional tanpa mengubah partisi DLKM/`vendor_boot`,
+tersedia profil single `boot.img` (`tools/build-single-boot.sh`); lihat
+[SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
 
 ### 6.12 (KMI 6, baseline)
 

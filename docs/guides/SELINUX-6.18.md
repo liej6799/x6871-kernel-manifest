@@ -87,13 +87,6 @@ File patch policy ada di [`patches/selinux-x6871-6.18.patch`](../../patches/seli
 | `vendor_sepolicy.cil` | Mengizinkan domain `kernel` membaca `same_process_hal_file`, `vendor_file`, dan `connsys_vendor_file` dengan izin `firmware_load`. |
 | `vendor_file_contexts` | Memberi label `/odm/firmware/haptic_ram.bin` sebagai `same_process_hal_file`, sama seperti `mali_csffw.bin`. |
 
-Jika Anda sudah memasang versi lama patch (hanya mengizinkan `same_process_hal_file` dan `vendor_file`), tambahkan izin `connsys_vendor_file` dengan patch inkremental:
-
-```bash
-cd "/path/ke/selinux-x6871"
-patch -p1 < "$HOME/x6871-kernel-manifest/patches/selinux-x6871-6.18-connsys.patch"
-```
-
 ## Cara memasang
 
 Ambil file dari image stock hasil ekstrak:

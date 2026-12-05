@@ -1448,6 +1448,38 @@ imgsensor 2-0010: [sensor3][gc02m3macro_mipi_raw][dump_perframe_info]
 - **Uji live:** fix sudah diuji di perangkat dan orientasi makro/depth
   normal; status uji terkini dirawat di [`STATUS.md`](STATUS.md).
 
+### 5.13 SuperCharge TFCP/RFC 45W gagal terdeteksi & pengisian lambat
+
+**Gejala:** saat mengisi daya memakai charger ori Infinix 45W (TFCP/RFC),
+perangkat tidak mendeteksi SuperCharge dan pengisian berlangsung sangat lambat;
+ketika dikembalikan ke kernel stock, SuperCharge langsung terdeteksi normal.
+
+**Akar masalah (audit biner `.ko` & DTBO stock X6871 `16.3.0.155SP20`):**
+
+Empat lapisan pada rantai pengisian cepat TFCP/RFC tidak selaras dengan modul
+stock X6871 sehingga negosiasi adaptor, pembacaan arus/tegangan, algoritma
+PE50 RFC, dan pelaporan tipe charger gagal berurutan:
+
+| Lapisan / Modul | Selisih vs biner stock X6871 | Dampak |
+|---|---|---|
+| `tc_hl7139a.ko` | Properti DTBO stock `eft_enable` pada `hl7139_master@55/master` tidak diparsing; `hl7139a_i2c_trans()` tidak menyetel `REG_1A = 0xB0`/`0xF0` (LT timer) di sekitar `REG_19 = 0xFE`/`0xFA` dan tidak menjalankan `hl7139a_eft_recover_func()` saat disable | Jalur *pass-through* I2C ke adaptor TFCP melalui charge pump HL7139A gagal |
+| `tc_tfcp_ta.ko` | Tidak memanggil `charger_dev_i2c_trans("primary_dvchg", 1/0)`, CRC8 memakai seed `0xff` (stock `0x00`), buffer transaksi mentok `4` byte (memotong `mfinfo` 8 byte di `0xa2`), serta lebar/satuan register `0xa4`/`0xa8`/`0xa9`/`0xb1`/`0xb3` keliru | Seluruh baca/tulis protokol TFCP gagal saat autentikasi adaptor |
+| `pca_tfcp_ta.ko` | Memakai `TRAN_PROP_USB_CTRL_TA_OFF` alih-alih `TRAN_PROP_USB_CTRL_RFC` (pergeseran enum `tran_common_prop` +1 antara donor 6.1 dan stock 6.12), tidak menjalankan alur handshake RFC + cek `"ABCDIP33"` + notifikasi `TRAN_PROP_IS_RFC_TA`, mengisi `vcap_*` bukan `vta_*`, memasang `pca_tfcp_get_measure_cap` pada `.get_cap` bukan `.get_output`, serta posisi bit status keliru | Autentikasi TFCP selalu gagal dan `tc_pep50` tidak bisa membaca output adaptor |
+| `tc_pep50.ko` + `tc_charger_framework.ko` | Hanya memiliki antarmuka `PE50_PPS` (memetakan `"tfcp_adapter"` ke `PE50_NONE`), belum memiliki `tc_pe5_rfc_intf.c`, deteksi kabel e-mark, maupun `rfc_ita_stable_cnt` (`data->ita_stable_cnt` tertinggal `0`), serta `tc_get_alg_running_type()` tidak memetakan `PE50_RFC` ke `TRAN_USB_TYPE_RFC` | Algoritma PE50 RFC tidak pernah berjalan dan UI Android tidak menerima status `TRAN_USB_TYPE_RFC` (SuperCharge) |
+
+#### Fix & status
+
+- Device modules **`x6871-android17-6.18`** (backport **`x6871-android16-6.12`**
+  belum dibangun):
+  - `4d5f387c9594` / `f5c2725187b1`: `power: supply: tc_hl7139a: add EFT recovery and LT timer gating`
+  - `97f54ea1b69d` / `4af4bb4cefdb`: `power: supply: tc_tfcp_ta: align I2C protocol and registers with stock`
+  - `f0f94561ecf8` / `313fcad136b3`: `power: supply: pca_tfcp_ta: restore RFC handshake and output ops`
+  - `7c9b4fb4e042` / `1f36e48f3c4c`: `power: supply: tc_pep50: add PE50 RFC interface and USB type reporting`
+- **Status build & uji:** dikemas pada `boot-single-6.18-lts-rama982.img` dan
+  lulus `8/8` `verify-kmi-abi.py` serta `3/3` `check-private-structs.py`;
+  status uji perangkat nyata dengan charger ori 45W dirawat di
+  [`STATUS.md`](STATUS.md).
+
 ## 6. Error Minor/Rendah
 
 Hasil analisa seluruh 13 item error minor dari log boot `6.18`, source tree,

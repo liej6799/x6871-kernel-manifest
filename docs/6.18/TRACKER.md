@@ -1471,10 +1471,10 @@ PE50 RFC, dan pelaporan tipe charger gagal berurutan:
 
 - Device modules **`x6871-android17-6.18`** (backport **`x6871-android16-6.12`**
   belum dibangun):
-  - `4d5f387c9594` / `f5c2725187b1`: `power: supply: tc_hl7139a: add EFT recovery and LT timer gating`
-  - `97f54ea1b69d` / `4af4bb4cefdb`: `power: supply: tc_tfcp_ta: align I2C protocol and registers with stock`
-  - `f0f94561ecf8` / `313fcad136b3`: `power: supply: pca_tfcp_ta: restore RFC handshake and output ops`
-  - `7c9b4fb4e042` / `1f36e48f3c4c`: `power: supply: tc_pep50: add PE50 RFC interface and USB type reporting`
+  - `a61bedecd305` / `4454becdd918`: `power: supply: tc_hl7139a: add EFT recovery and LT timer gating`
+  - `62fb5ba3b29e` / `d76c4ce8a332`: `power: supply: tc_tfcp_ta: align I2C protocol and registers with stock`
+  - `0271ec6e5697` / `488e555cc598`: `power: supply: pca_tfcp_ta: restore RFC handshake and output ops`
+  - `750173b998c9` / `e9eadd402e74`: `power: supply: tc_pep50: add PE50 RFC interface and USB type reporting`
 - **Status build & uji:** dikemas pada `boot-single-6.18-lts-rama982.img` dan
   lulus `8/8` `verify-kmi-abi.py` serta `3/3` `check-private-structs.py`;
   status uji perangkat nyata dengan charger ori 45W dirawat di

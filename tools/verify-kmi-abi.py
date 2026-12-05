@@ -14,6 +14,12 @@ Safeguards enforced (exit non-zero on any failure):
   8. modules.dep / modules.load sanity checks (no dangling entries, usb_dp_selector -> mediatek_drm_v1).
 
 Usage:
+  # Single boot.img (primary 6.18-lts workflow):
+  ./tools/verify-kmi-abi.py --kver 6.18 --ws "$HOME/x6871-6.18/ws" \\
+      --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \\
+      --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"
+
+  # Legacy 5-image workflow (6.12 or 6.18 vendor_boot + DLKM):
   ./tools/verify-kmi-abi.py
   ./tools/verify-kmi-abi.py --kver 6.18 --ws "$HOME/x6871-6.18/ws" \\
       --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \\
@@ -160,6 +166,27 @@ def load_unprotected_gki_mods(modules_bzl_path: str):
     return mods
 
 
+def load_protected_gki_basenames(modules_bzl_path: str, unprotected: set):
+    txt = open(modules_bzl_path).read()
+    all_ko = {os.path.basename(p) for p in re.findall(r'"([^"]+\.ko)"', txt)}
+    unprot_ko = {os.path.basename(p) + ".ko" for p in unprotected}
+    return all_ko - unprot_ko
+
+
+def has_sig_trailer(path: str) -> bool:
+    marker = b"~Module signature appended~\n"
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            if size < len(marker):
+                return False
+            f.seek(size - len(marker))
+            return f.read(len(marker)) == marker
+    except OSError:
+        return False
+
+
 def check_load_and_dep(part: str, mod_dir: str, errors: list):
     kos = {f for f in os.listdir(mod_dir) if f.endswith(".ko")}
     if not kos:
@@ -167,18 +194,27 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
     load_names = ["modules.load"]
     if part == "vendor_boot":
         load_names.append("modules.load.recovery")
+    elif part == "single_boot":
+        load_names.extend(["modules.load.recovery", "x6871_batch.load", "x6871_post_vendor.load"])
     for load_name in load_names:
         lp = os.path.join(mod_dir, load_name)
         if not os.path.isfile(lp):
             errors.append(f"{part}: missing {load_name}")
             continue
+        entries = []
         for line in open(lp):
             entry = line.strip()
             if not entry or entry.startswith("#"):
                 continue
             bn = os.path.basename(entry)
+            entries.append(bn)
             if bn not in kos:
                 errors.append(f"{part}/{load_name}: dangling entry {entry}")
+        if part == "single_boot":
+            if load_name == "modules.load" and (not entries or entries[-1] != "x6871_dlkm_load.ko"):
+                errors.append("single_boot/modules.load: must end with x6871_dlkm_load.ko")
+            if load_name == "modules.load.recovery" and "x6871_dlkm_load.ko" in entries:
+                errors.append("single_boot/modules.load.recovery: must not contain x6871_dlkm_load.ko")
 
     dep_path = os.path.join(mod_dir, "modules.dep")
     if not os.path.isfile(dep_path):
@@ -189,10 +225,10 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
         missing = sorted(kos - dep_modules)
         if missing:
             errors.append(f"{part}/modules.dep: missing entries for {len(missing)} modules: {', '.join(missing[:5])}")
-        if part == "vendor_boot":
+        if part in ("vendor_boot", "single_boot"):
             usb_dp = [l for l in dep_lines if l.startswith("/lib/modules/usb_dp_selector.ko:")]
             if usb_dp and "/lib/modules/mediatek_drm_v1.ko" not in usb_dp[0]:
-                errors.append("vendor_boot/modules.dep: usb_dp_selector.ko missing mediatek_drm_v1.ko dep")
+                errors.append(f"{part}/modules.dep: usb_dp_selector.ko missing mediatek_drm_v1.ko dep")
         for line in dep_lines:
             if ":" not in line:
                 continue
@@ -201,6 +237,41 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
                 bn = os.path.basename(item)
                 if bn and bn not in kos:
                     errors.append(f"{part}/modules.dep: references missing module {item}")
+
+
+def collect_boot_closure(mod_dir: str) -> set:
+    """Collect first-stage + recovery modules and their transitive modules.dep deps."""
+    deps = {}
+    dep_path = os.path.join(mod_dir, "modules.dep")
+    if os.path.isfile(dep_path):
+        for line in open(dep_path):
+            if ":" not in line:
+                continue
+            lhs, rhs = line.split(":", 1)
+            deps[os.path.basename(lhs.strip())] = [os.path.basename(x) for x in rhs.split() if x.strip()]
+    seeds = set()
+    for name in ("modules.load", "modules.load.recovery"):
+        lp = os.path.join(mod_dir, name)
+        if not os.path.isfile(lp):
+            continue
+        for line in open(lp):
+            entry = line.strip()
+            if not entry or entry.startswith("#"):
+                continue
+            bn = os.path.basename(entry)
+            if bn != "x6871_dlkm_load.ko":
+                seeds.add(bn)
+    closure = set()
+    stack = list(seeds)
+    while stack:
+        cur = stack.pop()
+        if cur in closure:
+            continue
+        closure.add(cur)
+        for d in deps.get(cur, ()):
+            if d not in closure:
+                stack.append(d)
+    return closure
 
 
 def default_workspace(kver_arg: str) -> str:
@@ -218,6 +289,11 @@ def main():
                     help="kernel version profile (default: 6.12)")
     ap.add_argument("--ws", default=None)
     ap.add_argument("--out-dir", help="Bazel output user root (default: <workspace>/out_bazel)")
+    ap.add_argument(
+        "--single-boot-dir",
+        default=None,
+        help="staged single-boot lib/modules directory (skips --vb-dir/--vd-dir/--od-dir)",
+    )
     ap.add_argument(
         "--vb-dir",
         default=os.path.join(os.environ.get("TMPDIR", os.path.join(home, "tmp")), "vbwork-twrp/build/unzip_boot/root.1/lib/modules"),
@@ -267,9 +343,9 @@ def main():
     want_vm = f"{kver} SMP preempt mod_unload modversions aarch64"
     want_kmi = parse_vermagic(want_vm)
 
-    # Auto-detect newest dlkm work dir if not explicitly passed
+    # Auto-detect newest dlkm work dir if not explicitly passed (legacy 5-image mode)
     out_root = os.path.join(os.path.dirname(args.ws), "out")
-    if args.vd_dir is None or args.od_dir is None:
+    if not args.single_boot_dir and (args.vd_dir is None or args.od_dir is None):
         candidates = sorted(
             glob.glob(os.path.join(out_root, "*-work")),
             key=os.path.getmtime,
@@ -296,6 +372,7 @@ def main():
     if "_COMMON_UNPROTECTED_MODULES_LIST" not in open(mods_bzl).read():
         mods_bzl = os.path.join(k_src, "bazel/modules_private.bzl")
     unprotected = load_unprotected_gki_mods(mods_bzl)
+    protected_gki_ko = load_protected_gki_basenames(mods_bzl, unprotected)
 
     vmlinux_syms = {}
     for line in open(os.path.join(k_dir, "vmlinux.symvers")):
@@ -320,12 +397,21 @@ def main():
     if build_vs_abi:
         errors.append(f"GKI build Module.symvers differs from abi.stg on {len(build_vs_abi)} symbols: {build_vs_abi[:5]}")
 
+    single_mode = bool(args.single_boot_dir)
     dirs = {}
-    for part, d in [("vendor_boot", args.vb_dir), ("vendor_dlkm", args.vd_dir), ("odm_dlkm", args.od_dir)]:
-        if d and os.path.isdir(d):
-            dirs[part] = d
+    sb_boot_mods = set()
+    if single_mode:
+        if os.path.isdir(args.single_boot_dir):
+            dirs["single_boot"] = args.single_boot_dir
+            sb_boot_mods = collect_boot_closure(args.single_boot_dir)
         else:
-            errors.append(f"Missing module directory for {part}: {d}")
+            errors.append(f"Missing module directory for single_boot: {args.single_boot_dir}")
+    else:
+        for part, d in [("vendor_boot", args.vb_dir), ("vendor_dlkm", args.vd_dir), ("odm_dlkm", args.od_dir)]:
+            if d and os.path.isdir(d):
+                dirs[part] = d
+            else:
+                errors.append(f"Missing module directory for {part}: {d}")
 
     all_data = {}
     provider = {}
@@ -340,28 +426,36 @@ def main():
         counts[part] = len(kos)
         check_load_and_dep(part, d, errors)
         for f in kos:
-            exps, wimps, icrcs, vm = parse_ko(os.path.join(d, f))
+            ko_path = os.path.join(d, f)
+            exps, wimps, icrcs, vm = parse_ko(ko_path)
             all_data[(part, f)] = (exps, wimps, icrcs)
-            if args.strict_vermagic or want_kmi is None:
+            is_sb_trigger = single_mode and f == "x6871_dlkm_load.ko"
+            if (args.strict_vermagic and not is_sb_trigger) or want_kmi is None:
                 if vm != want_vm:
                     bad_vm.append((part, f, vm))
             else:
                 if parse_vermagic(vm) != want_kmi:
                     bad_vm.append((part, f, vm))
-                elif vm != want_vm:
+                elif vm != want_vm and not is_sb_trigger:
                     diff_vm.append((part, f, vm))
+            is_prot_gki = single_mode and f in protected_gki_ko
+            if is_prot_gki and not has_sig_trailer(ko_path):
+                errors.append(f"single_boot/{f}: protected GKI module missing PKCS#7 signature trailer")
             for sym, c in exps.items():
                 provider[sym] = (f"{part}/{f}", c)
-                if part == "vendor_boot":
+                if part == "vendor_boot" or (single_mode and f in sb_boot_mods):
                     vb_provider[sym] = (f, c)
-                if sym in protected_syms:
+                if not is_prot_gki and sym in protected_syms:
                     prot_hits.append((part, f, sym))
 
-    # vendor_boot standalone closure
+    # vendor_boot / single-boot first-stage+recovery standalone closure
     vb_unres = []
     vb_crc_bad = []
     for (part, f), (_, wimps, icrcs) in all_data.items():
-        if part != "vendor_boot":
+        if single_mode:
+            if f not in sb_boot_mods:
+                continue
+        elif part != "vendor_boot":
             continue
         for sym, wc in icrcs.items():
             if sym in vmlinux_syms:
@@ -379,10 +473,11 @@ def main():
     # Full closure + ABI + non-KMI vmlinux check
     unres, crc_bad, abi_bad, non_kmi = [], [], [], []
     for (part, f), (_, wimps, icrcs) in all_data.items():
+        is_prot_gki = single_mode and f in protected_gki_ko
         for sym, wc in icrcs.items():
             if sym in gki_syms:
                 hc = gki_syms[sym][0]
-                if gki_syms[sym][1] == "vmlinux" and sym not in abi_crcs:
+                if not is_prot_gki and gki_syms[sym][1] == "vmlinux" and sym not in abi_crcs:
                     non_kmi.append((part, f, sym))
                 if sym in abi_crcs and wc != abi_crcs[sym]:
                     abi_bad.append((part, f, sym, hex(wc), hex(abi_crcs[sym])))
@@ -399,6 +494,7 @@ def main():
     vm_gate = "Wrong vermagic (strict)         " if args.strict_vermagic else "Wrong KMI/vermagic flags        "
     vm_extra = f" (exact-vermagic diffs: {len(diff_vm)})" if diff_vm and not args.strict_vermagic else ""
     vm_fail = "WRONG VERMAGIC" if args.strict_vermagic else "WRONG KMI/VERMAGIC"
+    boot_gate = "first-stage/recovery unres/crc  " if single_mode else "vendor_boot standalone unres/crc"
 
     print(f"GKI release : {kver}")
     print(f"ABI symbols : {len(abi_crcs)} (build vs abi.stg mismatches: {len(build_vs_abi)})")
@@ -406,7 +502,7 @@ def main():
     print(f"  1. Pure GKI ({os.path.basename(k_src)} clean){'':<8}: {'PASS' if not gki_dirty else 'DIRTY'}")
     print(f"  2. {vm_gate}: {len(bad_vm)}{vm_extra}")
     print(f"  3. CONFIG_MODULE_SIG_PROTECT hits  : {len(prot_hits)}")
-    print(f"  4. vendor_boot standalone unres/crc: {len(vb_unres)} / {len(vb_crc_bad)}")
+    print(f"  4. {boot_gate}: {len(vb_unres)} / {len(vb_crc_bad)}")
     print(f"  5. Full runtime closure unres/crc  : {len(unres)} / {len(crc_bad)}")
     print(f"  6. Official abi.stg CRC mismatches : {len(abi_bad)}")
     print(f"  7. Non-KMI unlisted vmlinux imports: {len(non_kmi)}")

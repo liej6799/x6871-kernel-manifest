@@ -359,9 +359,6 @@ cd "$HOME/x6871-6.18/ws"
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18" \
   "$HOME/x6871-kernel-manifest/build.sh" user
 
-# codemod mekanis (dry-run)
-python3 "$HOME/x6871-kernel-manifest/scripts/port-6.18-mechanical.py"
-
 # verifikasi akhir (8 gerbang)
 cd "$HOME/x6871-kernel-manifest"
 ./tools/verify-kmi-abi.py --kver 6.18 \

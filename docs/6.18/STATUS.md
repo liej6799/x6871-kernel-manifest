@@ -34,7 +34,7 @@ Diperbarui: 2026-12-05 (UTC)
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
-| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`750173b998c9` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (fix SuperCharge TFCP/RFC 45W: `tc_hl7139a`, `tc_tfcp_ta`, `pca_tfcp_ta`, `tc_pep50`/`tc_charger`) — compile/ABI PASS, menunggu uji charger ori di perangkat** | `boot-single-6.18-lts-rama982.img`: `b8d8b3d9ecc093cc2548263daa3e603e` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.340.225` B / `42,3 MiB`, `Image` uncompressed `67.074.560` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI), `3/3` `check-private-structs.py`, `0` warning baru; **belum diuji di perangkat (menunggu uji charger ori 45W)** |
+| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`750173b998c9` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (fix SuperCharge TFCP/RFC 45W: `tc_hl7139a`, `tc_tfcp_ta`, `pca_tfcp_ta`, `tc_pep50`/`tc_charger`) — compile/ABI PASS; live PD/PPS 68 W PASS, uji TFCP 45 W ditunda** | `boot-single-6.18-lts-rama982.img`: `b8d8b3d9ecc093cc2548263daa3e603e` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.340.225` B / `42,3 MiB`, `Image` uncompressed `67.074.560` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI), `3/3` `check-private-structs.py`, `0` warning baru; **live di perangkat dengan modul fix aktif (`srcversion` `tc_hl7139a` cocok stage single-boot); PD/PPS 68 W PASS; TFCP 45 W belum divalidasi (ditunda)** |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (re-build pasca fix cold-build `MODULE_SIG_KEY` `63775d1`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `fff397fd21ebdf0f0b8a0dd8cb8cabcd` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.245` B / `42,3 MiB`, `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI) & 5-image legacy (`488` modul); **belum diuji boot di perangkat** |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Single Boot Image `64 MiB` v2 (jalur utama harian — PASS uji fresh boot live Wi-Fi/BT & TWRP)** | `boot-single-6.18-lts-rama982.img`: `89065264eb5cf7ea55c36dec65927d46` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.372` B / `42,3 MiB` + `~21,7 MiB` headroom KernelSU; `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS; **uji fresh boot live ADB (2 Des 2026)**: `stage1 done: loaded=317 failed=0` (`1287 ms`), `stage2 starting after 127 ms (/vendor/firmware ready, sb=0xe0f5e1e2)` (`6 ms` pasca `/vendor` erofs mount), `stage2 done: loaded=16 failed=0` (`312 ms`), `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Bluetooth `State: ON` (`crashed 0 times`) & Wi-Fi (`wlan0`) langsung normal sejak fresh boot; **uji TWRP/Recovery PASS** (laporan pengguna, 5 Des 2026; [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md)) |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Single Boot Image `64 MiB` v1 (`initramfs_last` + 2-fase DLKM, `LOCALVERSION_SUFFIX=-rama982`) — boot live PASS, ditemukan race `6 ms` Fase 2 pada `connfem`/`conninfra` saat fresh boot** | `boot-single-6.18-lts-rama982.img`: `bd16d210947ba9c8b67289d85d5786b7` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.331.566` B / `42,3 MiB` + `~21,7 MiB` headroom patcher; `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | Uji fresh boot live (2 Des 2026): `stage1` `317` & `stage2` `16` modul `0 failed`, `bluetooth.ko` `system_dlkm` (`B883E9B5093AB3E4B82428F`, PKCS#7 valid), `mali`/`aw22xxx`/`fs1599`/`apusys`/`gt9916`/`richtap` PASS; mengungkap `vendor_firmware_ready()` terpicu `0 ms` oleh salinan `/vendor/firmware/conninfra.cfg` di ramdisk OrangeFox sehingga `connfem.cfg`/`conninfra.cfg` `-2` `6 ms` sebelum `/vendor` erofs mount (`Get conf fail` / `ret=-4369` pada Wi-Fi/BT; diperbaiki pada `89065264eb5cf7ea55c36dec65927d46`) |
@@ -57,10 +57,14 @@ Diperbarui: 2026-12-05 (UTC)
 - **SuperCharge TFCP/RFC 45W (`a61bedecd305`..`750173b998c9`, backport `6.12`
   `4454becdd918`..`e9eadd402e74` belum dibangun):** keempat perbaikan lintas
   modul (`tc_hl7139a`, `tc_tfcp_ta`, `pca_tfcp_ta`, `tc_pep50` + `tc_charger`)
-  telah lolos build `boot-single-6.18-lts-rama982.img`
-  (`b8d8b3d9ecc093cc2548263daa3e603e`), `8/8` `verify-kmi-abi.py`, dan `3/3`
-  `check-private-structs.py`; **menunggu uji perangkat nyata dengan charger
-  ori Infinix 45W** ([`TRACKER.md` §5.13](TRACKER.md#513-supercharge-tfcprfc-45w-gagal-terdeteksi--pengisian-lambat)).
+  sudah live di build single-boot `boot-single-6.18-lts-rama982.img`
+  (`b8d8b3d9ecc093cc2548263daa3e603e`, `kernel_commit` `750173b9` + vendor
+  `0f7a30c`) dan lulus `8/8` `verify-kmi-abi.py` serta `3/3`
+  `check-private-structs.py`. **Uji PD/PPS 68 W (5 Desember 2026) PASS**
+  (detail di riwayat uji); **validasi charger ori 45 W TFCP ditunda/di-skip
+  sementara** karena identitas adaptor uji belum dikonfirmasi, sehingga status
+  TFCP tetap belum PASS/FAIL
+  ([`TRACKER.md` §5.13](TRACKER.md#513-supercharge-tfcprfc-45w-gagal-terdeteksi--pengisian-lambat)).
 
 - **Akar masalah hang senyap 29 November (`ce7029e8c275`):** rekurensi tidak
   teramati selama tiga hari pemakaian (30 November–3 Desember 2026) dan >10
@@ -159,8 +163,18 @@ Diperbarui: 2026-12-05 (UTC)
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
 | ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
 
-## Riwayat Uji Terverifikasi (25 November–3 Desember 2026)
+## Riwayat Uji Terverifikasi (25 November–5 Desember 2026)
 
+- **Uji pengisian PD/PPS 68 W (5 Desember 2026):** build single-boot
+  `b8d8b3d9ecc093cc2548263daa3e603e` (`kernel_commit` `750173b9` + vendor
+  `0f7a30c`; `srcversion` `tc_hl7139a` di perangkat
+  `12ABFC3BC23222209A99D6C` cocok dengan stage single-boot) **PASS**.
+  Adaptor PD 68 W (PDO `20 V/3,35 A` ≈ 67 W + PPS APDO) terdeteksi `USB_DCP`,
+  `sink vbus 9460 mV 2000 mA`, algoritma `PE50_PPS`, `chg_type=10`
+  (`TRAN_USB_TYPE_PD_PPS`), VBUS ~`9,1 V` / IBUS ~`1,3–1,5 A`, baterai
+  ~`4,49 V` / `2,2 A` (75–78 %, `41,7 °C`). Jalur TFCP/RFC memang tidak
+  dipakai adaptor PD. **Validasi charger ori 45 W TFCP ditunda** karena
+  identitas adaptor uji belum dikonfirmasi.
 - **Uji orientasi kamera makro/depth `gc02m3*` (3 Desember 2026):** fix
   `IMAGE_HV_MIRROR` (`0f7a30cc7da5` / `6.12` `78ddc2f`) sudah diuji di
   perangkat dan hasilnya aman; hasil bidikan/pratinjau makro/depth tidak

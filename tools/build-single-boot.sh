@@ -4,15 +4,15 @@
 #
 # Usage:
 #   ./tools/build-single-boot.sh
-#   ./tools/build-single-boot.sh --out "$HOME/tmp/6.18.66-single/boot-single-6.18-lts-rama982.img"
-#   ./tools/build-single-boot.sh --ws "$HOME/6.18/ws" --out-dir "$HOME/6.18/ws/out_bazel_6.18"
+#   ./tools/build-single-boot.sh --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
+#   ./tools/build-single-boot.sh --ws "$HOME/x6871-6.18/ws" --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts"
 #
 # Default LOCALVERSION_SUFFIX is -rama982; override with --suffix or the
 # LOCALVERSION_SUFFIX environment variable.
 #
 # Prerequisites:
 #   Both `./build.sh user` and `./build.sh gki` must already have succeeded in
-#   the target 6.18-lts workspace (`out_bazel_6.18`). This script never modifies
+#   the target 6.18-lts workspace (`out_bazel_6.18_lts`). This script never modifies
 #   `$WS/common` or any Kleaf build outputs; it uses an isolated git worktree
 #   and Kbuild output directory under `--work-dir`.
 set -euo pipefail
@@ -20,7 +20,6 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TMPDIR=${TMPDIR:-$HOME/tmp}
 DEFAULT_WS="$HOME/x6871-6.18/ws"
-[ -d "$DEFAULT_WS" ] || [ ! -d "$HOME/6.18/ws" ] || DEFAULT_WS="$HOME/6.18/ws"
 
 WS="$DEFAULT_WS"
 BAZEL_OUT_ROOT=""
@@ -57,7 +56,7 @@ while [ $# -gt 0 ]; do
 done
 
 WS=$(realpath "$WS")
-[ -n "$BAZEL_OUT_ROOT" ] || BAZEL_OUT_ROOT="$WS/out_bazel_6.18"
+[ -n "$BAZEL_OUT_ROOT" ] || BAZEL_OUT_ROOT="$WS/out_bazel_6.18_lts"
 BAZEL_OUT_ROOT=$(realpath "$BAZEL_OUT_ROOT")
 mkdir -p "$TMPDIR" "$WORK_DIR"
 WORK_DIR=$(realpath "$WORK_DIR")

@@ -11,18 +11,22 @@ Diperbarui: 2026-12-05 (UTC)
 
 ## Status Uji Terkini & Image Rujukan
 
-- **6.18-lts (`6.18.66`, KMI 6 build GKI lokal):** dipakai sebagai perangkat
-  harian oleh maintainer. Tiga hari pemakaian sejak fix (30 November–3
-  Desember 2026) tanpa hang senyap berulang meskipun perangkat di-reboot
-  lebih dari 10 kali dari TWRP; akar masalah pasti hang 29 November belum
-  dibuktikan. Build yang dipakai dalam periode: `6.18.65` build
+- **6.18-lts (`6.18.66`, KMI 6 build GKI lokal — jalur utama: Single `boot.img`):**
+  dipakai sebagai perangkat harian oleh maintainer. **Single `boot.img`**
+  (`boot-single-6.18-lts-rama982.img`, metode `initramfs_last` + loader 2-fase)
+  menjadi **jalur utama `6.18-lts`**, sedangkan set **5 image** (`vendor_boot`
+  + DLKM) dipertahankan sebagai **legacy/fallback** (untuk `6.12`, GKI resmi,
+  atau bringup awal kernel major berikutnya). Tiga hari pemakaian sejak fix
+  (30 November–3 Desember 2026) tanpa hang senyap berulang meskipun perangkat
+  di-reboot lebih dari 10 kali dari TWRP; akar masalah pasti hang 29 November
+  belum dibuktikan. Build yang dipakai dalam periode: `6.18.65` build
   **`ce7029e8c275`** (SensorHub v10 `0ef1be65910c`) dan single-boot v2
-  `6.18.66` **`89065264eb5cf7ea55c36dec65927d46`**. Profil manifest
-  `local_manifest-6.18-lts.xml` kini menunjuk ke `8822b8a9b90c` (`6.18.66`,
-  KMI 6) dengan satu patch SHA-gated
+  `6.18.66` **`89065264eb5cf7ea55c36dec65927d46`** (**PASS fresh boot live
+  Wi-Fi/BT & TWRP**). Profil manifest `local_manifest-6.18-lts.xml` kini
+  menunjuk ke `8822b8a9b90c` (`6.18.66`, KMI 6) dengan satu patch SHA-gated
   `patches/common-6.18-selinux-firmware-load-compat.patch` (menghasilkan
   `2b579a354616`; fix `blk_finish_plug()` sudah masuk upstream `6.18.66`
-  melalui `b459d8fc7a59e`). Set 5 image `6.18.66` telah lulus build dan
+  melalui `b459d8fc7a59e`). Set 5 image legacy `6.18.66` telah lulus build dan
   verifikasi statis, tetapi **belum diuji boot di perangkat**.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
@@ -30,8 +34,8 @@ Diperbarui: 2026-12-05 (UTC)
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
-| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (re-build pasca fix cold-build `MODULE_SIG_KEY` `63775d1`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `fff397fd21ebdf0f0b8a0dd8cb8cabcd` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.245` B / `42,3 MiB`, `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic` (`10.030` simbol ABI, `488` modul runtime); **belum diuji boot di perangkat** |
-| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Single Boot Image `64 MiB` v2 (fix race Fase 2 `path_on_real_fs()` — PASS uji fresh boot live, Wi-Fi & BT langsung normal)** | `boot-single-6.18-lts-rama982.img`: `89065264eb5cf7ea55c36dec65927d46` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.372` B / `42,3 MiB` + `~21,7 MiB` headroom KernelSU; `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS; **uji fresh boot live ADB (2 Des 2026)**: `stage1 done: loaded=317 failed=0` (`1287 ms`), `stage2 starting after 127 ms (/vendor/firmware ready, sb=0xe0f5e1e2)` (`6 ms` pasca `/vendor` erofs mount), `stage2 done: loaded=16 failed=0` (`312 ms`), `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Bluetooth `State: ON` (`crashed 0 times`) & Wi-Fi (`wlan0`) langsung normal sejak fresh boot; sisa uji Recovery ([`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md)) |
+| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (re-build pasca fix cold-build `MODULE_SIG_KEY` `63775d1`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `fff397fd21ebdf0f0b8a0dd8cb8cabcd` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.245` B / `42,3 MiB`, `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI) & 5-image legacy (`488` modul); **belum diuji boot di perangkat** |
+| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Single Boot Image `64 MiB` v2 (jalur utama harian — PASS uji fresh boot live Wi-Fi/BT & TWRP)** | `boot-single-6.18-lts-rama982.img`: `89065264eb5cf7ea55c36dec65927d46` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.372` B / `42,3 MiB` + `~21,7 MiB` headroom KernelSU; `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS; **uji fresh boot live ADB (2 Des 2026)**: `stage1 done: loaded=317 failed=0` (`1287 ms`), `stage2 starting after 127 ms (/vendor/firmware ready, sb=0xe0f5e1e2)` (`6 ms` pasca `/vendor` erofs mount), `stage2 done: loaded=16 failed=0` (`312 ms`), `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Bluetooth `State: ON` (`crashed 0 times`) & Wi-Fi (`wlan0`) langsung normal sejak fresh boot; **uji TWRP/Recovery PASS** (laporan pengguna, 5 Des 2026; [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md)) |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Single Boot Image `64 MiB` v1 (`initramfs_last` + 2-fase DLKM, `LOCALVERSION_SUFFIX=-rama982`) — boot live PASS, ditemukan race `6 ms` Fase 2 pada `connfem`/`conninfra` saat fresh boot** | `boot-single-6.18-lts-rama982.img`: `bd16d210947ba9c8b67289d85d5786b7` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.331.566` B / `42,3 MiB` + `~21,7 MiB` headroom patcher; `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | Uji fresh boot live (2 Des 2026): `stage1` `317` & `stage2` `16` modul `0 failed`, `bluetooth.ko` `system_dlkm` (`B883E9B5093AB3E4B82428F`, PKCS#7 valid), `mali`/`aw22xxx`/`fs1599`/`apusys`/`gt9916`/`richtap` PASS; mengungkap `vendor_firmware_ready()` terpicu `0 ms` oleh salinan `/vendor/firmware/conninfra.cfg` di ramdisk OrangeFox sehingga `connfem.cfg`/`conninfra.cfg` `-2` `6 ms` sebelum `/vendor` erofs mount (`Get conf fail` / `ret=-4369` pada Wi-Fi/BT; diperbaiki pada `89065264eb5cf7ea55c36dec65927d46`) |
 | `6.18.66-android17-6-g2b579a354616-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Prototipe Single Boot Image (`tools/build-single-boot.sh`, `initramfs_last` + 2-fase DLKM) — PASS boot live di atas modul stock `6.12` (laporan pengguna, 2 Des 2026)** | `boot-single-6.18-lts.img`: `8a71e52be9968e39a51091b1441df744` (`44.462.080` B / `42,4 MiB` dari `64 MiB` `boot_a`; `Image` uncompressed `67.009.024` B / `63,9 MiB` dari celah `124,5 MiB` `dtb`; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2 post-`/vendor`) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS, `cpio` hanya `lib/modules/*`, `common/` utama bersih; **uji boot live 2 Des 2026**: boot normal di atas modul stock `6.12` (detail `dmesg`/subsistem penuh belum dilampirkan; [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md)) |
 | `6.18.66-android17-6-g2b579a354616-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Build 5 image penuh `6.18-lts` (`8822b8a9b90c`, Linux `6.18.66`) — compile/ABI PASS, belum diuji boot di perangkat** | `boot-lz4.img`: `bf7fdd8c82dbcabe03dd9c6da1636d25` (`21.274.624` B)<br>`system_dlkm.flatten.erofs.img`: `fd95b7e39008ffaeb0566af508e73809` (`16.044.032` B)<br>`vendor_boot-6.18-lts.img`: `1d937dc2891741dbbb8354cd843c8c83` (`67.108.864` B; `221` modul)<br>`vendor_dlkm.img`: `aa6a813b902af961f9a214f7c69863e8` (`24.551.424` B; `210` modul, `192` di `modules.load`)<br>`odm_dlkm.img`: `14d4422971344c927a76ef1c4c0a28a9` (`4.206.592` B; `57` modul) | `8/8` `verify-kmi-abi.py --strict-vermagic` (`10.030` simbol ABI, `488` modul runtime, `549` `.ko` staging / `548` unik), `3/3` `check-private-structs.py`, `0` mismatch KCFI (`99` pasang), `kernel_dirty_files=0`; hanya 1 patch GKI (`selinux-firmware-load-compat`; `blk_finish_plug()` sudah upstream di `b459d8fc7a59e`); **belum diuji boot di perangkat** |
@@ -130,7 +134,7 @@ Diperbarui: 2026-12-05 (UTC)
 |---|---|---|
 | Boot GKI 6.18 + TWRP (touch Goodix & vibrator) | **PASS di device** | Memakai policy TWRP `kernel` permissive di `vendor_boot` (`test12`/`test13-clean`) |
 | Boot Android + SELinux `firmware_load` | **PASS di device (patch kernel lts)** | Boot normal dengan `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` tanpa patch policy `system`/`vendor`; patch melewati `firmware_load` untuk firmware kernel dan fallback loader ([SELINUX-6.18.md](../guides/SELINUX-6.18.md)) |
-| Single Boot Image (`initramfs_last` + 2-fase DLKM) | **PASS fresh boot live (Wi-Fi, BT, `system_dlkm`, GPU, Audio, APU, LED)** | Metode standar built-in `initramfs_last` (`ramdisk_size = 0`, `64 MiB` padding `boot_a`, `zstd -19 -T0`, fix `path_on_real_fs()` `89065264eb5cf7ea55c36dec65927d46`): `stage1` `317` & `stage2` `16` (`sb=0xe0f5e1e2`, `127 ms`) `0 failed`, `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Wi-Fi & BT langsung normal sejak fresh boot; sisa uji Recovery ([SINGLE-BOOT-PLAN.md](SINGLE-BOOT-PLAN.md)) |
+| Single Boot Image (`initramfs_last` + 2-fase DLKM) | **PASS fresh boot live & TWRP (jalur utama `6.18-lts`)** | Metode standar built-in `initramfs_last` (`ramdisk_size = 0`, `64 MiB` padding `boot_a`, `zstd -19 -T0`, fix `path_on_real_fs()` `89065264eb5cf7ea55c36dec65927d46`): `stage1` `317` & `stage2` `16` (`sb=0xe0f5e1e2`, `127 ms`) `0 failed`, `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Wi-Fi & BT langsung normal sejak fresh boot, serta **TWRP/Recovery PASS** (laporan pengguna, 5 Des 2026; [SINGLE-BOOT-PLAN.md](SINGLE-BOOT-PLAN.md)) |
 | Wi-Fi & Bluetooth (`conninfra`) | **PASS di device** | Berfungsi setelah allow `connsys_vendor_file` (`firmware_load`) |
 | Audio (`mt6895-mt6368`, FS1599) | **PASS di device** | Fix 17 link DPCM dua arah di `mt6895-mt6368.c`; speaker & amplifier aktif |
 | Touch (`gt9916_common` + `adaptive-ts`) | **PASS di device** | `~352–354 Hz` (`getevent -lt`), `/proc/report_rate_switch`, `/proc/tp_report_rate_switch`, `/proc/border_suppression`, `/dev/tppolldrv`, `vendor.hardware.trantp-service`, dan `charger mode in/out` + `resume restore charger mode` PASS (`004169f83006`..`80f4abf529e2`, `0` error kirim); recovery sleep/wake pada `report_rate_switch=1` belum diukur terpisah |
@@ -162,21 +166,22 @@ Diperbarui: 2026-12-05 (UTC)
   (`175efc9f11d7` / `175263d9b928`) juga tidak lagi menampilkan layar
   setengah hijau/biru pada 10+ reboot tersebut (laporan pengguna). Akar
   masalah pasti hang 29 November belum dibuktikan dan uptime kontinu tidak
-  diukur karena reboot; sisa uji Recovery single-boot tetap terbuka.
-- **Uji boot live Single Boot Image metode `initramfs_last` (`6.18.66`, 2 Desember 2026):**
+  diukur karena reboot.
+- **Uji boot live & TWRP Single Boot Image metode `initramfs_last` (`6.18.66`, 2–5 Desember 2026):**
   prototipe awal (`8a71e52be9968e39a51091b1441df744`) dan varian `64 MiB` v1
   (`bd16d210947ba9c8b67289d85d5786b7`) **PASS boot normal di atas modul stock
   `6.12`**, namun uji fresh boot v1 mengungkap race `6 ms` Fase 2 terhadap
   salinan `/vendor/firmware/conninfra.cfg` di ramdisk OrangeFox. Setelah fix
   `path_on_real_fs()` (`077caf9`), **v2 (`89065264eb5cf7ea55c36dec65927d46`)
-  PASS uji fresh boot live ADB**: `stage1` `317` & `stage2` `16` modul
-  (`sb=0xe0f5e1e2`, `127 ms`) `0 failed`, `507` modul aktif, `0` error
-  `conninfra.cfg`/`Get conf fail`, Bluetooth `State: ON` (`crashed 0 times`)
-  dan Wi-Fi (`wlan0`) langsung normal sejak fresh boot. Eksperimen separated
-  `--ramdisk` dihentikan setelah analisis biner `preloader.img`/`lk.img`
-  membuktikan batas keras `mb_ramdisk = 64,00 MiB` (`0x4000000`) dan konflik
-  `LZ4_LEGACY` `vendor_boot` stock tanpa terminator `0x00000000` pada
-  `unlz4()`. Sisa uji terbuka: boot Recovery di mode single-boot
+  PASS uji fresh boot live ADB** (`stage1` `317` & `stage2` `16` modul,
+  `sb=0xe0f5e1e2`, `127 ms`, `0 failed`, `507` modul aktif, `0` error
+  `conninfra.cfg`/`Get conf fail`, Bluetooth `State: ON` `crashed 0 times`,
+  Wi-Fi `wlan0` langsung normal) serta **PASS uji TWRP/Recovery** (laporan
+  pengguna, 5 Desember 2026). Eksperimen separated `--ramdisk` dihentikan
+  setelah analisis biner `preloader.img`/`lk.img` membuktikan batas keras
+  `mb_ramdisk = 64,00 MiB` (`0x4000000`) dan konflik `LZ4_LEGACY` `vendor_boot`
+  stock tanpa terminator `0x00000000` pada `unlz4()`. Single `boot.img`
+  ditetapkan sebagai jalur utama `6.18-lts` dan 5-image sebagai legacy/fallback
   ([`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md)).
 - **Uji live SensorHub hardening v10 (`0ef1be65910c` + `0f7a30c`, 2 Desember 2026):**
   `vendor_boot_a` `aaaec5e73459a4cef91f59b1435a81af`, `vendor_dlkm_a`
@@ -360,22 +365,22 @@ Untuk panduan lengkap lingkungan, repack, dan konfigurasi `X6871.config`, lihat
 ```bash
 cd "$HOME/x6871-6.18/ws"
 
-# build profil aktif 6.18-lts (modul + GKI lokal)
+# build profil utama 6.18-lts (modul + GKI lokal)
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" \
   "$HOME/x6871-kernel-manifest/build.sh" user
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" \
   "$HOME/x6871-kernel-manifest/build.sh" gki
 
-# opsional: kemas single boot.img (64 MiB)
+# kemas single boot.img (jalur utama, 64 MiB)
 "$HOME/x6871-kernel-manifest/tools/build-single-boot.sh" \
   --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
 
-# verifikasi akhir (8 gerbang)
+# verifikasi akhir 8 gerbang (mandiri untuk single-boot, tanpa repack 5-image)
 cd "$HOME/x6871-kernel-manifest"
-./tools/verify-kmi-abi.py --kver 6.18 \
+./tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic \
   --ws "$HOME/x6871-6.18/ws" \
   --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \
-  --vb-dir ... --vd-dir ... --od-dir ...
+  --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"
 ```
 
 ## Catatan risiko

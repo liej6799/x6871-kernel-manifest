@@ -2,13 +2,13 @@
 
 Diperbarui: 2026-12-05 (UTC)
 
-> **Status dokumen:** implementasi Tahap 1–3 selesai, lulus seluruh verifikasi host/ABI, dan metode built-in **`initramfs_last`** **lulus uji fresh boot live di atas modul stock `6.12`** (termasuk varian v2 `-rama982` `64 MiB` dengan fix `path_on_real_fs()` untuk Fase 2, Wi-Fi & Bluetooth langsung normal sejak fresh boot; `2 Des 2026`). Metode `initramfs_last` ditetapkan sebagai standar single-boot X6871 setelah percobaan separated `--ramdisk` terverifikasi terbentur batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` & `LZ4_LEGACY` stock tanpa terminator EOF). Pipeline **5-image standar** (`boot-lz4.img`, `system_dlkm`, `vendor_boot`, `vendor_dlkm`, `odm_dlkm`) serta baseline `r13` dan `6.12` tetap utuh tanpa perubahan. MD5 build, status uji perangkat terkini, dan sisa item belum terverifikasi (uji boot Recovery di mode single-boot) dirawat terpusat di [`STATUS.md`](STATUS.md).
+> **Status dokumen:** **profil utama `6.18-lts`**. Implementasi Tahap 1–3 selesai, lulus seluruh verifikasi host/ABI (`8/8` `verify-kmi-abi.py --single-boot-dir`), dan metode built-in **`initramfs_last`** **lulus uji fresh boot live (Wi-Fi/BT langsung normal) serta uji TWRP/Recovery** di atas modul stock `6.12` (varian v2 `-rama982` `64 MiB` `89065264eb5cf7ea55c36dec65927d46`; `2–5 Des 2026`). Metode `initramfs_last` ditetapkan sebagai standar utama X6871 setelah percobaan separated `--ramdisk` terverifikasi terbentur batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` & `LZ4_LEGACY` stock tanpa terminator EOF). Pipeline **5-image** (`boot-lz4.img`, `system_dlkm`, `vendor_boot`, `vendor_dlkm`, `odm_dlkm`) tetap dipertahankan sebagai **legacy/fallback** (untuk `6.12`, GKI resmi, dan bringup awal kernel major berikutnya seperti `android18-7.3`). MD5 build dan status uji perangkat terkini dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
 
 ## 1. Tujuan & Latar Belakang
 
-Menyediakan profil build **opsional/eksperimental** yang menghasilkan satu berkas **`boot-single-6.18-lts-rama982.img`** (*self-contained*), sehingga pengguna cukup menjalankan:
+Menyediakan profil build **utama `6.18-lts`** yang menghasilkan satu berkas **`boot-single-6.18-lts-rama982.img`** (*self-contained*), sehingga pengguna cukup menjalankan:
 
 ```bash
 fastboot flash boot boot-single-6.18-lts-rama982.img
@@ -162,7 +162,7 @@ release menjadi `...-rama982-4k` dan nama artefak default
 
 1. `cmp -s <kleaf>/vmlinux.symvers <single>/vmlinux.symvers` -> **0 selisih** (`10.030` simbol ABI).
 2. `cmp -s <kleaf>/certs/signing_key.x509 <single>/certs/signing_key.x509` -> **identik** (`111` modul `system_dlkm` lolos `CONFIG_MODULE_SIG_PROTECT`).
-3. `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic` pada set modul yang sama -> **8/8 PASS**.
+3. `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` -> **8/8 PASS** (mandiri tanpa perlu repack 5-image).
 4. `tools/check-private-structs.py --kver 6.18` -> **3/3 PASS**; `tools/scan-cfi-tracepoints.py --vmlinux <single>/vmlinux` -> **0 mismatch**.
 5. Inspeksi `cpio -t < initramfs.cpio` hanya memuat `lib/modules/*`; `modules.load` diakhiri `x6871_dlkm_load.ko`; `modules.load.recovery` tidak memuat `x6871_dlkm_load.ko`.
 6. Batas ukuran: `Image` uncompressed < `115 MiB`; `boot-single-6.18-lts-rama982.img` ≤ `67.108.864` B (`64 MiB`); `unpack_bootimg` header v4 (`ramdisk size: 0`); `avbtool verify_image` PASS.
@@ -186,4 +186,4 @@ release menjadi `...-rama982-4k` dan nama artefak default
 1. **Metode pengemasan standar (`initramfs_last`):** modul dikemas ke built-in `initramfs.cpio.zst` (`zstd -19 -T0`) dengan `patches/common-6.18-single-boot-initramfs-last.patch` dan `ramdisk_size = 0` di header `boot.img`, serta padding tepat `64 MiB` (`boot_a`) agar menyisakan `~21,7 MiB` untuk patcher KernelSU. Pendekatan separated `--ramdisk` ditutup karena batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` dan `LZ4_LEGACY` stock tanpa terminator EOF).
 2. **Toleransi `-ENOEXEC`:** aktif otomatis khusus pada kernel single-boot (`x6871_single_boot_tolerate=1`, tanpa ubah `bootconfig`/`cmdline` di `vendor_boot` stock; dapat dimatikan via `x6871_single_boot_tolerate=0`).
 3. **Isolasi trigger module & patch:** `x6871_dlkm_load.c` dan kedua patch single-boot disimpan di repo manifest (`tools/single-boot/` dan `patches/`) dan hanya diterapkan pada git worktree sementara agar `common` Kleaf standar dan kedua repo modul OOT tetap bersih.
-4. **Cakupan uji & sisa verifikasi:** fresh boot normal di atas modul stock `6.12` (termasuk Wi-Fi & Bluetooth langsung normal pada v2 `89065264eb5cf7ea55c36dec65927d46`) telah lulus uji live pada perangkat (lihat [`STATUS.md`](STATUS.md)); uji boot Recovery pada mode single-boot tetap dicatat sebagai item lanjutan.
+4. **Cakupan uji & posisi pipeline:** fresh boot normal di atas modul stock `6.12` (Wi-Fi & Bluetooth langsung normal pada v2 `89065264eb5cf7ea55c36dec65927d46`) serta **uji TWRP/Recovery** (laporan pengguna, `5 Des 2026`) keduanya telah lulus di perangkat (lihat [`STATUS.md`](STATUS.md)). Single `boot.img` ditetapkan sebagai jalur utama `6.18-lts`, sedangkan pipeline 5-image dipertahankan sebagai *legacy/fallback*.

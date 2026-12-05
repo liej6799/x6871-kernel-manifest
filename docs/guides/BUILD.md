@@ -163,8 +163,6 @@ Jika build memakai `OUT_DIR` khusus, skrip tidak menemukan staging otomatis. Jal
 
 Untuk menambah atau mengurangi modul recovery, ubah sekaligus `tools/recovery-modules*.txt`, `tools/modules.load*`, dan `tools/modules.load.recovery*`.
 
-> Jangan pakai `tools/pack-vendor-boot.sh`. Itu skrip lama yang memfilter berdasarkan nama stock, sehingga modul yang hanya ada di build (`adaptive-ts`, `gt9916_common`, `mtk-mmc`, `tran_richtap_haptic_hv`) bisa hilang.
-
 #### Setup patch zstd untuk Android_boot_image_editor
 
 Recovery OrangeFox/TWRP memakai ramdisk **zstd**, bukan lz4. Versi `cfig/Android_boot_image_editor` (commit `f692aff`) belum mendukungnya dan gagal dengan pesan `ramdisk is in unknown format`.

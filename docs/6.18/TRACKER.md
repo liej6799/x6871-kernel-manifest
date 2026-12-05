@@ -45,10 +45,8 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 - DTB/DTBO stock diperiksa dari image stock. DTBO stock tidak meng-override
   ADSP; status `disabled` berasal dari DTB `vendor_boot` stock.
 - Pipeline image memakai DTB stock: `tools/repack-vendor-boot-latest.sh`
-  mewajibkan `dtb` byte-identical dengan packer base, dan
-  `tools/pack-vendor-boot.sh` (legacy) juga menyalin `dtb` stock apa adanya.
-  DT di tree hanya dipakai untuk build modul, bukan sebagai sumber DTB
-  image.
+  mewajibkan `dtb` byte-identical dengan packer base. DT di tree hanya
+  dipakai untuk build modul, bukan sebagai sumber DTB image.
 
 ## 3. Crash/Oops yang Sudah Punya Fix
 
@@ -1497,8 +1495,8 @@ pasca-fix dicatat di [`STATUS.md`](STATUS.md).
   sesuai aturan commit di `AGENTS.md` (prefix `6.18:` di manifest; format
   kernel dengan akhiran `for 6.18` di repo kernel/vendor bila khusus 6.18).
 - DT di tree tidak dipakai untuk image. `tools/repack-vendor-boot-latest.sh`
-  dan `tools/pack-vendor-boot.sh` mempertahankan `dtb` stock secara
-  byte-identical. Jangan mengubah `mt6895.dts` untuk mengejar error log.
+  mempertahankan `dtb` stock secara byte-identical. Jangan mengubah
+  `mt6895.dts` untuk mengejar error log.
 - Jangan mengubah node yang disabled di DTB/DTBO stock. Kalau sebuah fitur
   tidak ada di stock, jangan diaktifkan hanya untuk menghilangkan log.
 - Analisis thermal memakai `soc_temp_lvts.ko` stock X6871

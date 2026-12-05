@@ -1,3 +1,0 @@
-Filesystem created:        Thu Jan  1 00:00:00 2009
-Filesystem UUID:           ad366d04-4b0d-59e3-a713-8ef40abb27c3
-mkfs.erofs options:        -zlz4hc -T 1230768000 -U ad366d04-4b0d-59e3-a713-8ef40abb27c3 --mount-point=/odm_dlkm --fs-config-file=./config/odm_dlkm_fs_config --file-contexts=./config/odm_dlkm_file_contexts odm_dlkm_repack.img ./odm_dlkm

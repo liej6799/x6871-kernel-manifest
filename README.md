@@ -83,10 +83,13 @@ Gunakan workspace terpisah dari 6.12. Ada dua profil:
 
 | Profil | Manifest | Kernel | KMI | Catatan |
 |---|---|---|---|---|
-| `6.18-lts` | `local_manifest-6.18-lts.xml` | `6.18.66` | 6 | Profil uji terbaru (build lokal) |
-| Default | `local_manifest-6.18.xml` | `6.18.32` | 5 | Sebagai pembanding |
+| `6.18-lts` (Single `boot.img`) | `local_manifest-6.18-lts.xml` | `6.18.66` | 6 | **Jalur utama** (1 file `boot-single-6.18-lts-rama982.img`) |
+| `6.18-lts` (5-image) | `local_manifest-6.18-lts.xml` | `6.18.66` | 6 | Legacy / fallback |
+| Default (`r13`) | `local_manifest-6.18.xml` | `6.18.32` | 5 | Pembanding |
 
-Untuk profil default:
+Untuk jalur utama **`6.18-lts` Single `boot.img`**, ikuti [langkah di BUILD.md](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal) (`build.sh user` → `build.sh gki` → `tools/build-single-boot.sh`). Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md) dan perintah verifikasi ada di [status 6.18](docs/6.18/STATUS.md#perintah-kerja).
+
+Untuk profil pembanding default (`r13`):
 
 ```bash
 mkdir -p ~/x6871-6.18/ws && cd ~/x6871-6.18/ws
@@ -100,17 +103,16 @@ KVER=6.18 ~/x6871-kernel-manifest/setup.sh
 KVER=6.18 ~/x6871-kernel-manifest/build.sh user
 ```
 
-Untuk profil `6.18-lts`, ikuti [langkah di BUILD.md](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal). Perintah verifikasi ada di [status 6.18](docs/6.18/STATUS.md#perintah-kerja).
-
 ## Sebelum flash
 
-Hasil build berupa modul dan image partisi (`vendor_boot`, `vendor_dlkm`, dan `odm_dlkm`). Cara membuat image ada di [panduan membuat image](docs/guides/FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
+- **Jalur utama `6.18-lts` (Single `boot.img`):** cukup flash satu file `boot-single-6.18-lts-rama982.img` ke partisi `boot` (`fastboot flash boot ...`) tanpa mengubah `vendor_boot`, `system_dlkm`, `vendor_dlkm`, maupun `odm_dlkm`. Rollback cukup 1 perintah ke `boot.img` stock.
+- **Jalur 5-image (legacy / `6.12`):** mengemas `vendor_boot`, `vendor_dlkm`, dan `odm_dlkm` lewat [panduan membuat image](docs/guides/FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 
 **Aturan penting:**
 
 - **Jangan campur versi.** Jangan mencampur image dari 6.12 dengan 6.18, atau dari KMI 5 dengan KMI 6.
+- **6.18 (`6.18-lts`, jalur utama):** flash `boot-single-6.18-lts-rama982.img` ke partisi `boot` (jika memakai jalur 5-image legacy, flash kelima image dari satu set build lokal yang sama).
 - **6.12:** gunakan `boot-lz4.img` dan `system_dlkm.erofs.img` dari [artefak GKI resmi Google `android16-6.12-2026-09_r16`](https://ci.android.com/builds/submitted/16901051/kernel_aarch64/latest).
-- **6.18 (`6.18-lts`):** flash semua 5 image hasil build lokal, termasuk `boot-lz4.img` dan `system_dlkm.flatten.erofs.img`.
 - **`dtb` dan `dtbo.img`:** tetap pakai bawaan perangkat, jangan diganti.
 - **Cadangkan data** dan siapkan image bawaan untuk rollback sebelum flash. Lihat [komposisi image dan checksum](docs/guides/FLASH-AND-TEST.md#1-komposisi-artefak) serta [panduan flash dan rollback](docs/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
 
@@ -119,7 +121,7 @@ Hasil build berupa modul dan image partisi (`vendor_boot`, `vendor_dlkm`, dan `o
 - **Build dan repack:** [panduan build](docs/guides/BUILD.md) dan [unduhan referensi](docs/guides/BUILD.md#unduhan-referensi). Build yang didukung hanya target X6871; baseline MediaTek generik tidak lagi dibangun.
 - **Flash dan uji boot:** [prosedur flash, rollback, dan checklist](docs/guides/FLASH-AND-TEST.md).
 - **Hardware dan DTBO:** [pemetaan hardware](docs/hardware/DEVICES.md) dan [overlay X6871](docs/hardware/DEVICES-OVERLAY.md).
-- **Status 6.18:** [status](docs/6.18/STATUS.md), [tracker isu](docs/6.18/TRACKER.md), [audit API](docs/6.18/API-AUDIT.md), dan [patch SELinux](docs/guides/SELINUX-6.18.md).
+- **Status 6.18:** [status](docs/6.18/STATUS.md), [single `boot.img`](docs/6.18/SINGLE-BOOT-PLAN.md), [tracker isu](docs/6.18/TRACKER.md), [audit API](docs/6.18/API-AUDIT.md), dan [patch SELinux](docs/guides/SELINUX-6.18.md).
 - **Indeks dan arsip:** [peta dokumentasi](docs/README.md).
 
 ## Kredit dan lisensi

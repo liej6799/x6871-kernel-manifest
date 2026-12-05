@@ -33,10 +33,14 @@ detail tersebut di sini.
   (`x6871-android17-6.18` dan `x6871-android16-6.12`), tetapi tidak perlu build
   **6.12** kecuali diminta.
 - Status pemakaian: **6.18-lts** dipakai sebagai perangkat harian oleh
-  maintainer dan belum punya image rilis publik; **6.12** pernah teruji
-  di perangkat sebelum commit disamakan dengan 6.18 dan belum dibangun
-  atau diuji ulang sejak itu (status uji terkini dirawat terpusat di
-  `docs/6.18/STATUS.md`).
+  maintainer dengan jalur utama **Single `boot.img`**
+  (`tools/build-single-boot.sh`, `boot-single-6.18-lts-rama982.img`) dan
+  belum punya image rilis publik; pipeline **5-image** (`vendor_boot` +
+  DLKM) dipertahankan sebagai *legacy/fallback* (untuk `6.12`, GKI resmi,
+  dan bringup awal kernel major berikutnya seperti `android18-7.3`).
+  **6.12** pernah teruji di perangkat sebelum commit disamakan dengan 6.18
+  dan belum dibangun atau diuji ulang sejak itu (status uji terkini dirawat
+  terpusat di `docs/6.18/STATUS.md`).
 - Jangan mencampur image antar versi kernel maupun antar generasi/set build
   KMI (**6.12 KMI 6**, **6.18 `r13` KMI 5**, dan **6.18-lts KMI 6 build GKI
   lokal**).
@@ -164,9 +168,12 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   modul atau KMI (pengecualian sementara hanya satu patch SHA-gated pada
   profil uji `6.18-lts` lewat `setup.sh`:
   `patches/common-6.18-selinux-firmware-load-compat.patch`).
-- **Wajib lulus 8/8 `tools/verify-kmi-abi.py`** sebelum uji/rilis; jangan
+- **Wajib lulus 8/8 `tools/verify-kmi-abi.py`** sebelum uji/rilis
+  (`--single-boot-dir` untuk jalur utama single `boot.img`, atau
+  `--vb-dir`/`--vd-dir`/`--od-dir` untuk 5-image legacy); jangan
   memasukkan modul GKI terproteksi (`CONFIG_MODULE_SIG_PROTECT`) ke
-  `vendor_boot`, `vendor_dlkm`, atau `odm_dlkm`.
+  `vendor_boot`, `vendor_dlkm`, atau `odm_dlkm` (pada single-boot, modul
+  GKI terproteksi wajib tetap membawa trailer tanda tangan PKCS#7 Kleaf).
 - **Kompatibilitas modul OOT di GKI ditentukan oleh generasi KMI dan
   kecocokan simbol/CRC (`modversions`), bukan exact `vermagic`:** modul OOT
   (`vendor_boot`, `vendor_dlkm`, `odm_dlkm`) dengan `vermagic` berbeda
@@ -257,7 +264,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/6.18/COMMIT-AUDIT.md` — audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
   - `docs/6.18/API-AUDIT.md` — audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/6.18/SENSORHUB-RE.md` — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) & kelayakan porting X6871
-  - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil opsional single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
+  - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil utama single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji

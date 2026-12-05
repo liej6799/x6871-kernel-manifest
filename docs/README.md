@@ -4,8 +4,8 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 
 ## Panduan Operasional (`guides/`)
 
-- [BUILD.md](guides/BUILD.md) — lingkungan workspace, `X6871.config`, perintah build 6.12 & 6.18 (hanya target X6871), repack `vendor_boot`/DLKM, setup patch zstd `Android_boot_image_editor`, catatan referensi KMI 7, profil uji 6.18-lts, serta aturan keras build.
-- [FLASH-AND-TEST.md](guides/FLASH-AND-TEST.md) — komposisi artefak 6.18-lts & 6.12, prosedur repack/flash & rollback, checklist subsistem, dan debugging `modules.dep`.
+- [BUILD.md](guides/BUILD.md) — lingkungan workspace, `X6871.config`, perintah build `6.18-lts` (jalur utama single `boot.img`), profil pembanding & `6.12`, repack 5-image legacy (`vendor_boot`/DLKM + patch zstd `Android_boot_image_editor`), serta aturan keras build.
+- [FLASH-AND-TEST.md](guides/FLASH-AND-TEST.md) — komposisi artefak single `boot.img` (utama) & 5-image legacy (`6.18-lts`/`6.12`), prosedur flash & rollback, checklist subsistem, dan debugging `modules.dep`.
 - [SELINUX-6.18.md](guides/SELINUX-6.18.md) — patch kompatibilitas kernel `firmware_load` otomatis untuk profil `6.18-lts`, plus prosedur patch policy untuk kernel 6.18 lain.
 
 ## Referensi Hardware (`hardware/`)
@@ -20,7 +20,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [API-AUDIT.md](6.18/API-AUDIT.md) — audit perubahan semantik API Linux 6.13–6.18 dan hasil pemindaian KCFI tracepoint.
 - [COMMIT-AUDIT.md](6.18/COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 serta ringkasan batch perbaikan *forward-fix* pada kedua repo modul OOT.
 - [SENSORHUB-RE.md](6.18/SENSORHUB-RE.md) — hasil analisis *reverse engineering* `sensorhub` Transsion (`mediatek,tran_sensor`), firmware SCP (`scp.img`), ekstensi `hf_manager`/`leds-mtk`, CWB `mediatek_drm_v1`, dan kelayakan porting X6871.
-- [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — arsitektur & panduan profil opsional single `boot.img` (metode standar built-in `initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan analisis batas `preloader`/`lk` X6871).
+- [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — arsitektur & panduan profil utama single `boot.img` (`6.18-lts`: metode standar built-in `initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan analisis batas `preloader`/`lk` X6871).
 
 ## Arsip Historis (`archive/`, read-only)
 

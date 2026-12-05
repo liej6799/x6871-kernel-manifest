@@ -27,15 +27,27 @@ Tiga hal yang menentukan prosedur:
 
 ## 1. Komposisi artefak
 
-Buat tiga image modul X6871 lewat [bagian 2](#2-membuat-image-vendor_boot--dlkm),
-lalu pasangkan dengan dua image GKI. Jangan mencampur image dari set build atau
-generasi KMI yang berbeda.
+### 6.18-lts — Single `boot.img` (jalur utama)
 
-### 6.18-lts (KMI 6, profil lokal)
+Profil utama `6.18-lts` mengemas kernel GKI lokal beserta seluruh `539` `.ko`
+(termasuk `111` `system_dlkm` bertanda tangan) ke **satu berkas** yang
+di-flash hanya ke partisi `boot`, tanpa mengubah `vendor_boot`, `system_dlkm`,
+`vendor_dlkm`, maupun `odm_dlkm`. Detail arsitektur ada di
+[SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
 
-Satu set build penuh terdiri atas 5 image berikut. Pastikan `boot-lz4.img`
-dan `system_dlkm.flatten.erofs.img` berasal dari build `./build.sh gki` yang
-sama karena keduanya memakai kunci signing sementara.
+| Artefak | Sumber | Partisi / catatan |
+|---|---|---|
+| `boot-single-6.18-lts-rama982.img` | `tools/build-single-boot.sh` (setelah `build.sh user` + `gki`) | Partisi `boot` (`64 MiB`, `ramdisk_size = 0`, ~`21,7 MiB` ruang bebas KernelSU) |
+
+Verifikasi wajib sebelum flash: `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` (**8/8 PASS**) dan `tools/scan-cfi-tracepoints.py` (`0` mismatch). Checksum MD5 build teruji & harian terbaru dirawat di [STATUS.md](../6.18/STATUS.md).
+
+### 6.18-lts — 5-image (legacy / fallback)
+
+Jalur 5-image dipertahankan sebagai *legacy/fallback* (mis. untuk debugging
+terpisah atau bringup awal kernel major berikutnya). Buat tiga image modul
+X6871 lewat [bagian 2](#2-membuat-image-vendor_boot--dlkm), lalu pasangkan
+dengan dua image GKI dari build `./build.sh gki` yang sama karena keduanya
+memakai kunci signing sementara.
 
 | Artefak | Sumber | Partisi / catatan |
 |---|---|---|
@@ -49,13 +61,6 @@ sama karena keduanya memakai kunci signing sementara.
 mem-flash-nya. Untuk profil `6.18-lts`, `setup.sh` sudah memasang patch kernel
 kompatibilitas `firmware_load`, sehingga system Android 16 tidak perlu diubah.
 Kernel 6.18 lain tetap memerlukan [patch policy SELinux](SELINUX-6.18.md).
-
-Checksum MD5 build teruji & harian terbaru dirawat di
-[STATUS.md](../6.18/STATUS.md); untuk hasil repack lokal, selalu verifikasi
-checksum dari `<out>.buildinfo` dan pastikan `tools/verify-kmi-abi.py` lulus
-8/8. Sebagai alternatif opsional tanpa mengubah partisi DLKM/`vendor_boot`,
-tersedia profil single `boot.img` (`tools/build-single-boot.sh`); lihat
-[SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
 
 ### 6.12 (KMI 6, baseline)
 
@@ -73,6 +78,8 @@ MD5 di atas adalah referensi dari build uji `v19-kmi6`. Build Anda akan
 menghasilkan checksum berbeda.
 
 ## 2. Membuat image vendor_boot & DLKM
+
+> **Jalur utama `6.18-lts` (Single `boot.img`):** tidak perlu menjalankan langkah repack `vendor_boot`/DLKM di bawah. Cukup jalankan `tools/build-single-boot.sh` diikuti `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` (lihat [BUILD.md](BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal)). Bagian ini hanya untuk jalur **5-image legacy** dan baseline **6.12**.
 
 ### Yang perlu disiapkan
 
@@ -163,7 +170,17 @@ Prosedur ini hanya untuk X6871 dengan bootloader terbuka. Image tidak ditandatan
 
 Cadangkan data dan siapkan set rollback sebelum mulai. Jalankan perintah satu per satu. Jika ada perintah yang gagal, **jangan** lanjut ke reboot Android.
 
-### Flash 6.18-lts (lima image build lokal)
+### Flash 6.18-lts — Single `boot.img` (jalur utama)
+
+```bash
+# Dari bootloader fastboot (1 perintah, tanpa menyentuh vendor_boot / DLKM)
+fastboot flash boot boot-single-6.18-lts-rama982.img
+fastboot reboot
+```
+
+Rollback cukup 1 perintah: `fastboot flash boot <boot-stock.img> && fastboot reboot`.
+
+### Flash 6.18-lts — 5-image (legacy / fallback)
 
 ```bash
 # 1. Dari bootloader fastboot
@@ -208,8 +225,9 @@ Ulangi urutan di atas dengan satu set image lengkap.
 
 | Tujuan | Yang di-flash |
 |---|---|
-| Kembali ke set build lain (KMI 5 atau 6.12 stabil) | Lima image (`boot`, `vendor_boot`, `system_dlkm`, `vendor_dlkm`, `odm_dlkm`) dari **satu** set build yang sama |
-| Kembali ke stock | Lima partisi yang sama, dengan image dari firmware bawaan yang sesuai. `dtbo` tidak diubah. |
+| Rollback dari Single `boot.img` ke stock / boot sebelumnya | Hanya partisi `boot` (`fastboot flash boot <boot-stock.img>`) |
+| Kembali ke set 5-image lain (KMI 5 atau 6.12 stabil) | Lima image (`boot`, `vendor_boot`, `system_dlkm`, `vendor_dlkm`, `odm_dlkm`) dari **satu** set build yang sama |
+| Kembali ke stock dari set 5-image | Lima partisi yang sama, dengan image dari firmware bawaan yang sesuai. `dtbo` tidak diubah. |
 
 ## 4. Checklist boot per subsistem
 

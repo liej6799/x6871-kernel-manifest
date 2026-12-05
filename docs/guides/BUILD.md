@@ -131,21 +131,29 @@ KVER=6.18 "$manifest/setup.sh"
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" user
 # Build GKI lokal
 KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
+
+# Jalur utama: kemas single boot.img (64 MiB) & verifikasi 8/8 mandiri
+"$manifest/tools/build-single-boot.sh" \
+  --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
+"$manifest/tools/verify-kmi-abi.py" --kver 6.18 --strict-vermagic \
+  --ws "$PWD" --out-dir "$PWD/out_bazel_6.18_lts" \
+  --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"
 ```
 
 Hal yang wajib diperhatikan:
 
-- **Gunakan satu set build.** `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara. Keduanya harus berasal dari build yang sama, dan jangan dicampur dengan KMI 5.
+- **Jalur utama adalah Single `boot.img`.** `tools/build-single-boot.sh` mengemas kernel + `539` `.ko` (termasuk `111` `system_dlkm` bertanda tangan Kleaf) ke satu berkas `boot-single-6.18-lts-rama982.img` (`64 MiB`) dan diverifikasi mandiri lewat `verify-kmi-abi.py --single-boot-dir` (**8/8 PASS**), tanpa perlu `Android_boot_image_editor` maupun repack DLKM. Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
+- **Jalur 5-image (legacy/fallback).** Jika tetap ingin memakai 5 image terpisah, `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara dan harus berasal dari satu set build yang sama; jangan dicampur dengan KMI 5. Lihat [Repack 5-image (legacy)](#repack-image-5-image-legacy--fallback) dan [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 - **Patch sementara.** `setup.sh` menerapkan satu patch SHA-gated hanya pada pin `8822b8a9b90c`:
   - `patches/common-6.18-selinux-firmware-load-compat.patch`: melewati pemeriksaan SELinux `firmware_load` untuk pembacaan firmware kernel, sehingga policy Android 16/17 yang menolak akses kernel tidak memblokir firmware. Detail dan catatan keamanan ada di [SELINUX-6.18.md](SELINUX-6.18.md). *(Fix `blk_finish_plug()` sudah masuk upstream `6.18.66` melalui `b459d8fc7a59e`, sehingga patch `blk_plug_invalidate_ts` lama tidak lagi diperlukan.)*
-- **Verifikasi wajib.** Setelah repack, jalankan verifier dengan `--kver 6.18`, `--ws "$PWD"`, `--out-dir "$PWD/out_bazel_6.18_lts"`, serta `--vb-dir`, `--vd-dir`, dan `--od-dir` yang menunjuk hasil repack. Hasilnya harus 8/8 PASS. Verifier tidak punya opsi `--staging`; staging hanya dipakai skrip repack. Contoh perintah lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 - **Status uji & MD5 build rujukan.** Status uji terkini `6.18-lts` (termasuk status fix panel, tindak lanjut stabilitas di [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026), dan MD5 build terbaru) dirawat terpusat di [STATUS.md](../6.18/STATUS.md).
 - **Opsional:** `patches/kleaf-localversion-suffix.patch` menambah env `LOCALVERSION_SUFFIX`. Tanpa env ini, tidak ada efek.
-- **Single `boot.img` (opsional):** setelah build `user` dan `gki` selesai, jalankan `tools/build-single-boot.sh` untuk mengemas satu `boot-single-6.18-lts-rama982.img` (`64 MiB`); rincian arsitektur dan verifikasi ada di [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
 
-## Repack image
+## Repack image (5-image, legacy / fallback)
 
-Repack menghasilkan image yang siap di-flash. Langkah lengkapnya ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm). Bagian ini menjelaskan apa yang dilakukan skrip.
+> **Catatan:** untuk pemakaian harian `6.18-lts`, gunakan jalur utama **Single `boot.img`** (`tools/build-single-boot.sh` di atas) yang tidak membutuhkan `Android_boot_image_editor` maupun repack DLKM. Bagian repack 5-image di bawah dipertahankan sebagai **legacy/fallback** untuk baseline `6.12`, GKI resmi Google, dan bringup awal kernel major berikutnya (`android18-7.3`).
+
+Repack menghasilkan tiga image partisi (`vendor_boot`, `vendor_dlkm`, `odm_dlkm`) untuk alur 5-image. Langkah lengkapnya ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm). Bagian ini menjelaskan apa yang dilakukan skrip.
 
 ### Repack vendor_boot (WAJIB dari build terbaru)
 

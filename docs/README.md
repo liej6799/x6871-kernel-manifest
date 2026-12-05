@@ -22,6 +22,10 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [SENSORHUB-RE.md](6.18/SENSORHUB-RE.md) — hasil analisis *reverse engineering* `sensorhub` Transsion (`mediatek,tran_sensor`), firmware SCP (`scp.img`), ekstensi `hf_manager`/`leds-mtk`, CWB `mediatek_drm_v1`, dan kelayakan porting X6871.
 - [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — arsitektur & panduan profil utama single `boot.img` (`6.18-lts`: metode standar built-in `initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan analisis batas `preloader`/`lk` X6871).
 
+## Persiapan Migrasi 7.3 (`7.3/`)
+
+- [PORTING-ANALYSIS.md](7.3/PORTING-ANALYSIS.md) — analisa statis awal migrasi `6.18-lts` → `common-android18-7.3` (delta permanen Linux `6.19 → 7.3`, Kleaf `main-kernel-2027`, perubahan GKI `cfg80211`/`zram`, patch single-boot, dan gap pra-KMI-freeze untuk persiapan KMI freeze 2027).
+
 ## Arsip Historis (`archive/`, read-only)
 
 ### Porting 6.12 (`archive/6.12/`)

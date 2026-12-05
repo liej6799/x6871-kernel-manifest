@@ -39,6 +39,10 @@ corrections must be new commits.
   - When a fix applies to both `x6871-android17-6.18` and
     `x6871-android16-6.12`, omit `for 6.18` and apply the commit to both
     branches.
+  - **Never** add test/build status disclaimers (such as `compile-tested only`,
+    `not tested`, `pending device test`, or `6.12 not built`) in commit
+    messages of either kernel module repository; build and test status is
+    already tracked centrally in the manifest repository (`docs/6.18/STATUS.md`).
 
 ## Content and evidence rules
 
@@ -48,9 +52,10 @@ corrections must be new commits.
 - Explain the problem, user/system-visible impact (to aid 6.18/6.12 backport
   decisions), and technical solution, stating only what the diff and verified
   sources support (build results, device verification, quoted log lines, commit
-  hashes, or MD5 checksums). Explicitly note what was **not** tested when
-  relevant (e.g., compile-tested only, 6.12 not built). If the reason for the
-  change is unknown, return no message and say what is missing.
+  hashes, or MD5 checksums). Note untested items **only** in manifest
+  repository commits (and final user reports), never in kernel/vendor module
+  commit messages. If the reason for the change is unknown, return no message
+  and say what is missing.
 - Never mention local log filenames (`pstoreX`, `dmesgX`, `logcatX`, `twrpX`),
   local machine paths, or temporary download URLs; quote log lines instead.
 - Use the imperative mood and keep the message as short as its content

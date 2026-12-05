@@ -100,6 +100,10 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
     langsung ke kedua branch (`x6871-android17-6.18` dan
     `x6871-android16-6.12`) tanpa akhiran `for 6.18`; tidak perlu build 6.12
     kecuali diminta.
+  - **Jangan** menambahkan catatan status uji/build (seperti *compile-tested
+    only*, *not tested*, *pending device test*, atau *6.12 not built*) pada
+    pesan commit kedua repo modul kernel; status uji dan build cukup dicatat
+    di repo manifest (`docs/6.18/STATUS.md`) serta laporan akhir.
 - **Checkpatch:**
   - Sebelum push, jalankan `checkpatch` untuk setiap commit, difokuskan pada
     **commit message**, bukan code warning.

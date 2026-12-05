@@ -3,15 +3,13 @@
 # Jalankan dari root workspace kernel.
 #
 #   ./build.sh                              # user, mt6895, overlay X6871 (KVER=6.12)
-#   KVER=6.18 ./build.sh user               # profil 6.18 default (GKI common, KMI 5)
+#   KVER=6.18 ./build.sh user               # profil 6.18 (GKI common)
 #   KVER=6.18 ./build.sh gki                # build lokal boot-lz4.img + system_dlkm 6.18
 #   ./build.sh userdebug                    # userdebug, mt6895, overlay X6871
-#   OVERLAYS="" ./build.sh user             # legacy; baseline MTK tidak didukung
-#   PLATFORM=mt6991 ./build.sh user         # legacy; hanya X6871 yang didukung
 #
 # OVERLAYS: nama file di kernel_device_modules-<KVER>/kernel/configs/,
-# dipisah spasi. Default: entry_level_legacy.config X6871.config
-# (legacy; hanya target X6871 yang didukung). Lihat docs/guides/BUILD.md.
+# dipisah spasi. Default: entry_level_legacy.config X6871.config.
+# Lihat docs/guides/BUILD.md.
 #
 # Build yang didukung hanya target X6871 (allowlist x6871_modules.bzl).
 # Baseline MTK generik hanya catatan historis, tidak lagi dibangun/diuji.
@@ -41,10 +39,7 @@ OVERLAYS=${OVERLAYS-entry_level_legacy.config X6871.config}
 export TMPDIR=${TMPDIR:-$PWD/../tmp}
 mkdir -p "$TMPDIR"
 
-SCOPE=customer
-[ -d vendor/mediatek/tests/kernel ] && SCOPE=internal
-
-TARGET="//$TREE:mgk_${KCODE}_${SCOPE}_modules_install.${VARIANT}"
+TARGET="//$TREE:mgk_${KCODE}_customer_modules_install.${VARIANT}"
 OUT=${OUT_DIR:-$PWD/out_bazel}
 
 export BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1

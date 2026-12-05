@@ -46,8 +46,7 @@
   <project path="build/bazel_mgk_rules" name="kernel-build-bazel_mgk_rules"
            remote="moto" revision="android-16-release-w1vo36.88-36-7" />
 
-  <!-- GKI murni AOSP (tanpa edit) + device modules port Infinix X6871.
-       Untuk build baseline MTK, lihat docs/guides/BUILD.md. -->
+  <!-- GKI murni AOSP (tanpa edit) + device modules port Infinix X6871. -->
   <project path="kernel-6.12" name="kernel/common"
            remote="aosp" revision="refs/tags/android16-6.12-2026-09_r16" />
   <project path="kernel_device_modules-6.12" name="alps-kernel_device_modules"

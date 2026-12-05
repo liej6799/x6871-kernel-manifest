@@ -165,17 +165,22 @@ fi
 printf '%s\n' "$TARGET_LOCALVER" > "$OUT_SINGLE/localversion"
 cp -f "$KLEAF_CFG_DIR/abi_symbollist.raw" "$OUT_SINGLE/abi_symbollist.raw"
 cp -f "$KLEAF_CFG_DIR/protected_module_names_list" "$OUT_SINGLE/protected_module_names_list"
+cp -f "$KLEAF_KDIR/certs/signing_key.pem" "$OUT_SINGLE/certs/kleaf_signing_key.pem"
 cp -f "$KLEAF_KDIR/certs/signing_key.pem" "$OUT_SINGLE/certs/signing_key.pem"
 cp -f "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"
 
 if [ "$HAVE_WARM_BASE" = "0" ] || [ ! -f "$OUT_SINGLE/.config" ]; then
     cp -f "$KLEAF_CFG_DIR/.config" "$OUT_SINGLE/.config"
     # Enable opt-in single-boot loader; freeze release string via localversion file.
+    # Point MODULE_SIG_KEY away from the literal default "certs/signing_key.pem"
+    # so certs/Makefile skips its ephemeral keygen rule on cold builds and
+    # extracts signing_key.x509 verbatim from Kleaf's key.
     "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
         -e X6871_SINGLE_BOOT_LOADER \
         -d LOCALVERSION_AUTO \
         -d INITRAMFS_FORCE \
-        --set-str INITRAMFS_SOURCE ""
+        --set-str INITRAMFS_SOURCE "" \
+        --set-str MODULE_SIG_KEY "certs/kleaf_signing_key.pem"
 fi
 
 info "target release: $TARGET_REL"

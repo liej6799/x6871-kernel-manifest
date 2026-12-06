@@ -61,12 +61,14 @@ Diperbarui: 2026-12-05 (UTC)
   (`b8d8b3d9ecc093cc2548263daa3e603e`, `kernel_commit` `750173b9` + vendor
   `0f7a30c`) dan lulus `8/8` `verify-kmi-abi.py` serta `3/3`
   `check-private-structs.py`. **Uji PD/PPS 68 W (5 Desember 2026): terukur
-  ~22 W, di bawah stock (>30 W)**; kandidat penyebab `chg_speed=MID`
-  (`tpcb_curlmt_1` level 14 @45 °C → `ita=2000 mA`; tabel HIGH
-  `tpcb_curlmt_0` level 13 @45 °C → `ita=3600 mA`). Validasi
-  `chgspeed_ctl`/`persist.sys.mutilelvel.charge` menunggu ADB. **Validasi
-  charger ori 45 W TFCP ditunda/di-skip sementara** karena identitas adaptor
-  uji belum dikonfirmasi, sehingga status TFCP tetap belum PASS/FAIL
+  ~22 W, di bawah stock (>30 W)**; penyebab terkonfirmasi `chg_speed=MID`
+  (`tpcb_curlmt_1` level 14 @45 °C → `ita=2000 mA`). Menulis `1:1` ke
+  `/sys/devices/platform/charger/chgspeed_ctl` menaikkan daya ke ~30 W
+  (`tpcb_curlmt_0` level 13 @45 °C → `ita=3600 mA`). Perbaikan permanen
+  mengikuti jalur stock `persist.sys.mutilelvel.charge=1`/service, bukan
+  mengubah default thermal kernel. **Validasi charger ori 45 W TFCP
+  ditunda/di-skip sementara** karena identitas adaptor uji belum dikonfirmasi,
+  sehingga status TFCP tetap belum PASS/FAIL
   ([`TRACKER.md` §5.13](TRACKER.md#513-supercharge-tfcprfc-45w-gagal-terdeteksi--pengisian-lambat)).
 
 - **Akar masalah hang senyap 29 November (`ce7029e8c275`):** rekurensi tidak
@@ -177,9 +179,12 @@ Diperbarui: 2026-12-05 (UTC)
   `PE50_PPS`, `chg_type=10` (`TRAN_USB_TYPE_PD_PPS`), VBUS ~`9,1 V` / IBUS
   ~`1,3–1,5 A`, baterai ~`4,49 V` / `2,2 A` (75–78 %, `41,7 °C`).
   `chg_speed=2` (MID) dan `tpcb 45 °C` → `tpcb_curlmt_1=2600` → `ita=2000 mA`
-  (~22 W), sedangkan tabel HIGH `tpcb_curlmt_0` di 45 °C → `ita=3600 mA`
-  (~34–40 W). Jalur TFCP/RFC tidak dipakai adaptor PD. **Validasi charger ori
-  45 W TFCP ditunda** karena identitas adaptor uji belum dikonfirmasi.
+  (~22 W). Menulis `1:1` ke `/sys/devices/platform/charger/chgspeed_ctl`
+  menaikkan daya ke ~30 W (tabel HIGH `tpcb_curlmt_0` di 45 °C →
+  `ita=3600 mA`, ~34–40 W); perbaikan permanen mengikuti jalur stock
+  `persist.sys.mutilelvel.charge`/service. Jalur TFCP/RFC tidak dipakai
+  adaptor PD. **Validasi charger ori 45 W TFCP ditunda** karena identitas
+  adaptor uji belum dikonfirmasi.
 - **Uji orientasi kamera makro/depth `gc02m3*` (3 Desember 2026):** fix
   `IMAGE_HV_MIRROR` (`0f7a30cc7da5` / `6.12` `78ddc2f`) sudah diuji di
   perangkat dan hasilnya aman; hasil bidikan/pratinjau makro/depth tidak

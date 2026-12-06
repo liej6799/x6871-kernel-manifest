@@ -1480,6 +1480,32 @@ PE50 RFC, dan pelaporan tipe charger gagal berurutan:
   status uji perangkat nyata dengan charger ori 45W dirawat di
   [`STATUS.md`](STATUS.md).
 
+### 5.14 Pengisian PD/PPS adaptor 68 W terbatas ~22 W (`chg_speed` MID)
+
+**Gejala:** adaptor Infinix PD 68 W (PDO `20 V/3,35 A` + PPS APDO, juga
+mendukung TFCP) hanya mengisi ~22 W; kernel stock mengisi >30 W menurut
+pengukuran watt meter eksternal.
+
+**Akar masalah:** PE50 memilih tabel thermal multi-level berdasarkan
+`chg_speed`. Default `chg_speed` adalah MID (`tc_multi_chg_para_init`),
+sehingga pada `tpcb 45 °C` dipakai `tpcb_level_def_1[14]` dan
+`tpcb_curlmt_1[14] = 2600`; hasilnya
+`ita = ita_lmt(4600) - 2600 = 2000 mA` (~22 W). Tabel HIGH memakai
+`tpcb_level_def_0[13]` dan `tpcb_curlmt_0[13] = 1000`, sehingga
+`ita = 3600 mA` (~34–40 W pada 9,4–11 V).
+
+**Verifikasi (5 Desember 2026):** menulis `1:1` ke
+`/sys/devices/platform/charger/chgspeed_ctl` menaikkan daya ke ~30 W.
+Jalur stock: `init.charger.rc` memetakan `persist.sys.mutilelvel.charge=1`
+ke `1:1`, dan `vendor.hardware.trancharge-service` membaca
+`Pump_Express;adapter_capacity` lalu menulis `chgspeed_ctl`. Default kernel
+stock juga MID (pola `1,1,2,2` pada `tc_charger_probe`), jadi HIGH memang
+di-set saat runtime, bukan default.
+
+**Status:** workaround `1:1` terkonfirmasi; perbaikan permanen di jalur
+stock (properti/service) belum dipasang dan belum ada perubahan kode
+charging. Jalur TFCP tetap ditunda.
+
 ## 6. Error Minor/Rendah
 
 Hasil analisa seluruh 13 item error minor dari log boot `6.18`, source tree,

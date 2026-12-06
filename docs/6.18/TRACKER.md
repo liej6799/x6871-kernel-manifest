@@ -861,9 +861,19 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `ead6a965b0aaacc2a9c520721693f342`): lolos **8/8** `verify-kmi-abi.py`
   (`9.877` simbol ABI, `487` modul) dan `check-private-structs.py` PASS.
 - **Tindak lanjut & diagnosa:** reboot TWRP sudah diuji ulang; hasil dan
-  status terkini dicatat di [`STATUS.md`](STATUS.md). Bila gejala muncul lagi
-  sebelum screen off/on, tangkap `dmesg` + `mtkfb diagnose` saat gejala masih
-  aktif.
+  status terkini dicatat di [`STATUS.md`](STATUS.md). Pada 6 Desember 2026,
+  *half tint* kembali teramati sekali di **sisi kiri** layar langsung saat
+  *boot animation* pasca reboot dari TWRP (kembali normal setelah 1× screen
+  off/on; `dmesg` boot awal sudah tergeser oleh log `lcm_setbacklight_cmdq`).
+  Audit lanjutan terhadap DTBO stock (`fragment@19` & `fragment@45`) dan
+  biner stock `mediatek_drm_v1.ko` + `rm69220*.ko` mengungkap bahwa chip
+  fisik **Pixelworks Iris5 (`0x6935`)** aktif pada X6871 (`pxlw-iris-enable
+  = <1>`, 4 GPIO Iris, I2C `@22`/`@26`), tetapi seluruh hook-nya di
+  `mediatek_drm_v1.ko` (`15` titik) dan `panel-rm69220-vdo-x6871.c` (`9` API
+  `iris_*`) belum pernah disambungkan (`CONFIG_PXLW_IRIS=y` masih kode mati).
+  Hasil RE lengkap dan rencana penerapan bertahap dicatat di
+  [`IRIS-RE.md`](IRIS-RE.md). Bila gejala muncul lagi sebelum screen off/on,
+  tangkap `dmesg` + `mtkfb diagnose` saat gejala masih aktif.
 
 ### 5.10 Stabilitas: hang senyap 29 November 2026
 

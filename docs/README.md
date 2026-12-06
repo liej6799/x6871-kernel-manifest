@@ -20,6 +20,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [API-AUDIT.md](6.18/API-AUDIT.md) — audit perubahan semantik API Linux 6.13–6.18 dan hasil pemindaian KCFI tracepoint.
 - [COMMIT-AUDIT.md](6.18/COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 serta ringkasan batch perbaikan *forward-fix* pada kedua repo modul OOT.
 - [SENSORHUB-RE.md](6.18/SENSORHUB-RE.md) — hasil analisis *reverse engineering* `sensorhub` Transsion (`mediatek,tran_sensor`), firmware SCP (`scp.img`), ekstensi `hf_manager`/`leds-mtk`, CWB `mediatek_drm_v1`, dan kelayakan porting X6871.
+- [IRIS-RE.md](6.18/IRIS-RE.md) — hasil analisis *reverse engineering* Pixelworks Iris5 (`X5 Turbo`, `0x6935`), DTBO `fragment@19`/`45`, firmware `pxlw-rm69220*.fw`/`iris5*.fw`, DRM ioctl `0x40106498` (`0x58`), dan rencana penerapan bertahap X6871.
 - [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — arsitektur & panduan profil utama single `boot.img` (`6.18-lts`: metode standar built-in `initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan analisis batas `preloader`/`lk` X6871).
 
 ## Persiapan Migrasi 7.3 (`7.3/`)

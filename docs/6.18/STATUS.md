@@ -93,9 +93,16 @@ Diperbarui: 2026-12-06 (UTC)
 - **Verifikasi `dmesg` boot awal `spmi-mtk-pmif` & `tc_gauge` (`ce7029e8c275`):**
   kedua fix (`efe9fd0a24e5`, `c57b6faadd68`) sudah masuk build harian, tetapi
   tangkapan `dmesg` detik-detik awal boot belum diambil pasca-flash.
-- **Display C3D dual-pipe (`ac19f94d5e3e` / `b0786849b492`):** boot & PQ
-  **PASS** di `6.18.65` dan 10+ reboot TWRP tanpa layar setengah hijau/biru
-  (3 Desember 2026); pemantauan pemakaian harian jangka panjang berlanjut.
+- **Display C3D dual-pipe & Pixelworks Iris5 (`ac19f94d5e3e` / `175efc9f11d7`):**
+  boot & PQ normal di pemakaian harian, tetapi *half tint* kembali muncul
+  sekali pada **sisi kiri** layar saat *boot animation* pasca reboot dari
+  TWRP (6 Desember 2026; normal kembali setelah 1× screen off/on). Audit
+  stock mengungkap bahwa chip fisik **Pixelworks Iris5 (`0x6935`)** aktif di
+  DTBO stock (`fragment@19`/`45`, `ro.odm.transsion.pixelworks.support=1`),
+  namun 18 file `iris_*.c` di `mediatek_drm_v1.ko` belum memiliki hook aktif
+  ke DRM/DSI/panel (`0` panggilan) sehingga chip berjalan pasif tanpa
+  manajemen Linux (analisis RE & rencana bertahap di [`IRIS-RE.md`](IRIS-RE.md);
+  implementasi belum dimulai).
 - **Touch `report_rate_switch=1`:** pengukuran terpisah recovery report rate
   pasca sleep/wake belum dijalankan.
 - **`tranhalconfig` (terbuka, userspace/SELinux):** `222` AVC & `audit_lost:

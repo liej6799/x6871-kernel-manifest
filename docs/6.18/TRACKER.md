@@ -873,15 +873,17 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `iris_*`) belum pernah disambungkan (`CONFIG_PXLW_IRIS=y` masih kode mati).
   Hasil RE lengkap dan rencana penerapan bertahap dicatat di
   [`IRIS-RE.md`](IRIS-RE.md). **Tahap 1 (ABYP-only)** telah di-commit sebagai
-  2 commit terpisah: `afc58bba` (`6.12` `bbe36b4b`, port hook lifecycle
+  3 commit terpisah: `afc58bba` (`6.12` `bbe36b4b`, port hook lifecycle
   `iris_init`/`iris_deinit`/`iris_parse_param`/`iris_prepare` dari donor
-  OnePlus MT6895) dan `0e998e1d` (`6.12` `00cb5779`, adaptasi RE stock X6871:
+  OnePlus MT6895), `0e998e1d` (`6.12` `00cb5779`, adaptasi RE stock X6871:
   gate `pxlw-iris-enable`, GPIO `irisreset`/`irisvdd`/`irisabyp`/`irisready`,
   path `/vendor/firmware/iris5*.fw`, parser FDT `pxlw-<panel>.fw` lazy di
-  `iris_prepare()`, dan fix mutex/dev `iris_lut.c`). Status build dan uji
-  terkini dicatat di [`STATUS.md`](STATUS.md). Bila gejala muncul lagi
-  sebelum screen off/on, tangkap `dmesg` + `mtkfb diagnose` saat gejala masih
-  aktif.
+  `iris_prepare()`, dan fix mutex/dev `iris_lut.c`), serta `f17506b9` (`6.12`
+  `d5ca2e4b`, memindahkan inisialisasi Iris5 ke sebelum `component_add()` di
+  `mtk_dsi_probe()` agar `mtk_drm_bind()` menjalankan `iris_parse_param()`).
+  Status build dan uji terkini dicatat di [`STATUS.md`](STATUS.md). Bila
+  gejala muncul lagi sebelum screen off/on, tangkap `dmesg` + `mtkfb
+  diagnose` saat gejala masih aktif.
 
 ### 5.10 Stabilitas: hang senyap 29 November 2026
 

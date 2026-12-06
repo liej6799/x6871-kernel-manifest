@@ -30,10 +30,11 @@ Diperbarui: 2026-12-06 (UTC)
   verifikasi statis, tetapi **belum diuji boot di perangkat**.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
-  diuji ulang** pasca-penyamaan commit (`c6da71519460` / vendor `422b53f`).
+  diuji ulang** pasca-penyamaan commit (`00cb5779` / vendor `422b53f`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
+| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0e998e1d` + vendor `6ed2725`, 6 Des 2026) | **Single Boot Image `64 MiB` (Pixelworks Iris5 Tahap 1 ABYP-only: port hook lifecycle donor OnePlus `afc58bba` + adaptasi RE stock X6871 `0e998e1d`) — compile/ABI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `1bd136d3d662cab046253ce40c4971b1` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.058.292` B / `42 MiB`, `Image` uncompressed `66.746.880` B; `502` `.ko` pasca-prune: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2)<br>`boot-single-6.18-lts-rama982-kernelsu.img`: `b1cc23a5904e9b94cfc24908e12cc257` (`67.108.864` B, ramdisk `499.069` B) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.405` simbol, `502` `.ko`), `avbtool verify_image` PASS (kedua varian), `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`502` modul, `10.030` simbol ABI), `3/3` `check-private-structs.py`, `0` warning baru, `kernel_dirty_files=0`; **belum diuji boot di perangkat** (perlu uji live ADB: I2C `@22`/`@26`, parse FDT `pxlw-rm69220_..._x6871.fw`, load `iris5*.fw`, dan boot TWRP sebelum masuk Tahap 2; backport `6.12` `bbe36b4b`, `00cb5779` belum dibangun) |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`ea5ef71e55c9` + vendor `6ed2725`, 6 Des 2026) | **Single Boot Image `64 MiB` (fix paritas stock kamera/post-processing: `s5khm6sx_mipi_raw` & `mtk-mml` M2M cache sync) — boot live PASS, belum muncul foto hitam (pemantauan lanjut)** | `boot-single-6.18-lts-rama982.img`: `74b946598b03409e488fc94563fc1444` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.336.354` B / `42,3 MiB`, `Image` uncompressed `67.074.560` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI), `3/3` `check-private-structs.py`, `0` warning baru pada file diubah; **uji live (laporan pengguna, 6 Des 2026): boot normal dan belum muncul gejala foto hitam** (karena sifat intermiten, pemantauan pemakaian harian berlanjut; `6.12` `c6da71519460` / vendor `422b53f` belum dibangun) |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`750173b998c9` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (fix SuperCharge TFCP/RFC 45W: `tc_hl7139a`, `tc_tfcp_ta`, `pca_tfcp_ta`, `tc_pep50`/`tc_charger`) — compile/ABI PASS; live PD/PPS 68 W terukur ~22 W (MID), stock >30 W; TFCP 45 W ditunda** | `boot-single-6.18-lts-rama982.img`: `b8d8b3d9ecc093cc2548263daa3e603e` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.340.225` B / `42,3 MiB`, `Image` uncompressed `67.074.560` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI), `3/3` `check-private-structs.py`, `0` warning baru; **live di perangkat dengan modul fix aktif (`srcversion` `tc_hl7139a` cocok stage single-boot); PD/PPS 68 W terukur ~22 W (di bawah stock >30 W); TFCP 45 W belum divalidasi (ditunda)** |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (re-build pasca fix cold-build `MODULE_SIG_KEY` `63775d1`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `fff397fd21ebdf0f0b8a0dd8cb8cabcd` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.245` B / `42,3 MiB`, `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI) & 5-image legacy (`488` modul); **belum diuji boot di perangkat** |
@@ -93,16 +94,19 @@ Diperbarui: 2026-12-06 (UTC)
 - **Verifikasi `dmesg` boot awal `spmi-mtk-pmif` & `tc_gauge` (`ce7029e8c275`):**
   kedua fix (`efe9fd0a24e5`, `c57b6faadd68`) sudah masuk build harian, tetapi
   tangkapan `dmesg` detik-detik awal boot belum diambil pasca-flash.
-- **Display C3D dual-pipe & Pixelworks Iris5 (`ac19f94d5e3e` / `175efc9f11d7`):**
+- **Display C3D dual-pipe & Pixelworks Iris5 (`ac19f94d5e3e`, `175efc9f11d7`, `afc58bba`, `0e998e1d`):**
   boot & PQ normal di pemakaian harian, tetapi *half tint* kembali muncul
   sekali pada **sisi kiri** layar saat *boot animation* pasca reboot dari
   TWRP (6 Desember 2026; normal kembali setelah 1× screen off/on). Audit
   stock mengungkap bahwa chip fisik **Pixelworks Iris5 (`0x6935`)** aktif di
-  DTBO stock (`fragment@19`/`45`, `ro.odm.transsion.pixelworks.support=1`),
-  namun 18 file `iris_*.c` di `mediatek_drm_v1.ko` belum memiliki hook aktif
-  ke DRM/DSI/panel (`0` panggilan) sehingga chip berjalan pasif tanpa
-  manajemen Linux (analisis RE & rencana bertahap di [`IRIS-RE.md`](IRIS-RE.md);
-  implementasi belum dimulai).
+  DTBO stock (`fragment@19`/`45`, `ro.odm.transsion.pixelworks.support=1`).
+  **Tahap 1 ABYP-only** sudah diimplementasikan dan lulus build/ABI `6.18-lts`
+  (`afc58bba` port hook lifecycle donor OnePlus + `0e998e1d` adaptasi RE stock
+  X6871; backport `6.12` `bbe36b4b`, `00cb5779` belum dibangun), namun **belum
+  diuji boot di perangkat** (`1bd136d3d662cab046253ce40c4971b1` / KernelSU
+  `b1cc23a5904e9b94cfc24908e12cc257`). Tahap 2 (hook panel/DSI/CRTC/ioctl
+  untuk kendali reset & mode aktif Iris5) menunggu verifikasi live Tahap 1
+  ([`IRIS-RE.md`](IRIS-RE.md)).
 - **Touch `report_rate_switch=1`:** pengukuran terpisah recovery report rate
   pasca sleep/wake belum dijalankan.
 - **`tranhalconfig` (terbuka, userspace/SELinux):** `222` AVC & `audit_lost:

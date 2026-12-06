@@ -872,8 +872,16 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `mediatek_drm_v1.ko` (`15` titik) dan `panel-rm69220-vdo-x6871.c` (`9` API
   `iris_*`) belum pernah disambungkan (`CONFIG_PXLW_IRIS=y` masih kode mati).
   Hasil RE lengkap dan rencana penerapan bertahap dicatat di
-  [`IRIS-RE.md`](IRIS-RE.md). Bila gejala muncul lagi sebelum screen off/on,
-  tangkap `dmesg` + `mtkfb diagnose` saat gejala masih aktif.
+  [`IRIS-RE.md`](IRIS-RE.md). **Tahap 1 (ABYP-only)** telah di-commit sebagai
+  2 commit terpisah: `afc58bba` (`6.12` `bbe36b4b`, port hook lifecycle
+  `iris_init`/`iris_deinit`/`iris_parse_param`/`iris_prepare` dari donor
+  OnePlus MT6895) dan `0e998e1d` (`6.12` `00cb5779`, adaptasi RE stock X6871:
+  gate `pxlw-iris-enable`, GPIO `irisreset`/`irisvdd`/`irisabyp`/`irisready`,
+  path `/vendor/firmware/iris5*.fw`, parser FDT `pxlw-<panel>.fw` lazy di
+  `iris_prepare()`, dan fix mutex/dev `iris_lut.c`). Status build dan uji
+  terkini dicatat di [`STATUS.md`](STATUS.md). Bila gejala muncul lagi
+  sebelum screen off/on, tangkap `dmesg` + `mtkfb diagnose` saat gejala masih
+  aktif.
 
 ### 5.10 Stabilitas: hang senyap 29 November 2026
 

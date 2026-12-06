@@ -893,7 +893,25 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `IRIS_IP_SYS 0x08` / `IRIS_IP_DMA 0xe5`, inisialisasi `abyp_ops` &
   `PARAM_LIGHTUP` di akhir `iris_prepare()`, fix loop `iris_i2c_send_cmds()`,
   dan 9 hook Iris5 di `panel-rm69220-vdo-x6871.c` beserta dependensi Kleaf
-  `mediatek_drm_v1`).
+  `mediatek_drm_v1`). Uji live Tahap 2 v1 (`2da2d8accc4dde781307f323d7af67c7`)
+  memverifikasi chip fisik `0x6935` hidup end-to-end (`iris_read_chip_id(),
+  chip version: 0x6935, chip id: 0x1`, VDO→CMD `iris_send_cont_splash()`,
+  3× screen off/on, ioctl HAL `0x40106498`, dan round-trip `ABYP→PT→ABYP`
+  dengan backlight passthrough) serta mengungkap dua defect di
+  `v1/iris_lightup.c` yang berasal dari impor donor `2b880e61ed4f`:
+  1. `WARNING: CPU ... at kernel/workqueue.c:4311 __flush_work` dari
+     `iris_clean_frc_status()` (`cancel_work_sync(&pcfg->vfr_update_work)`)
+     karena `iris_init_vfr_work(pcfg)` digerbang `if (pcfg->valid >=
+     PARAM_PARSED)` di `iris_init()` padahal `valid` masih `PARAM_NONE` —
+     diperbaiki oleh `4fee4081` (`6.12` `23cb7fa1`).
+  2. Timeout CMDQ 1 detik di setiap screen-off (`iris_lightoff(3504), mode:
+     ABYP(1)` → `iris_send_lut(), call GAMMA_LUT, index: 0.` → `[cmdq] wait
+     for event 313 become 1 value:0`) karena `iris_quality_setting_off()`
+     masih mengirim `GAMMA_LUT` lewat CMDQ setelah `lcm_unprepare()`
+     menghentikan VDO mode — diperbaiki oleh `ca490228` (`6.12` `ad1f64dc`)
+     dengan menurunkan `pcfg->valid` ke `PARAM_EMPTY` selama
+     `iris_quality_setting_off()` dan mengembalikan lebih awal di
+     `_iris_send_pq_cmds()` bila `pcfg->valid < PARAM_PARSED`.
   Status build dan uji terkini dicatat di [`STATUS.md`](STATUS.md). Bila
   gejala muncul lagi sebelum screen off/on, tangkap `dmesg` + `mtkfb
   diagnose` saat gejala masih aktif.

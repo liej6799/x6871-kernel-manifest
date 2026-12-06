@@ -1,6 +1,6 @@
 # Tracker 6.18 — Status Isu, Verifikasi, dan Known Limitation
 
-Diperbarui: 2026-12-02 (UTC)
+Diperbarui: 2026-12-06 (UTC)
 
 > Dokumen ini berfokus pada **analisis akar masalah, bukti log, commit fix, dan *known limitation*** pada port 6.18.
 > Untuk **status uji perangkat terkini, checklist item yang belum terverifikasi penuh, dan MD5 build terbaru**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
@@ -30,6 +30,8 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
 | §5.11 | SensorHub Transsion — uji live & follow-up | v3–v8 **PASS di device** untuk CWB RGB/ALS OLED (R/B `[B, G, R]`, `/proc/rgb_screeninfo` `0666` `5:R:G:B`, siklus `bl=0`), **`Elliptic Proximity`**, **CAM_CAL OTP (`3A_GAIN`/`SHADING_TABLE`/`PDAF`)**, dan **OIS OTP (`12035`/`11409`) + `dw9828` (`~250 Hz`) + SCP `700 MHz`**; hardening v10 **PASS live parsial** (`stats`/HWC/state monitor/CWB); sisa uji fisik fokus/OIS, deep suspend, & restore NV pasca SCP recovery ([`STATUS.md`](STATUS.md)) |
 | §5.12 | Kamera makro/depth `gc02m3*` | Paritas `0x0101=0x03` & `IMAGE_HV_MIRROR` sesuai biner stock pada `gc02m3macro_mipi_raw` + sibling `gc02m3_mipi_raw` (`0f7a30c` / `6.12` `78ddc2f`); compile & `8/8` ABI PASS, sudah diuji live ([`STATUS.md`](STATUS.md)) |
+| §5.13–§5.14 | SuperCharge TFCP/RFC 45 W & PD/PPS 68 W `chg_speed` | Perbaikan protokol TFCP/RFC (`a61bedecd305`..`750173b998c9`, validasi TFCP 45 W ditunda) & analisa batasan ~22 W `chg_speed=MID` pada PD 68 W ([`STATUS.md`](STATUS.md)) |
+| §5.15 | Foto post-processing intermiten hitam (`s5khm6sx_mipi_raw` & `mtk-mml`) | Audit biner kamera/post-processing terhadap stock; perbaikan paritas mode/FMC/AWB/`sf_*` pada `s5khm6sx_mipi_raw` (`6ed2725` / `6.12` `422b53f`) dan cache sync CPU sebelum `v4l2_m2m_buf_done()` pada `mtk-mml` (`ea5ef71e55c9` / `6.12` `c6da71519460`); status uji di [`STATUS.md`](STATUS.md) |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -1505,6 +1507,61 @@ di-set saat runtime, bukan default.
 **Status:** workaround `1:1` terkonfirmasi; perbaikan permanen di jalur
 stock (properti/service) belum dipasang dan belum ada perubahan kode
 charging. Jalur TFCP tetap ditunda.
+
+### 5.15 Foto post-processing intermiten hitam (`s5khm6sx_mipi_raw` & `mtk-mml`)
+
+**Gejala:** laporan pengguna (6 Desember 2026) bahwa hasil foto setelah
+*post-processing* kadang berubah hitam sepenuhnya (*intermittent*), tetapi
+pada percobaan berikutnya kembali normal. Log ADB saat kejadian belum sempat
+tertangkap.
+
+**Audit terhadap biner stock SP20:** pemeriksaan biner seluruh rantai kamera
+dan *post-processing* (`imgsensor.ko`, `mtk-cam-isp`, `mtk_imgsys_v4l2.ko`,
+`mtk_imgsys_isp71.ko`, `mtk_imgsys_cmdq_isp71.ko`, `mtk_hcp_isp71.ko`,
+`mtk_jpeg.ko`, `jpeg-driver.ko`, `mtk_aie_71.ko`, `camera_dpe_isp70.ko`,
+`mtk-mml.ko`, `mali_kbase_mt6895_a16w.ko`, `apusys.ko`, `mtk_iommu.ko`,
+`system_heap.ko`) memastikan tidak ada modul stock yang hilang dan seluruh
+handler V4L2 6.18 bebas dereferensi `priv == NULL`. Audit disassembler
+menemukan dua deviasi nyata terhadap stock:
+
+1. **`s5khm6sx_mipi_raw` (`imgsensor.ko`, kamera utama 108 MP):**
+   - `CUSTOM5` (mode 9) dan `CUSTOM6` (mode 10) tertukar, `CUSTOM7` (mode 11)
+     ekstra diekspos (`sensor_mode_num = 12`, stock `11`), dan pasangan
+     *seamless switch* dipetakan pada `PREVIEW <-> CUSTOM5` alih-alih
+     `NORMAL_CAPTURE (mode 1) <-> CUSTOM6 (mode 10)` dengan 3x In-Sensor
+     Zoom (`crop 4000,3000`, `4000x3000`) + PDAF VC (`0x0538 x 0x03E8`) di
+     `CUSTOM6` serta pemisahan gain `16x` pada `CUSTOM3`/`CUSTOM6` (bitmask
+     stock `0x480`) dan `64x` pada `CUSTOM5`. Selain itu, `control()` mode
+     `NORMAL_CAPTURE` tidak menulis `addr_data_pair_fmc_cap_hm6` (8 u16)
+     setelah `addr_data_pair_cap_hm6` seperti stock.
+   - `m_r_gain` dan `m_b_gain` diinisialisasi `0` (stock `0x200` / `1x`),
+     sehingga bila `SET_STREAMING_RESUME` berjalan sebelum `SET_AWB_GAIN`,
+     `s5khm6sx_streaming_control_on()` menulis `0x0000` ke register AWB
+     `0x0D82`/`0x0D86`.
+   - `s5khm6sx_sensor_init()` sudah memilih tabel `sf_*` saat register revisi
+     silikon `0x0016 != 1`, tetapi `mode_struct[]` dan FMC tetap menunjuk ke
+     tabel non-`sf` saat pergantian mode dan *seamless switch*.
+2. **`mtk-mml.ko` (`drivers/gpu/drm/mediatek/mml/mtk-mml-m2m-adaptor.c`):**
+   - Pada `m2m_task_signal_irq()`, driver langsung membangunkan userspace
+     melalui `mml_m2m_process_done()` (`v4l2_m2m_buf_done()`), sementara
+     `mml_buf_invalid()` baru dijalankan secara asinkron di
+     `core_hardware_done()` (`kt_work_hwdone`). Pada stock `mtk-mml.ko`,
+     `m2m_task_signal_irq()` memanggil sinkronisasi cache DMA-to-CPU
+     (`__dma_sync_sg_for_cpu(..., DMA_BIDIRECTIONAL)`) untuk buffer tujuan
+     non-secure sebelum `mml_m2m_process_done()`.
+
+**Fix:**
+
+- Vendor modules **`x6871-android17-6.18`** / **`x6871-android16-6.12`**:
+  - `6ed2725` / `422b53f`: `mtkcam: imgsensor: s5khm6sx: align modes, FMC, AWB, and sf tables with stock`
+- Device modules **`x6871-android17-6.18`** / **`x6871-android16-6.12`**:
+  - `ea5ef71e55c9` / `c6da71519460`: `media: mtk-mml: sync non-secure M2M dest buffer for CPU before done` (menyelaraskan sync cache sebelum `mml_m2m_process_done()` dan mereset `dest[0].invalid = false` agar `core_hardware_done()` tidak meng-invalidate ulang setelah buffer dikembalikan ke userspace).
+
+**Status:** dikemas pada single-boot `boot-single-6.18-lts-rama982.img`;
+status verifikasi build dan uji perangkat dirawat di [`STATUS.md`](STATUS.md).
+Jika gejala foto hitam kembali muncul pada pemakaian harian, tangkap `dmesg`
+dan `logcat` segera setelah kejadian untuk menelusuri tahap pipeline yang
+terdampak.
 
 ## 6. Error Minor/Rendah
 

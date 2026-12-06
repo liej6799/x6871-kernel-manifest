@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-12-05 (UTC)
+Diperbarui: 2026-12-06 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -30,10 +30,11 @@ Diperbarui: 2026-12-05 (UTC)
   verifikasi statis, tetapi **belum diuji boot di perangkat**.
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
-  diuji ulang** pasca-penyamaan commit (`e9eadd402e74` / vendor `78ddc2f`).
+  diuji ulang** pasca-penyamaan commit (`c6da71519460` / vendor `422b53f`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
+| `6.18.66-android17-6-g2b579a354616-rama982-4k` (`ea5ef71e55c9` + vendor `6ed2725`, 6 Des 2026) | **Single Boot Image `64 MiB` (fix paritas stock kamera/post-processing: `s5khm6sx_mipi_raw` & `mtk-mml` M2M cache sync) — compile/ABI PASS, belum diuji boot/kamera di perangkat** | `boot-single-6.18-lts-rama982.img`: `74b946598b03409e488fc94563fc1444` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.336.354` B / `42,3 MiB`, `Image` uncompressed `67.074.560` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI), `3/3` `check-private-structs.py`, `0` warning baru pada file diubah; **belum diuji boot/kamera di perangkat** (`6.12` `c6da71519460` / vendor `422b53f` belum dibangun) |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`750173b998c9` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (fix SuperCharge TFCP/RFC 45W: `tc_hl7139a`, `tc_tfcp_ta`, `pca_tfcp_ta`, `tc_pep50`/`tc_charger`) — compile/ABI PASS; live PD/PPS 68 W terukur ~22 W (MID), stock >30 W; TFCP 45 W ditunda** | `boot-single-6.18-lts-rama982.img`: `b8d8b3d9ecc093cc2548263daa3e603e` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.340.225` B / `42,3 MiB`, `Image` uncompressed `67.074.560` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI), `3/3` `check-private-structs.py`, `0` warning baru; **live di perangkat dengan modul fix aktif (`srcversion` `tc_hl7139a` cocok stage single-boot); PD/PPS 68 W terukur ~22 W (di bawah stock >30 W); TFCP 45 W belum divalidasi (ditunda)** |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 5 Des 2026) | **Single Boot Image `64 MiB` (re-build pasca fix cold-build `MODULE_SIG_KEY` `63775d1`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `fff397fd21ebdf0f0b8a0dd8cb8cabcd` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.245` B / `42,3 MiB`, `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`539` modul, `10.030` simbol ABI) & 5-image legacy (`488` modul); **belum diuji boot di perangkat** |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Single Boot Image `64 MiB` v2 (jalur utama harian — PASS uji fresh boot live Wi-Fi/BT & TWRP)** | `boot-single-6.18-lts-rama982.img`: `89065264eb5cf7ea55c36dec65927d46` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.372` B / `42,3 MiB` + `~21,7 MiB` headroom KernelSU; `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS; **uji fresh boot live ADB (2 Des 2026)**: `stage1 done: loaded=317 failed=0` (`1287 ms`), `stage2 starting after 127 ms (/vendor/firmware ready, sb=0xe0f5e1e2)` (`6 ms` pasca `/vendor` erofs mount), `stage2 done: loaded=16 failed=0` (`312 ms`), `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Bluetooth `State: ON` (`crashed 0 times`) & Wi-Fi (`wlan0`) langsung normal sejak fresh boot; **uji TWRP/Recovery PASS** (laporan pengguna, 5 Des 2026; [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md)) |
@@ -53,6 +54,17 @@ Diperbarui: 2026-12-05 (UTC)
 | `6.18.65-android17-6-g39d19ad1a460-rama982-4k` (25 Nov 2026) | **Set 5 image terakhir dengan uji live penuh terdokumentasi** | `boot-lz4.img`: `b62605570ef07c9ffe5a7fe4aaf1040d`<br>`system_dlkm.flatten.erofs.img`: `8857cbd0d7de0bbaf087cbe80e0253ec`<br>`vendor_boot.img`: `d66511af5d0b1df39a3f670fd5d7f938`<br>`vendor_dlkm.img`: `540b0a7cda2cf90ed2197ee061f1be78`<br>`odm_dlkm.img`: `c1f97ae3fe5cf030f2b9e3e416055e58` | `8/8` `verify-kmi-abi.py` (`9.843` simbol ABI), `495` modul termuat saat boot |
 
 **Item terbuka, belum terverifikasi penuh, atau di-skip:**
+
+- **Foto post-processing intermiten hitam (`s5khm6sx_mipi_raw` `6ed2725` /
+  `6.12` `422b53f` + `mtk-mml` `ea5ef71e55c9` / `6.12` `c6da71519460`):**
+  kedua perbaikan paritas stock telah dibangun pada single-boot
+  `boot-single-6.18-lts-rama982.img` (`74b946598b03409e488fc94563fc1444`,
+  `8/8` `verify-kmi-abi.py --strict-vermagic`, `3/3`
+  `check-private-structs.py`, `0` warning baru), tetapi **belum diuji
+  boot/kamera di perangkat** (dan `6.12` belum dibangun). Karena kejadian
+  hitam sebelumnya tidak sempat terekam log ADB, pemantauan pemakaian kamera
+  dilanjutkan dan perlu tangkapan `dmesg`/`logcat` bila gejala berulang
+  ([`TRACKER.md` §5.15](TRACKER.md#515-foto-post-processing-intermiten-hitam-s5khm6sx_mipi_raw--mtk-mml)).
 
 - **SuperCharge TFCP/RFC 45W (`a61bedecd305`..`750173b998c9`, backport `6.12`
   `4454becdd918`..`e9eadd402e74` belum dibangun):** keempat perbaikan lintas
@@ -157,7 +169,7 @@ Diperbarui: 2026-12-05 (UTC)
 | Audio (`mt6895-mt6368`, FS1599) | **PASS di device** | Fix 17 link DPCM dua arah di `mt6895-mt6368.c`; speaker & amplifier aktif |
 | Touch (`gt9916_common` + `adaptive-ts`) | **PASS di device** | `~352–354 Hz` (`getevent -lt`), `/proc/report_rate_switch`, `/proc/tp_report_rate_switch`, `/proc/border_suppression`, `/dev/tppolldrv`, `vendor.hardware.trantp-service`, dan `charger mode in/out` + `resume restore charger mode` PASS (`004169f83006`..`80f4abf529e2`, `0` error kirim); recovery sleep/wake pada `report_rate_switch=1` belum diukur terpisah |
 | APU IOMMU + MIUMPU/RCU stall | **PASS di device** | `mtk_iommu_hw_program()` saat resume RCX (`6ebc4934a74a`) + hook stage-1; `0` `[MIUMPU]srinfo_r 3`, `EMIMPU`, maupun RCU stall di `6.18.65` |
-| Video V4L2/H.264/VENC, Kamera & AIE | **PASS, termasuk orientasi makro/depth `gc02m3*`** | `priv == NULL` (`050d89c`/`41f442c`/`29ba44c`), AIE `96f4120` (`STREAM STOP` bersih), kamera `s5khm6sx_mipi_raw`, flashlight `ocp81375_v4l2`, dan VENC `1920x1080@30fps` PASS (`0` Oops/`MTK_V4L2_ERR`); fix `IMAGE_HV_MIRROR` `gc02m3*` (`0f7a30c`) terverifikasi di perangkat — orientasi makro/depth normal, tidak lagi terbalik 180° (laporan pengguna, 3 Desember 2026) |
+| Video V4L2/H.264/VENC, Kamera & AIE | **PASS dasar; fix paritas stock `s5khm6sx` + `mtk-mml` menunggu uji perangkat** | `priv == NULL` (`050d89c`/`41f442c`/`29ba44c`), AIE `96f4120` (`STREAM STOP` bersih), kamera `s5khm6sx_mipi_raw`, flashlight `ocp81375_v4l2`, VENC `1920x1080@30fps` PASS (`0` Oops/`MTK_V4L2_ERR`), dan orientasi makro/depth `gc02m3*` (`0f7a30c`) PASS di perangkat (3 Des 2026). Fix paritas stock untuk laporan foto post-processing intermiten hitam (`6ed2725` + `ea5ef71e55c9`) lulus build & `8/8` ABI pada `74b946598b03409e488fc94563fc1444`, **belum diuji di perangkat** |
 | Thermal LVTS (`soc_temp_lvts`) | **PASS di device** | Tabel 25 sensor stock (`cbabf0ea8c34`); `0` `Failed to register lvts tz`, `40` thermal zone aktif (`soc_max` `59.5°C` -> `72.6°C`; `apu2` `No data available` saat idle; `camera0..4` belum didaftarkan `imgsensor`) |
 | DPE `v4l2_fh` & CMDQ `vote mminfra` | **PASS di device** | `b83dca0` (`0` `v4l2_open` WARN, `[DPE]DPE open`/`release` bersih) & `a71cfd2` (`0` `vote mminfra on err`) |
 | Video VP8 / VP9 / AV1 | **PASS di device** | `213a184315ef` + `a719a23cee6d` + `ac2e63fe0411` (`VDEC_VP8 = 5`); VP9 (`25` sesi s.d. `1080x1920`), VP8 720p (`c2.mtk.vpx.decoder`, 120/120 frame, `132.0 fps`), dan AV1 720p/1080p (`c2.mtk.av1.decoder`, 120/120 frame, `228.0 / 110.5 fps`) PASS (`0` error) |

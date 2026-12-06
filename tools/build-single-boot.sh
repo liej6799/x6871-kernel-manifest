@@ -5,12 +5,17 @@
 # Usage:
 #   ./tools/build-single-boot.sh
 #   ./tools/build-single-boot.sh --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
-#   ./tools/build-single-boot.sh --verify
+#   ./tools/build-single-boot.sh --with-ksu --verify
+#   ./tools/build-single-boot.sh --ksu-ramdisk "$HOME/x6871-ref/ksu-ramdisk-6.18.lz4"
+#   ./tools/build-single-boot.sh --repack-only --with-ksu
 #   ./tools/build-single-boot.sh --ws "$HOME/x6871-6.18/ws" --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts"
 #
 # Default LOCALVERSION_SUFFIX is -rama982; override with --suffix or the
 # LOCALVERSION_SUFFIX environment variable. Pass --verify to run
 # verify-kmi-abi.py --strict-vermagic --single-boot-dir after packing.
+# Pass --with-ksu (uses $KSU_RAMDISK or $HOME/x6871-ref/ksu-ramdisk-6.18.lz4)
+# or --ksu-ramdisk <path> to also emit a <out>-ksu.img variant from the same
+# Image.lz4 without relinking vmlinux.
 #
 # Prerequisites:
 #   Both `./build.sh user` and `./build.sh gki` must already have succeeded in
@@ -32,6 +37,10 @@ SUFFIX="${LOCALVERSION_SUFFIX:-$DEFAULT_SUFFIX}"
 CLEAN=0
 VERIFY=0
 KEEP_UNUSED=0
+REPACK_ONLY=0
+KSU_RAMDISK_PATH=""
+KSU_OUT=""
+DEFAULT_KSU_RAMDISK="${KSU_RAMDISK:-$HOME/x6871-ref/ksu-ramdisk-6.18.lz4}"
 
 # Hardware limits verified for X6871 (MT6895):
 #   - boot_a partition size: 64 MiB (67,108,864 bytes)
@@ -44,7 +53,7 @@ info() { echo "[single-boot] $*"; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --ws|--out-dir|--work-dir|--out|--suffix)
+        --ws|--out-dir|--work-dir|--out|--suffix|--ksu-ramdisk|--ksu-out)
             [[ -n ${2:-} && $2 != --* ]] || die "$1 requires a path/value" ;;
     esac
     case "$1" in
@@ -56,7 +65,11 @@ while [ $# -gt 0 ]; do
         --clean) CLEAN=1; shift ;;
         --verify) VERIFY=1; shift ;;
         --keep-unused) KEEP_UNUSED=1; shift ;;
-        -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+        --repack-only) REPACK_ONLY=1; shift ;;
+        --with-ksu) KSU_RAMDISK_PATH="$DEFAULT_KSU_RAMDISK"; shift ;;
+        --ksu-ramdisk) KSU_RAMDISK_PATH="$2"; shift 2 ;;
+        --ksu-out) KSU_OUT="$2"; shift 2 ;;
+        -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
         *) die "unknown argument: $1" ;;
     esac
 done
@@ -70,6 +83,18 @@ if [ -z "$OUT" ]; then
     OUT="$TMPDIR/x6871/boot-single-6.18-lts${SUFFIX}.img"
 fi
 mkdir -p "$(dirname "$OUT")"
+if [ -n "$KSU_RAMDISK_PATH" ]; then
+    [ -f "$KSU_RAMDISK_PATH" ] || die "KernelSU ramdisk not found: $KSU_RAMDISK_PATH"
+    KSU_RAMDISK_PATH=$(realpath "$KSU_RAMDISK_PATH")
+    if [ -z "$KSU_OUT" ]; then
+        if [[ "$OUT" == *.img ]]; then
+            KSU_OUT="${OUT%.img}-ksu.img"
+        else
+            KSU_OUT="${OUT}-ksu.img"
+        fi
+    fi
+    mkdir -p "$(dirname "$KSU_OUT")"
+fi
 
 # Locate Kleaf execroot and artifacts from the completed user + gki build.
 EXECROOT=$(ls -dt "$BAZEL_OUT_ROOT"/*/execroot/_main 2>/dev/null | head -1 || true)
@@ -201,6 +226,9 @@ HOST_ZSTD=$(command -v zstd || true)
 
 # --- 3. Build base vmlinux + trigger module + relinked Image.lz4 -----------
 # Run inside Kleaf's execroot with its exact hermetic toolchain environment.
+if [ "$REPACK_ONLY" = "1" ]; then
+    info "repack-only mode: reusing existing Image.lz4 and staged /lib/modules"
+else
 (
     cd "$EXECROOT"
     set +u
@@ -319,6 +347,7 @@ HOST_ZSTD=$(command -v zstd || true)
     cmp -s "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509" || \
         die "certs/signing_key.x509 changed after initramfs relink!"
 )
+fi
 
 # --- 4. Verify Image size & pack boot-single-6.18-lts.img ------------------
 IMG_RAW="$OUT_SINGLE/arch/arm64/boot/Image"
@@ -333,38 +362,6 @@ info "Image.lz4            : $LZ4_SIZE bytes ($((LZ4_SIZE / 1048576)) MiB)"
 [ "$RAW_SIZE" -le "$MAX_IMAGE_BYTES" ] || \
     die "uncompressed Image ($RAW_SIZE B) exceeds safe limit ($MAX_IMAGE_BYTES B below DTB)"
 
-TMP_BOOT="$WORK_DIR/boot.img"
-rm -f "$TMP_BOOT"
-"$TOOLS_BIN/mkbootimg" \
-    --header_version 4 \
-    --kernel "$IMG_LZ4" \
-    -o "$TMP_BOOT"
-
-# Pad to exact boot_a partition size (64 MiB) so boot patchers (e.g. KernelSU)
-# have full headroom inside the image while keeping the AVB hash footer valid.
-BOOT_PART_SIZE="$MAX_BOOT_BYTES"
-"$TOOLS_BIN/avbtool" add_hash_footer \
-    --image "$TMP_BOOT" \
-    --partition_size "$BOOT_PART_SIZE" \
-    --partition_name boot \
-    --hash_algorithm sha256 \
-    --prop "com.android.build.boot.security_patch:2027-03-05"
-
-"$TOOLS_BIN/avbtool" verify_image --image "$TMP_BOOT"
-
-FINAL_SIZE=$(stat -c%s "$TMP_BOOT")
-[ "$FINAL_SIZE" -le "$MAX_BOOT_BYTES" ] || \
-    die "boot image ($FINAL_SIZE B) exceeds boot_a partition size ($MAX_BOOT_BYTES B)"
-
-# Verify unpacked boot image header & banner.
-VWORK=$(mktemp -d "$TMPDIR/single-boot-verify.XXXXXX")
-trap 'rm -rf "$VWORK"' EXIT
-"$TOOLS_BIN/unpack_bootimg" --boot_img "$TMP_BOOT" --out "$VWORK" > "$VWORK/hdr.txt"
-grep -q "boot image header version: 4" "$VWORK/hdr.txt" || die "unexpected boot header version"
-grep -q "ramdisk size: 0" "$VWORK/hdr.txt" || die "expected ramdisk size 0 in boot v4"
-
-cp -fT "$TMP_BOOT" "$OUT"
-MD5=$(md5sum "$OUT" | cut -d' ' -f1)
 DM_COMMIT=$(git -C "$WS/kernel_device_modules-6.18" rev-parse --short HEAD 2>/dev/null || echo unknown)
 DM_DIRTY=$(git -C "$WS/kernel_device_modules-6.18" status --porcelain 2>/dev/null | wc -l)
 VM_COMMIT=$(git -C "$WS/vendor/mediatek/kernel_modules" rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -376,7 +373,54 @@ STAGED_COUNT=$(ls "$WORK_DIR/stage/rd/lib/modules"/*.ko | wc -l)
 S1_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/x6871_batch.load")
 S2_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/x6871_post_vendor.load")
 
-cat > "$OUT.buildinfo" <<EOF
+VWORK=$(mktemp -d "$TMPDIR/single-boot-verify.XXXXXX")
+trap 'rm -rf "$VWORK"' EXIT
+
+pack_boot_variant() {
+    local out_path="$1"
+    local rd_path="${2:-}"
+    local tmp_boot="$WORK_DIR/boot.img"
+    local rd_size=0
+    local rd_md5=""
+    local mk_args=(--header_version 4 --kernel "$IMG_LZ4" -o "$tmp_boot")
+
+    if [ -n "$rd_path" ]; then
+        rd_size=$(stat -c%s "$rd_path")
+        rd_md5=$(md5sum "$rd_path" | cut -d' ' -f1)
+        mk_args+=(--ramdisk "$rd_path")
+    fi
+
+    rm -f "$tmp_boot"
+    "$TOOLS_BIN/mkbootimg" "${mk_args[@]}"
+
+    # Pad to exact boot_a partition size (64 MiB) so boot patchers (e.g. KernelSU)
+    # have full headroom inside the image while keeping the AVB hash footer valid.
+    "$TOOLS_BIN/avbtool" add_hash_footer \
+        --image "$tmp_boot" \
+        --partition_size "$MAX_BOOT_BYTES" \
+        --partition_name boot \
+        --hash_algorithm sha256 \
+        --prop "com.android.build.boot.security_patch:2027-03-05"
+
+    "$TOOLS_BIN/avbtool" verify_image --image "$tmp_boot"
+
+    local final_size
+    final_size=$(stat -c%s "$tmp_boot")
+    [ "$final_size" -le "$MAX_BOOT_BYTES" ] || \
+        die "boot image ($final_size B) exceeds boot_a partition size ($MAX_BOOT_BYTES B)"
+
+    rm -rf "$VWORK/unpack"
+    mkdir -p "$VWORK/unpack"
+    "$TOOLS_BIN/unpack_bootimg" --boot_img "$tmp_boot" --out "$VWORK/unpack" > "$VWORK/hdr.txt"
+    grep -q "boot image header version: 4" "$VWORK/hdr.txt" || die "unexpected boot header version"
+    grep -q "ramdisk size: $rd_size" "$VWORK/hdr.txt" || \
+        die "expected ramdisk size $rd_size in boot v4"
+
+    cp -fT "$tmp_boot" "$out_path"
+    local md5
+    md5=$(md5sum "$out_path" | cut -d' ' -f1)
+
+    cat > "$out_path.buildinfo" <<EOF
 utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 kernel_release=$TARGET_REL
 common_commit=$COMMON_HEAD
@@ -389,9 +433,23 @@ stage1_batch_modules=$S1_COUNT
 stage2_post_vendor_modules=$S2_COUNT
 image_raw_size=$RAW_SIZE
 image_lz4_size=$LZ4_SIZE
-boot_image_size=$FINAL_SIZE
-boot_image_md5=$MD5
+boot_ramdisk_size=$rd_size
+${rd_md5:+boot_ramdisk_md5=$rd_md5
+}boot_image_size=$final_size
+boot_image_md5=$md5
 EOF
+
+    info "SUCCESS: $out_path"
+    info "size   : $final_size bytes ($((final_size / 1048576)) MiB / 64 MiB max, ramdisk=$rd_size B)"
+    info "md5    : $md5"
+    info "modules: $STAGED_COUNT total (stage1=$S1_COUNT, stage2=$S2_COUNT)"
+}
+
+pack_boot_variant "$OUT" ""
+if [ -n "$KSU_RAMDISK_PATH" ]; then
+    info "packing KernelSU variant with ramdisk: $KSU_RAMDISK_PATH"
+    pack_boot_variant "$KSU_OUT" "$KSU_RAMDISK_PATH"
+fi
 
 if [ "$VERIFY" = "1" ]; then
     info "running verify-kmi-abi.py --strict-vermagic --single-boot-dir"
@@ -402,8 +460,3 @@ if [ "$VERIFY" = "1" ]; then
         --out-dir "$BAZEL_OUT_ROOT" \
         --single-boot-dir "$WORK_DIR/stage/rd/lib/modules"
 fi
-
-info "SUCCESS: $OUT"
-info "size   : $FINAL_SIZE bytes ($((FINAL_SIZE / 1048576)) MiB / 64 MiB max)"
-info "md5    : $MD5"
-info "modules: $STAGED_COUNT total (stage1=$S1_COUNT, stage2=$S2_COUNT)"

@@ -5,17 +5,18 @@
 # Usage:
 #   ./tools/build-single-boot.sh
 #   ./tools/build-single-boot.sh --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
-#   ./tools/build-single-boot.sh --with-ksu --verify
-#   ./tools/build-single-boot.sh --ksu-ramdisk "$HOME/x6871-ref/ksu-ramdisk-6.18.lz4"
-#   ./tools/build-single-boot.sh --repack-only --with-ksu
+#   ./tools/build-single-boot.sh --with-kernelsu --verify
+#   ./tools/build-single-boot.sh --kernelsu-ramdisk "$HOME/x6871-ref/kernelsu-ramdisk-6.18.lz4"
+#   ./tools/build-single-boot.sh --repack-only --with-kernelsu
 #   ./tools/build-single-boot.sh --ws "$HOME/x6871-6.18/ws" --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts"
 #
 # Default LOCALVERSION_SUFFIX is -rama982; override with --suffix or the
 # LOCALVERSION_SUFFIX environment variable. Pass --verify to run
 # verify-kmi-abi.py --strict-vermagic --single-boot-dir after packing.
-# Pass --with-ksu (uses $KSU_RAMDISK or $HOME/x6871-ref/ksu-ramdisk-6.18.lz4)
-# or --ksu-ramdisk <path> to also emit a <out>-ksu.img variant from the same
-# Image.lz4 without relinking vmlinux.
+# Pass --with-kernelsu (uses $KERNELSU_RAMDISK or
+# $HOME/x6871-ref/kernelsu-ramdisk-6.18.lz4) or --kernelsu-ramdisk <path> to
+# also emit a <out>-kernelsu.img variant from the same Image.lz4 without
+# relinking vmlinux.
 #
 # Prerequisites:
 #   Both `./build.sh user` and `./build.sh gki` must already have succeeded in
@@ -38,9 +39,9 @@ CLEAN=0
 VERIFY=0
 KEEP_UNUSED=0
 REPACK_ONLY=0
-KSU_RAMDISK_PATH=""
-KSU_OUT=""
-DEFAULT_KSU_RAMDISK="${KSU_RAMDISK:-$HOME/x6871-ref/ksu-ramdisk-6.18.lz4}"
+KERNELSU_RAMDISK_PATH=""
+KERNELSU_OUT=""
+DEFAULT_KERNELSU_RAMDISK="${KERNELSU_RAMDISK:-${KSU_RAMDISK:-$HOME/x6871-ref/kernelsu-ramdisk-6.18.lz4}}"
 
 # Hardware limits verified for X6871 (MT6895):
 #   - boot_a partition size: 64 MiB (67,108,864 bytes)
@@ -53,7 +54,7 @@ info() { echo "[single-boot] $*"; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --ws|--out-dir|--work-dir|--out|--suffix|--ksu-ramdisk|--ksu-out)
+        --ws|--out-dir|--work-dir|--out|--suffix|--kernelsu-ramdisk|--kernelsu-out|--ksu-ramdisk|--ksu-out)
             [[ -n ${2:-} && $2 != --* ]] || die "$1 requires a path/value" ;;
     esac
     case "$1" in
@@ -66,10 +67,10 @@ while [ $# -gt 0 ]; do
         --verify) VERIFY=1; shift ;;
         --keep-unused) KEEP_UNUSED=1; shift ;;
         --repack-only) REPACK_ONLY=1; shift ;;
-        --with-ksu) KSU_RAMDISK_PATH="$DEFAULT_KSU_RAMDISK"; shift ;;
-        --ksu-ramdisk) KSU_RAMDISK_PATH="$2"; shift 2 ;;
-        --ksu-out) KSU_OUT="$2"; shift 2 ;;
-        -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+        --with-kernelsu|--with-ksu) KERNELSU_RAMDISK_PATH="$DEFAULT_KERNELSU_RAMDISK"; shift ;;
+        --kernelsu-ramdisk|--ksu-ramdisk) KERNELSU_RAMDISK_PATH="$2"; shift 2 ;;
+        --kernelsu-out|--ksu-out) KERNELSU_OUT="$2"; shift 2 ;;
+        -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
         *) die "unknown argument: $1" ;;
     esac
 done
@@ -83,17 +84,17 @@ if [ -z "$OUT" ]; then
     OUT="$TMPDIR/x6871/boot-single-6.18-lts${SUFFIX}.img"
 fi
 mkdir -p "$(dirname "$OUT")"
-if [ -n "$KSU_RAMDISK_PATH" ]; then
-    [ -f "$KSU_RAMDISK_PATH" ] || die "KernelSU ramdisk not found: $KSU_RAMDISK_PATH"
-    KSU_RAMDISK_PATH=$(realpath "$KSU_RAMDISK_PATH")
-    if [ -z "$KSU_OUT" ]; then
+if [ -n "$KERNELSU_RAMDISK_PATH" ]; then
+    [ -f "$KERNELSU_RAMDISK_PATH" ] || die "KernelSU ramdisk not found: $KERNELSU_RAMDISK_PATH"
+    KERNELSU_RAMDISK_PATH=$(realpath "$KERNELSU_RAMDISK_PATH")
+    if [ -z "$KERNELSU_OUT" ]; then
         if [[ "$OUT" == *.img ]]; then
-            KSU_OUT="${OUT%.img}-ksu.img"
+            KERNELSU_OUT="${OUT%.img}-kernelsu.img"
         else
-            KSU_OUT="${OUT}-ksu.img"
+            KERNELSU_OUT="${OUT}-kernelsu.img"
         fi
     fi
-    mkdir -p "$(dirname "$KSU_OUT")"
+    mkdir -p "$(dirname "$KERNELSU_OUT")"
 fi
 
 # Locate Kleaf execroot and artifacts from the completed user + gki build.
@@ -446,9 +447,9 @@ EOF
 }
 
 pack_boot_variant "$OUT" ""
-if [ -n "$KSU_RAMDISK_PATH" ]; then
-    info "packing KernelSU variant with ramdisk: $KSU_RAMDISK_PATH"
-    pack_boot_variant "$KSU_OUT" "$KSU_RAMDISK_PATH"
+if [ -n "$KERNELSU_RAMDISK_PATH" ]; then
+    info "packing KernelSU variant with ramdisk: $KERNELSU_RAMDISK_PATH"
+    pack_boot_variant "$KERNELSU_OUT" "$KERNELSU_RAMDISK_PATH"
 fi
 
 if [ "$VERIFY" = "1" ]; then

@@ -130,8 +130,9 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   - `docs/guides/` — panduan operasional hidup (build, repack, flash,
     SELinux).
   - `docs/hardware/` — pemetaan hardware dan DT/DTBO stock lintas versi.
-  - `docs/6.18/` — status (`STATUS.md`), tracker temuan/prioritas
-    (`TRACKER.md`), dan referensi teknis aktif 6.18.
+  - `docs/<versi>/` — status (`STATUS.md`), tracker temuan/prioritas
+    (`TRACKER.md`), dan referensi teknis aktif per versi kernel (mis.
+    `docs/6.18/`, `docs/7.3/`).
   - `docs/archive/<versi>/` — arsip historis *read-only setelah ditutup*
     (rencana awal, riwayat rilis lama, log bringup yang sudah ditutup; tidak
     diaudit/diubah rutin dan hanya ditambah saat mengarsipkan fase baru yang
@@ -170,8 +171,16 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   rilis dan tidak dipakai menilai regresi X6871.
 - **Tree GKI (`kernel-6.12` / `common`) tidak boleh diedit** untuk adaptasi
   modul atau KMI (pengecualian sementara hanya satu patch SHA-gated pada
-  profil uji `6.18-lts` lewat `setup.sh`:
-  `patches/common-6.18-selinux-firmware-load-compat.patch`).
+  tree `common/` utama profil `6.18-lts` lewat `setup.sh`:
+  `patches/common-6.18-selinux-firmware-load-compat.patch`; dua patch
+  single-boot `patches/common-6.18-single-boot-initramfs-last.patch` dan
+  `patches/common-6.18-single-boot-modload.patch` hanya diterapkan di
+  worktree terisolasi oleh `tools/build-single-boot.sh`).
+- **Urutan commit vs repack final:** setelah compile-test lulus dan fix
+  siap dipaketkan, commit perubahan di repo modul terlebih dulu sebelum
+  menjalankan repack final (`tools/build-single-boot.sh`) agar `.buildinfo`
+  mencatat commit hash final (`kernel_dirty_files=0`) yang cocok dengan
+  `docs/6.18/STATUS.md`.
 - **Wajib lulus 8/8 `tools/verify-kmi-abi.py`** sebelum uji/rilis
   (`--single-boot-dir` untuk jalur utama single `boot.img`, atau
   `--vb-dir`/`--vd-dir`/`--od-dir` untuk 5-image legacy); jangan
@@ -274,7 +283,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji
   - `docs/guides/SELINUX-6.18.md` — patch SELinux `firmware_load` untuk boot 6.18
-  - `docs/hardware/DEVICES.md` — pemetaan hardware
+  - `docs/hardware/DEVICES.md` & `docs/hardware/DEVICES-OVERLAY.md` — pemetaan hardware dan overlay modul X6871
 - Skill agen tersedia di `.agents/skills/` (diadaptasi dari `sashal/linux.git` branch `agents`, `GPL-2.0-only`):
   - `find-siblings` — melacak bug serupa pada driver/modul OOT lain
   - `find-fixes` — menentukan dan memverifikasi tag `Fixes:` pada history OOT

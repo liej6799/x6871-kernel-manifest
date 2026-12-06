@@ -13,6 +13,7 @@ and packs initramfs.cpio containing only lib/modules/*.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 import re
 import shutil
@@ -62,9 +63,10 @@ def read_list(path: Path) -> list[str]:
     return out
 
 
-def parse_elf_versions(ko_path: Path):
+def parse_elf_versions(ko_path: Path, data: bytes | None = None):
     """Return (exports: dict[sym, crc], imports: dict[sym, crc]) from a .ko."""
-    data = ko_path.read_bytes()
+    if data is None:
+        data = ko_path.read_bytes()
     if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
         raise ValueError(f"not 64-bit LE ELF: {ko_path}")
     e_shoff = struct.unpack_from("<Q", data, 40)[0]
@@ -151,11 +153,10 @@ def verify_closure(mod_dir: Path, vmlinux_symvers: Path, protected_kos: set[str]
     missing_sig = []
 
     for ko in sorted(mod_dir.glob("*.ko")):
-        if ko.name in protected_kos:
-            raw = ko.read_bytes()
-            if not raw.endswith(SIG_MAGIC):
-                missing_sig.append(ko.name)
-        exports, imports = parse_elf_versions(ko)
+        raw = ko.read_bytes()
+        if ko.name in protected_kos and not raw.endswith(SIG_MAGIC):
+            missing_sig.append(ko.name)
+        exports, imports = parse_elf_versions(ko, raw)
         for sym, crc in exports.items():
             known[sym] = crc
         all_imports[ko.name] = imports
@@ -226,6 +227,8 @@ def main():
     ap.add_argument("--out-cpio", required=True)
     ap.add_argument("--strip", default="llvm-strip")
     ap.add_argument("--depmod", default="depmod")
+    ap.add_argument("--kbuild-dir", default="")
+    ap.add_argument("--keep-unused", action="store_true")
     args = ap.parse_args()
 
     staging = Path(args.staging).resolve()
@@ -275,6 +278,7 @@ def main():
     od_list = read_list(manifest / "tools" / "dlkm" / "odm_dlkm" / "modules.txt")
 
     staged: dict[str, str] = {}
+    to_strip: list[Path] = []
 
     def stage_one(name: str, src: Path, source_tag: str, strip: bool):
         if name in staged:
@@ -282,14 +286,14 @@ def main():
         dst = mod_dir / name
         shutil.copy2(src, dst)
         if strip:
-            subprocess.run([args.strip, "--strip-debug", str(dst)], check=True)
+            to_strip.append(dst)
         staged[name] = source_tag
 
     # 1. Signed system_dlkm first (never strip; keeps valid PKCS#7 signatures)
     for name, src in sorted(sys_kos.items()):
         stage_one(name, src, "system_dlkm", strip=False)
 
-    # 2. vendor_boot, vendor_dlkm, odm_dlkm (stripped)
+    # 2. vendor_boot, vendor_dlkm, odm_dlkm (stripped in parallel batches)
     for tag, mlist in (
         ("vendor_boot", vb_list),
         ("vendor_dlkm", vd_list),
@@ -307,33 +311,63 @@ def main():
         sys.exit(f"ERROR: trigger module not found: {trigger_ko}")
     stage_one(trigger_ko.name, trigger_ko, "trigger", strip=True)
 
-    # 4. Run depmod on combined flat set
-    dep_root = work / "dep"
-    dep_mod = dep_root / "lib" / "modules" / kver
-    dep_mod.mkdir(parents=True)
-    for name in sorted(staged):
-        os.symlink(mod_dir / name, dep_mod / name)
-    subprocess.run(
-        [args.depmod, "-b", str(dep_root), "-F", str(system_map), kver],
-        check=True,
-    )
+    # Strip OOT modules in parallel batches (avoids ~480 serial fork/execs).
+    if to_strip:
+        chunk_size = 32
+        chunks = [
+            to_strip[i : i + chunk_size]
+            for i in range(0, len(to_strip), chunk_size)
+        ]
+        workers = min(len(chunks), max(1, os.cpu_count() or 1))
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = [
+                ex.submit(
+                    subprocess.run,
+                    [args.strip, "--strip-debug", *(str(p) for p in chunk)],
+                    check=True,
+                )
+                for chunk in chunks
+            ]
+            for fut in futs:
+                fut.result()
 
-    deps: dict[str, list[str]] = {}
-    dep_lines = []
-    for line in (dep_mod / "modules.dep").read_text().splitlines():
-        if ":" not in line:
-            continue
-        lhs, rhs = line.split(":", 1)
-        m = os.path.basename(lhs.strip())
-        ds = [os.path.basename(x) for x in rhs.split() if x.strip()]
-        deps[m] = ds
-        rhs_str = " ".join(f"/lib/modules/{d}" for d in ds)
-        dep_lines.append(
-            f"/lib/modules/{m}: {rhs_str}" if rhs_str else f"/lib/modules/{m}:"
+    # 4. Run depmod on combined flat set
+    kbuild_dir = Path(args.kbuild_dir).resolve() if args.kbuild_dir else None
+
+    def run_depmod(mod_names: list[str]) -> tuple[dict[str, list[str]], list[str], Path]:
+        dep_root = work / "dep"
+        if dep_root.exists():
+            shutil.rmtree(dep_root)
+        dep_mod = dep_root / "lib" / "modules" / kver
+        dep_mod.mkdir(parents=True)
+        for aux in ("modules.order", "modules.builtin", "modules.builtin.modinfo"):
+            src_aux = kbuild_dir / aux if kbuild_dir else None
+            if src_aux and src_aux.is_file():
+                os.symlink(src_aux, dep_mod / aux)
+            else:
+                (dep_mod / aux).write_bytes(b"")
+        for name in sorted(mod_names):
+            os.symlink(mod_dir / name, dep_mod / name)
+        subprocess.run(
+            [args.depmod, "-b", str(dep_root), "-F", str(system_map), kver],
+            check=True,
         )
-    (mod_dir / "modules.dep").write_text("\n".join(dep_lines) + "\n")
-    shutil.copy2(dep_mod / "modules.alias", mod_dir / "modules.alias")
-    shutil.copy2(dep_mod / "modules.softdep", mod_dir / "modules.softdep")
+        out_deps: dict[str, list[str]] = {}
+        out_lines: list[str] = []
+        for line in (dep_mod / "modules.dep").read_text().splitlines():
+            if ":" not in line:
+                continue
+            lhs, rhs = line.split(":", 1)
+            m = os.path.basename(lhs.strip())
+            ds = [os.path.basename(x) for x in rhs.split() if x.strip()]
+            out_deps[m] = ds
+            rhs_str = " ".join(f"/lib/modules/{d}" for d in ds)
+            out_lines.append(
+                f"/lib/modules/{m}: {rhs_str}" if rhs_str else f"/lib/modules/{m}:"
+            )
+        return out_deps, out_lines, dep_mod
+
+    deps, dep_lines, dep_mod = run_depmod(list(staged))
 
     # 5. Build modules.load & modules.load.recovery
     first_load = read_list(manifest / "tools" / "modules.load-6.18")
@@ -347,14 +381,19 @@ def main():
     )
     (mod_dir / "modules.load.recovery").write_text("\n".join(rec_load) + "\n")
 
-    # Compute first-stage transitive closure (loaded before trigger runs)
-    first_closure = set()
-    stack = list(first_load)
-    while stack:
-        m = stack.pop()
-        if m not in first_closure:
-            first_closure.add(m)
-            stack.extend(deps.get(m, []))
+    # Compute first-stage and recovery transitive closures
+    def expand_closure(roots: list[str]) -> set[str]:
+        seen = set()
+        stk = list(roots)
+        while stk:
+            cur = stk.pop()
+            if cur not in seen:
+                seen.add(cur)
+                stk.extend(deps.get(cur, []))
+        return seen
+
+    first_closure = expand_closure(first_load)
+    rec_closure = expand_closure(rec_load)
 
     # Collect second-stage targets (system_dlkm + odm_dlkm + vendor_dlkm + active on-demand)
     dlkm_targets = []
@@ -414,6 +453,27 @@ def main():
     (mod_dir / "x6871_batch.load").write_text("\n".join(stage1_order) + "\n")
     (mod_dir / "x6871_post_vendor.load").write_text("\n".join(stage2_order) + "\n")
 
+    # Prune modules unreachable from any load list (initramfs /lib/modules is
+    # discarded after switch_root, so unreferenced .ko such as KUnit tests can
+    # never be loaded at runtime).
+    pruned_count = 0
+    pruned_bytes = 0
+    if not args.keep_unused:
+        reachable = first_closure | rec_closure | dlkm_universe | {trigger_ko.name}
+        unreachable = sorted(set(staged) - reachable)
+        for name in unreachable:
+            p = mod_dir / name
+            pruned_bytes += p.stat().st_size
+            p.unlink()
+            del staged[name]
+            pruned_count += 1
+        if pruned_count:
+            deps, dep_lines, dep_mod = run_depmod(list(staged))
+
+    (mod_dir / "modules.dep").write_text("\n".join(dep_lines) + "\n")
+    shutil.copy2(dep_mod / "modules.alias", mod_dir / "modules.alias")
+    shutil.copy2(dep_mod / "modules.softdep", mod_dir / "modules.softdep")
+
     # 6. Verify all symbols, CRCs, and protected GKI signatures
     verify_closure(mod_dir, vmlinux_symvers, protected_gki & set(staged))
 
@@ -432,7 +492,14 @@ def main():
     out_cpio.write_bytes(proc.stdout)
 
     stage2_bytes = sum((mod_dir / m).stat().st_size for m in stage2_order)
-    print(f"[stage-single] total staged .ko     : {len(staged)}")
+    print(
+        f"[stage-single] total staged .ko     : {len(staged)}"
+        + (
+            f" (pruned {pruned_count} unused, {pruned_bytes / 1048576:.2f} MiB raw)"
+            if pruned_count
+            else ""
+        )
+    )
     print(f"[stage-single] first-stage load     : {len(first_load)} (+1 trigger)")
     print(f"[stage-single] recovery load        : {len(rec_load)} (no trigger)")
     print(f"[stage-single] Phase 1 batch load   : {len(stage1_order)}")

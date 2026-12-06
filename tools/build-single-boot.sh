@@ -5,10 +5,12 @@
 # Usage:
 #   ./tools/build-single-boot.sh
 #   ./tools/build-single-boot.sh --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
+#   ./tools/build-single-boot.sh --verify
 #   ./tools/build-single-boot.sh --ws "$HOME/x6871-6.18/ws" --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts"
 #
 # Default LOCALVERSION_SUFFIX is -rama982; override with --suffix or the
-# LOCALVERSION_SUFFIX environment variable.
+# LOCALVERSION_SUFFIX environment variable. Pass --verify to run
+# verify-kmi-abi.py --strict-vermagic --single-boot-dir after packing.
 #
 # Prerequisites:
 #   Both `./build.sh user` and `./build.sh gki` must already have succeeded in
@@ -28,6 +30,8 @@ OUT=""
 DEFAULT_SUFFIX="-rama982"
 SUFFIX="${LOCALVERSION_SUFFIX:-$DEFAULT_SUFFIX}"
 CLEAN=0
+VERIFY=0
+KEEP_UNUSED=0
 
 # Hardware limits verified for X6871 (MT6895):
 #   - boot_a partition size: 64 MiB (67,108,864 bytes)
@@ -50,7 +54,9 @@ while [ $# -gt 0 ]; do
         --out) OUT="$2"; shift 2 ;;
         --suffix) SUFFIX="$2"; shift 2 ;;
         --clean) CLEAN=1; shift ;;
-        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        --verify) VERIFY=1; shift ;;
+        --keep-unused) KEEP_UNUSED=1; shift ;;
+        -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
         *) die "unknown argument: $1" ;;
     esac
 done
@@ -153,9 +159,14 @@ TARGET_REL="${KVER_REL/${BASE_LOCALVER}/${TARGET_LOCALVER}}"
 
 # Always refresh Kleaf's config inputs & ephemeral signing key so signatures
 # match system_dlkm from the same Kleaf build.
+KLEAF_CFG_SHA=$(sha256sum "$KLEAF_CFG_DIR/.config" | cut -d' ' -f1)
 HAVE_WARM_BASE=0
-if [ -f "$OUT_SINGLE/vmlinux.symvers" ] && [ -f "$OUT_SINGLE/System.map" ] && \
+if [ "$NEED_WT_RESET" = "0" ] && \
+   [ -f "$OUT_SINGLE/vmlinux.symvers" ] && [ -f "$OUT_SINGLE/System.map" ] && \
    [ -f "$OUT_SINGLE/Module.symvers" ] && \
+   [ -f "$OUT_SINGLE/include/config/kernel.release" ] && \
+   [ "$(cat "$OUT_SINGLE/include/config/kernel.release" 2>/dev/null || true)" = "$TARGET_REL" ] && \
+   [ "$(cat "$OUT_SINGLE/.kleaf-config-sha256" 2>/dev/null || true)" = "$KLEAF_CFG_SHA" ] && \
    cmp -s <(sort "$KLEAF_KDIR/vmlinux.symvers") <(sort "$OUT_SINGLE/vmlinux.symvers") && \
    cmp -s "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"; then
     HAVE_WARM_BASE=1
@@ -180,9 +191,13 @@ if [ "$HAVE_WARM_BASE" = "0" ] || [ ! -f "$OUT_SINGLE/.config" ]; then
         -d INITRAMFS_FORCE \
         --set-str INITRAMFS_SOURCE "" \
         --set-str MODULE_SIG_KEY "certs/kleaf_signing_key.pem"
+    printf '%s\n' "$KLEAF_CFG_SHA" > "$OUT_SINGLE/.kleaf-config-sha256"
 fi
 
 info "target release: $TARGET_REL"
+
+# Capture host zstd before Kleaf's hermetic PATH prepends a single-threaded zstd.
+HOST_ZSTD=$(command -v zstd || true)
 
 # --- 3. Build base vmlinux + trigger module + relinked Image.lz4 -----------
 # Run inside Kleaf's execroot with its exact hermetic toolchain environment.
@@ -209,6 +224,17 @@ info "target release: $TARGET_REL"
     J=$(nproc)
     KMAKE=(make -C "$COMMON_SRC" O="$OUT_SINGLE" ARCH=arm64 $TOOL_ARGS -j"$J")
 
+    TRIG_DIR="$WORK_DIR/trigger-build"
+    TRIG_HASH=""
+    if [ "$HAVE_WARM_BASE" = "1" ]; then
+        TRIG_HASH=$( { printf '%s\n' "$TARGET_REL"; cat "$ROOT/tools/single-boot/x6871_dlkm_load.c" "$ROOT/tools/single-boot/Makefile" "$OUT_SINGLE/vmlinux.symvers"; } | sha256sum | cut -d' ' -f1 )
+    fi
+    NEED_TRIG_BUILD=1
+    if [ "$HAVE_WARM_BASE" = "1" ] && [ -f "$TRIG_DIR/x6871_dlkm_load.ko" ] && \
+       [ "$(cat "$TRIG_DIR/.trigger-sha256" 2>/dev/null || true)" = "$TRIG_HASH" ]; then
+        NEED_TRIG_BUILD=0
+    fi
+
     if [ "$HAVE_WARM_BASE" = "0" ]; then
         info "Step 1/4: olddefconfig + build base vmlinux (for trigger module & symvers)"
         "${KMAKE[@]}" olddefconfig >/dev/null
@@ -216,7 +242,9 @@ info "target release: $TARGET_REL"
         awk -F'\t' '$3 == "vmlinux"' "$OUT_SINGLE/Module.symvers" > "$OUT_SINGLE/vmlinux.symvers"
     else
         info "Step 1/4: reusing warm base vmlinux & symvers (skipping double relink)"
-        "${KMAKE[@]}" modules_prepare
+        if [ "$NEED_TRIG_BUILD" = "1" ]; then
+            "${KMAKE[@]}" modules_prepare
+        fi
     fi
 
     # Verify exact release string & KMI symvers parity BEFORE packing modules.
@@ -231,17 +259,26 @@ info "target release: $TARGET_REL"
         die "certs/signing_key.x509 changed during base build!"
     info "base vmlinux PASS: release=$SINGLE_REL, vmlinux.symvers ($(wc -l < "$OUT_SINGLE/vmlinux.symvers") syms) & X.509 100% identical to Kleaf"
 
-    info "Step 2/4: build x6871_dlkm_load.ko trigger module"
-    TRIG_DIR="$WORK_DIR/trigger-build"
-    rm -rf "$TRIG_DIR"
-    mkdir -p "$TRIG_DIR"
-    cp "$ROOT/tools/single-boot/x6871_dlkm_load.c" "$ROOT/tools/single-boot/Makefile" "$TRIG_DIR/"
-    "${KMAKE[@]}" M="$TRIG_DIR" modules
-    [ -f "$TRIG_DIR/x6871_dlkm_load.ko" ] || die "x6871_dlkm_load.ko not built"
+    if [ "$NEED_TRIG_BUILD" = "1" ]; then
+        info "Step 2/4: build x6871_dlkm_load.ko trigger module"
+        rm -rf "$TRIG_DIR"
+        mkdir -p "$TRIG_DIR"
+        cp "$ROOT/tools/single-boot/x6871_dlkm_load.c" "$ROOT/tools/single-boot/Makefile" "$TRIG_DIR/"
+        "${KMAKE[@]}" M="$TRIG_DIR" modules
+        [ -f "$TRIG_DIR/x6871_dlkm_load.ko" ] || die "x6871_dlkm_load.ko not built"
+        TRIG_HASH=$( { printf '%s\n' "$TARGET_REL"; cat "$ROOT/tools/single-boot/x6871_dlkm_load.c" "$ROOT/tools/single-boot/Makefile" "$OUT_SINGLE/vmlinux.symvers"; } | sha256sum | cut -d' ' -f1 )
+        printf '%s\n' "$TRIG_HASH" > "$TRIG_DIR/.trigger-sha256"
+    else
+        info "Step 2/4: reusing cached x6871_dlkm_load.ko trigger module"
+    fi
 
     info "Step 3/4: stage combined /lib/modules & compress initramfs.cpio.zst (multi-threaded)"
     CPIO="$WORK_DIR/initramfs.cpio"
     CPIO_ZST="$WORK_DIR/initramfs.cpio.zst"
+    STAGE_EXTRA=()
+    if [ "$KEEP_UNUSED" = "1" ]; then
+        STAGE_EXTRA+=(--keep-unused)
+    fi
     python3 "$ROOT/tools/single-boot/stage-single-boot.py" \
         --staging "$STAGING" \
         --system-dlkm-dir "$SYS_DLKM_DIR" \
@@ -251,20 +288,28 @@ info "target release: $TARGET_REL"
         --vmlinux-symvers "$OUT_SINGLE/vmlinux.symvers" \
         --common-dir "$WS/common" \
         --manifest-root "$ROOT" \
+        --kbuild-dir "$OUT_SINGLE" \
         --work-dir "$WORK_DIR/stage" \
         --out-cpio "$CPIO" \
         --strip llvm-strip \
-        --depmod depmod
-    # Pre-compress with multi-threaded zstd; usr/Makefile passes .cpio.* through
-    # verbatim (compress-y := copy) without double compression or 1-thread stall.
-    zstd -19 -T0 -f --quiet "$CPIO" -o "$CPIO_ZST"
+        --depmod depmod \
+        "${STAGE_EXTRA[@]}"
+    # Pre-compress with host multi-threaded zstd (Kleaf's hermetic zstd is built
+    # single-threaded and ignores -T0/-B4M). -B4M splits ~89 MiB across many
+    # workers instead of 3x32 MiB chunks while keeping a single standard
+    # 8 MiB-window zstd frame compatible with lib/decompress_unzstd.c.
+    ZSTD_BIN="${HOST_ZSTD:-zstd}"
+    "$ZSTD_BIN" -19 -T0 -B4M -f --quiet "$CPIO" -o "$CPIO_ZST"
     info "initramfs.cpio.zst   : $(stat -c%s "$CPIO_ZST") bytes ($(( $(stat -c%s "$CPIO_ZST") / 1048576 )) MiB)"
 
     info "Step 4/4: relink Image + Image.lz4 with pre-compressed initramfs.cpio.zst"
-    "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
-        --set-str INITRAMFS_SOURCE "$CPIO_ZST" \
-        -d INITRAMFS_FORCE
-    "${KMAKE[@]}" olddefconfig >/dev/null
+    if ! grep -Fqx "CONFIG_INITRAMFS_SOURCE=\"$CPIO_ZST\"" "$OUT_SINGLE/.config" || \
+       grep -Fqx "CONFIG_INITRAMFS_FORCE=y" "$OUT_SINGLE/.config"; then
+        "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
+            --set-str INITRAMFS_SOURCE "$CPIO_ZST" \
+            -d INITRAMFS_FORCE
+        "${KMAKE[@]}" olddefconfig >/dev/null
+    fi
     "${KMAKE[@]}" Image Image.lz4 modpost
     awk -F'\t' '$3 == "vmlinux"' "$OUT_SINGLE/Module.symvers" > "$OUT_SINGLE/vmlinux.symvers"
 
@@ -323,6 +368,10 @@ MD5=$(md5sum "$OUT" | cut -d' ' -f1)
 DM_COMMIT=$(git -C "$WS/kernel_device_modules-6.18" rev-parse --short HEAD 2>/dev/null || echo unknown)
 DM_DIRTY=$(git -C "$WS/kernel_device_modules-6.18" status --porcelain 2>/dev/null | wc -l)
 VM_COMMIT=$(git -C "$WS/vendor/mediatek/kernel_modules" rev-parse --short HEAD 2>/dev/null || echo unknown)
+VM_DIRTY=$(git -C "$WS/vendor/mediatek/kernel_modules" status --porcelain 2>/dev/null | wc -l)
+if [ "$DM_DIRTY" -gt 0 ] || [ "$VM_DIRTY" -gt 0 ]; then
+    info "WARNING: uncommitted changes in module repos (kernel_dirty=$DM_DIRTY, vendor_dirty=$VM_DIRTY); commit before final repack"
+fi
 STAGED_COUNT=$(ls "$WORK_DIR/stage/rd/lib/modules"/*.ko | wc -l)
 S1_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/x6871_batch.load")
 S2_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/x6871_post_vendor.load")
@@ -334,6 +383,7 @@ common_commit=$COMMON_HEAD
 kernel_commit=$DM_COMMIT
 kernel_dirty_files=$DM_DIRTY
 vendor_modules_commit=$VM_COMMIT
+vendor_modules_dirty_files=$VM_DIRTY
 staged_modules=$STAGED_COUNT
 stage1_batch_modules=$S1_COUNT
 stage2_post_vendor_modules=$S2_COUNT
@@ -342,6 +392,16 @@ image_lz4_size=$LZ4_SIZE
 boot_image_size=$FINAL_SIZE
 boot_image_md5=$MD5
 EOF
+
+if [ "$VERIFY" = "1" ]; then
+    info "running verify-kmi-abi.py --strict-vermagic --single-boot-dir"
+    python3 "$ROOT/tools/verify-kmi-abi.py" \
+        --kver 6.18 \
+        --strict-vermagic \
+        --ws "$WS" \
+        --out-dir "$BAZEL_OUT_ROOT" \
+        --single-boot-dir "$WORK_DIR/stage/rd/lib/modules"
+fi
 
 info "SUCCESS: $OUT"
 info "size   : $FINAL_SIZE bytes ($((FINAL_SIZE / 1048576)) MiB / 64 MiB max)"

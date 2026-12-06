@@ -13,7 +13,7 @@ Diperbarui: 2026-12-06 (UTC)
 Infinix GT 20 Pro (**X6871**) memiliki chip co-prosesor display fisik **Pixelworks Iris5 (`X5 Turbo`, `pxlw,chip-ver = 0x6935`)** yang terpasang seri pada jalur MIPI DSI antara SoC MT6895 dan panel AMOLED *video-mode* CSOT RM69220 (`1080x2436`, 144 Hz).
 
 Pada tree `kernel_device_modules-6.18` saat ini (`ea5ef71e`):
-- `CONFIG_PXLW_IRIS=y` **sudah aktif** di `kernel/configs/X6871.config` dan **18 file `iris_*.c`** (`440` fungsi, **`417` di antaranya sama dengan `487` fungsi pada stock `mediatek_drm_v1.ko`** — ~86% kode inti) sudah ikut dikompilasi ke `mediatek_drm_v1.ko`.
+- `CONFIG_PXLW_IRIS=y` **sudah aktif** di `kernel/configs/X6871.config` dan **34 file `iris_*.c/.h`** (`18` sumber `.c`, `440` fungsi, **`417` di antaranya sama dengan `487` fungsi pada stock `mediatek_drm_v1.ko`** — ~86% kode inti) sudah ikut dikompilasi ke `mediatek_drm_v1.ko`. File-file ini di-vendor pada commit awal `2b880e61` dari donor [`OnePlusOSS/android_kernel_5.10_oneplus_mt6895`](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace) (branch `oneplus/mt6895_v_15.0.0_ace`, panel CMD-mode; donor OPPO MT6896 dan Infinix MT6897 tidak memiliki driver/hook Iris).
 - Namun, **seluruh titik panggilannya kosong (kode mati)**: tidak ada satu pun panggilan `iris_*` pada `mtk_dsi.c`, `mtk_drm_drv.c`, `mtk_drm_crtc.c`, `mtk_disp_ovl.c`, maupun `panel-rm69220-vdo-x6871.c`.
 - Akibatnya, driver I2C `pixelworks@22`/`@26` tidak pernah terdaftar/di-probe, fitur userspace Pixelworks (MEMC / Game Frame Interpolation / Super Resolution / Iris PQ / SDR2HDR) mati total karena DRM ioctl `0x40106498` (`0x58`) tidak ada, dan chip fisik Iris hanya berjalan pasif di state *Analog Bypass* (ABYP) bawaan bootloader LK tanpa pernah di-disable/reset-off oleh Linux saat screen-off atau reboot dari TWRP.
 
@@ -90,7 +90,7 @@ Di tree `6.18`, kedua driver I2C sudah cocok string `compatible`-nya:
 
 ## 4. Skema Firmware DTB `pxlw-rm69220_..._x6871.fw` & Siklus Boot
 
-Berbeda dari donor OnePlus (`iris_lightup.c:1848`) yang menanamkan node `pxlw,iris-lightup-config` di dalam DTB kernel, stock X6871 menaruh seluruh konfigurasi lightup di `/vendor/firmware/pxlw-rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871.fw` (DTB v17, `25.625` B, `21` properti):
+Berbeda dari donor OnePlus MT6895 (`OnePlusOSS/android_kernel_5.10_oneplus_mt6895` branch `oneplus/mt6895_v_15.0.0_ace`, `iris_lightup.c:1848`) yang menanamkan node `pxlw,iris-lightup-config` di dalam DTB kernel, stock X6871 menaruh seluruh konfigurasi lightup di `/vendor/firmware/pxlw-rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871.fw` (DTB v17, `25.625` B, `21` properti):
 
 - Metadata & mode: `pxlw,iris-cfg-version = "VER:20240718."`, `pxlw,panel-type = "PANEL_OLED"`, `pxlw,low-power = [00 00 01]`, `pxlw,chip-ver = <0x6935>`, `pxlw,iris-tx-mode = [00]` (video-mode), `pxlw,panel-te = <0x78>`, `pxlw,ap-te = <0x78>`, `pxlw,panel-dimming-brightness = <0xfff>`.
 - Packetization: `pxlw,pkt-payload-size = <0xc8>`, `pxlw,last-for-per-pkt = <0x02>`, `pxlw,pt-last-for-per-pkt = <0x02>`, `pxlw,min-color-temp = <0x9c4>`, `pxlw,max-color-temp = <0x2710>`, `pxlw,timing-cmd-map = [00]`.

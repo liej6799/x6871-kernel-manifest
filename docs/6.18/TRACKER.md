@@ -881,6 +881,19 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
   `iris_prepare()`, dan fix mutex/dev `iris_lut.c`), serta `f17506b9` (`6.12`
   `d5ca2e4b`, memindahkan inisialisasi Iris5 ke sebelum `component_add()` di
   `mtk_dsi_probe()` agar `mtk_drm_bind()` menjalankan `iris_parse_param()`).
+  **Tahap 2 (runtime DRM v1 + VDO transport + ioctl + panel RM69220)** telah
+  di-commit sebagai 2 commit terpisah: `e64168c3` (`6.12` `b64ff024`, port
+  hook runtime OnePlus MT6895: `DISP_SLOT_IRIS_*` bebas kolisi,
+  `iris_prepare_for_kickoff`/`iris_kickoff`, `mtk_drm_ioctl_iris_operate_conf`,
+  CSC `hdrYUV`/`hdrRGB10`, `iris_mtk_op`, ESD PT, dan `iris_switch`) serta
+  `e7ec4acf` (`6.12` `3a7c1cb0`, adaptasi RE stock X6871: ioctl `0x58`
+  `0x40106498` cocok `libpwirisIoctlWrapper.so`, jalur VDO→CMD
+  `iris_send_cmd_with_vdo2cmd` + `iris_vdo_mode_send_cmd_post` untuk payload
+  OCP >64 B, `abyp_ops` mode VIDEO KCFI-safe `bool(int)` dengan urutan stock
+  `IRIS_IP_SYS 0x08` / `IRIS_IP_DMA 0xe5`, inisialisasi `abyp_ops` &
+  `PARAM_LIGHTUP` di akhir `iris_prepare()`, fix loop `iris_i2c_send_cmds()`,
+  dan 9 hook Iris5 di `panel-rm69220-vdo-x6871.c` beserta dependensi Kleaf
+  `mediatek_drm_v1`).
   Status build dan uji terkini dicatat di [`STATUS.md`](STATUS.md). Bila
   gejala muncul lagi sebelum screen off/on, tangkap `dmesg` + `mtkfb
   diagnose` saat gejala masih aktif.

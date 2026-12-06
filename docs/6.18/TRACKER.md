@@ -912,6 +912,16 @@ aktif `ctx->prepared == true` sehingga `device_shutdown()` memanggil
      dengan menurunkan `pcfg->valid` ke `PARAM_EMPTY` selama
      `iris_quality_setting_off()` dan mengembalikan lebih awal di
      `_iris_send_pq_cmds()` bila `pcfg->valid < PARAM_PARSED`.
+  3. Glitch sekilas saat *boot animation* pada reboot Tahap 2 v2
+     (`t=13.73s`–`13.93s`, `0,45 s` setelah `bootanim` mulai) karena
+     `iris_send_cont_splash()` mengikuti jalur panel CMD-mode (keluar ABYP +
+     `iris_lightup()` lewat ratusan burst MIPI VDO→CMD pada panel VIDEO
+     tanpa GRAM). RE `mediatek_drm_v1.ko` stock mengungkap jalur
+     `_iris_i2c_preload_work()` (`IRIS_LOG I iris_send_cont_splash enter i2c
+     preload`) yang tetap di ABYP, mengirim seluruh `iris_lightup()` (burst
+     LUT & single register) via I2C `_iris_i2c_s_send_ocp_cmds()`, lalu
+     memanggil `iris_abyp_power_down()` — diterapkan oleh `5e4eccc2` (`6.12`
+     `d304c6d8`).
   Status build dan uji terkini dicatat di [`STATUS.md`](STATUS.md). Bila
   gejala muncul lagi sebelum screen off/on, tangkap `dmesg` + `mtkfb
   diagnose` saat gejala masih aktif.

@@ -32,7 +32,10 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential cpio flex kmod libelf-dev libssl-dev lz4 rsync zstd
+            bc binutils bison build-essential cpio flex kmod libelf-dev libssl-dev llvm lz4 rsync zstd
+          for tool in git llvm-objcopy readelf modinfo; do
+            command -v "$tool"
+          done
           mkdir -p "$HOME/bin" "$TMPDIR" kernel-work/ws artifacts
           curl --fail --silent --show-error --location --retry 3 \
             https://storage.googleapis.com/git-repo-downloads/repo \
@@ -72,16 +75,16 @@ jobs:
           "$GITHUB_WORKSPACE/setup.sh"
           "$GITHUB_WORKSPACE/tools/enable-droidspaces.sh" common
 
-      - name: Build the patched GKI
-        working-directory: kernel-work/ws
-        run: |
-          "$GITHUB_WORKSPACE/build.sh" gki
-          df -h .
-
       - name: Build the X6871 device modules
         working-directory: kernel-work/ws
         run: |
           "$GITHUB_WORKSPACE/build.sh" user
+          df -h .
+
+      - name: Build the patched GKI
+        working-directory: kernel-work/ws
+        run: |
+          "$GITHUB_WORKSPACE/build.sh" gki
           df -h .
 
       - name: Pack and verify boot.img

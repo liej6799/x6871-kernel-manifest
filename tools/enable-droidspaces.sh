@@ -8,8 +8,6 @@ baseline=8822b8a9b90c56af2a57c7e08510a3463c33ac06
 patch_commit=0fbda4015a33543162269fd229e08634934d2297
 patch_sha=059db74ecf615273785f25c54b0b26f61cee9ea330d3b4787cdfd8172778eaad
 patch_path=Documentation/resources/kernel-patches/GKI/kernel-6.12/001.GKI-6.12-or-above-fix_sysvipc_kabi.patch
-config=arch/arm64/configs/gki_defconfig
-required=(SYSVIPC POSIX_MQUEUE IPC_NS PID_NS DEVTMPFS NETFILTER_XT_MATCH_ADDRTYPE)
 
 if ! git -C "$common" merge-base --is-ancestor "$baseline" HEAD; then
     echo "Expected the X6871 6.18-lts kernel baseline $baseline" >&2
@@ -33,17 +31,13 @@ if ! git -C "$common" apply --reverse --check "$patch_file" 2>/dev/null; then
     git -C "$common" apply "$patch_file"
 fi
 
-# The in-tree Rust Binder module calls the IPC namespace functions once enabled.
-binder_patch="$root/patches/common-6.18-droidspaces-binder-ipc.patch"
-if ! git -C "$common" apply --reverse --check "$binder_patch" 2>/dev/null; then
-    git -C "$common" apply "$binder_patch"
+# Kleaf compares this defconfig against savedefconfig. IPC_NS and PID_NS default on.
+x6871_patch="$root/patches/common-6.18-droidspaces.patch"
+if ! git -C "$common" apply --reverse --check "$x6871_patch" 2>/dev/null; then
+    git -C "$common" apply "$x6871_patch"
 fi
 
-for setting in "${required[@]}"; do
-    "$common/scripts/config" --file "$common/$config" --enable "$setting"
-done
-
-git -C "$common" add include/linux/sched.h "$config" ipc/msgutil.c ipc/namespace.c
+git -C "$common" add include/linux/sched.h arch/arm64/configs/gki_defconfig ipc/msgutil.c ipc/namespace.c
 if ! git -C "$common" diff --cached --quiet; then
     # The single-boot packer builds from a worktree at HEAD.
     git -C "$common" -c user.name='X6871 Droidspaces build' \

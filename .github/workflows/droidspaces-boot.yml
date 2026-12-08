@@ -18,6 +18,7 @@ jobs:
     env:
       KVER: '6.18'
       LOCALVERSION_SUFFIX: -droidspaces
+      OUT_DIR: ${{ github.workspace }}/kernel-work/ws/out_bazel_6.18_lts
       TMPDIR: ${{ github.workspace }}/kernel-work/tmp
 
     steps:
@@ -71,12 +72,16 @@ jobs:
           "$GITHUB_WORKSPACE/setup.sh"
           "$GITHUB_WORKSPACE/tools/enable-droidspaces.sh" common
 
-      - name: Build the X6871 modules and patched GKI
+      - name: Build the patched GKI
         working-directory: kernel-work/ws
         run: |
-          export OUT_DIR="$PWD/out_bazel_6.18_lts"
-          "$GITHUB_WORKSPACE/build.sh" user
           "$GITHUB_WORKSPACE/build.sh" gki
+          df -h .
+
+      - name: Build the X6871 device modules
+        working-directory: kernel-work/ws
+        run: |
+          "$GITHUB_WORKSPACE/build.sh" user
           df -h .
 
       - name: Pack and verify boot.img
@@ -84,7 +89,7 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/tools/build-single-boot.sh" \
             --ws "$PWD" \
-            --out-dir "$PWD/out_bazel_6.18_lts" \
+            --out-dir "$OUT_DIR" \
             --work-dir "$TMPDIR/single-boot-work" \
             --out "$GITHUB_WORKSPACE/artifacts/boot.img" --verify
           config="$TMPDIR/single-boot-work/out_single/.config"

@@ -1,0 +1,75 @@
+diff --git a/ipc/msgutil.c b/ipc/msgutil.c
+index 2b93abb..4e06b9d 100644
+--- a/ipc/msgutil.c
++++ b/ipc/msgutil.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/spinlock.h>
++#include <linux/export.h>
+ #include <linux/init.h>
+ #include <linux/security.h>
+ #include <linux/slab.h>
+@@ -35,6 +36,7 @@ struct ipc_namespace init_ipc_ns = {
+ #endif
+ 	.ns.ns_type = ns_common_type(&init_ipc_ns),
+ };
++EXPORT_SYMBOL_FOR_MODULES(init_ipc_ns, "rust_binder");
+ 
+ struct msg_msgseg {
+ 	struct msg_msgseg *next;
+diff --git a/ipc/namespace.c b/ipc/namespace.c
+index b69da8c..8212a0f 100644
+--- a/ipc/namespace.c
++++ b/ipc/namespace.c
+@@ -4,6 +4,7 @@
+  * Copyright (C) 2006 Pavel Emelyanov <xemul@openvz.org> OpenVZ, SWsoft Inc.
+  */
+ 
++#include <linux/export.h>
+ #include <linux/ipc.h>
+ #include <linux/msg.h>
+ #include <linux/ipc_namespace.h>
+@@ -209,6 +210,7 @@ void put_ipc_ns(struct ipc_namespace *ns)
+ 			schedule_work(&free_ipc_work);
+ 	}
+ }
++EXPORT_SYMBOL_FOR_MODULES(put_ipc_ns, "rust_binder");
+ 
+ static struct ns_common *ipcns_get(struct task_struct *task)
+ {
+diff --git a/arch/arm64/configs/gki_defconfig b/arch/arm64/configs/gki_defconfig
+index f975b3c..7b1b356 100644
+--- a/arch/arm64/configs/gki_defconfig
++++ b/arch/arm64/configs/gki_defconfig
+@@ -1,4 +1,6 @@
+ CONFIG_LOCALVERSION="-4k"
++CONFIG_SYSVIPC=y
++CONFIG_POSIX_MQUEUE=y
+ CONFIG_AUDIT=y
+ CONFIG_TIME_KUNIT_TEST=m
+ CONFIG_NO_HZ=y
+@@ -41,7 +43,6 @@ CONFIG_CPUSETS_V1=y
+ CONFIG_CGROUP_CPUACCT=y
+ CONFIG_CGROUP_BPF=y
+ CONFIG_NAMESPACES=y
+-# CONFIG_PID_NS is not set
+ CONFIG_RT_SOFTIRQ_AWARE_SCHED=y
+ # CONFIG_RD_BZIP2 is not set
+ # CONFIG_RD_LZMA is not set
+@@ -219,6 +220,7 @@ CONFIG_NETFILTER_XT_TARGET_TPROXY=y
+ CONFIG_NETFILTER_XT_TARGET_TRACE=y
+ CONFIG_NETFILTER_XT_TARGET_SECMARK=y
+ CONFIG_NETFILTER_XT_TARGET_TCPMSS=y
++CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y
+ CONFIG_NETFILTER_XT_MATCH_BPF=y
+ CONFIG_NETFILTER_XT_MATCH_COMMENT=y
+ CONFIG_NETFILTER_XT_MATCH_CONNBYTES=y
+@@ -337,6 +339,7 @@ CONFIG_PCIE_KIRIN=y
+ CONFIG_PCIE_DW_PLAT_EP=y
+ CONFIG_PCIE_QCOM=y
+ CONFIG_PCI_ENDPOINT=y
++CONFIG_DEVTMPFS=y
+ CONFIG_RUST_FW_LOADER_ABSTRACTIONS=y
+ CONFIG_FW_LOADER_USER_HELPER=y
+ # CONFIG_FW_CACHE is not set

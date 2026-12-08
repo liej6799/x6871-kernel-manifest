@@ -3,6 +3,7 @@
 set -euo pipefail
 
 common=$(realpath "${1:?Usage: enable-droidspaces.sh KERNEL_COMMON}")
+root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 baseline=8822b8a9b90c56af2a57c7e08510a3463c33ac06
 patch_commit=0fbda4015a33543162269fd229e08634934d2297
 patch_sha=059db74ecf615273785f25c54b0b26f61cee9ea330d3b4787cdfd8172778eaad
@@ -32,11 +33,17 @@ if ! git -C "$common" apply --reverse --check "$patch_file" 2>/dev/null; then
     git -C "$common" apply "$patch_file"
 fi
 
+# The in-tree Rust Binder module calls the IPC namespace functions once enabled.
+binder_patch="$root/patches/common-6.18-droidspaces-binder-ipc.patch"
+if ! git -C "$common" apply --reverse --check "$binder_patch" 2>/dev/null; then
+    git -C "$common" apply "$binder_patch"
+fi
+
 for setting in "${required[@]}"; do
     "$common/scripts/config" --file "$common/$config" --enable "$setting"
 done
 
-git -C "$common" add include/linux/sched.h "$config"
+git -C "$common" add include/linux/sched.h "$config" ipc/msgutil.c ipc/namespace.c
 if ! git -C "$common" diff --cached --quiet; then
     # The single-boot packer builds from a worktree at HEAD.
     git -C "$common" -c user.name='X6871 Droidspaces build' \

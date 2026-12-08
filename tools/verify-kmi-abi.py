@@ -302,11 +302,18 @@ def main():
     ap.add_argument("--od-dir", default=None, help="odm_dlkm/lib/modules directory")
     ap.add_argument("--allow-dirty-gki", action="store_true")
     ap.add_argument(
+        "--use-built-abi",
+        action="store_true",
+        help="verify a self-contained single boot against its rebuilt kernel ABI; report official CRC differences",
+    )
+    ap.add_argument(
         "--strict-vermagic",
         action="store_true",
         help="require exact vermagic string match instead of KMI + flags match",
     )
     args = ap.parse_args()
+    if args.use_built_abi and not args.single_boot_dir:
+        ap.error("--use-built-abi requires --single-boot-dir")
     if not args.ws:
         args.ws = default_workspace(args.kver)
 
@@ -394,7 +401,7 @@ def main():
         for s, c in abi_crcs.items()
         if s in gki_syms and gki_syms[s][0] != c
     ]
-    if build_vs_abi:
+    if build_vs_abi and not args.use_built_abi:
         errors.append(f"GKI build Module.symvers differs from abi.stg on {len(build_vs_abi)} symbols: {build_vs_abi[:5]}")
 
     single_mode = bool(args.single_boot_dir)
@@ -495,6 +502,7 @@ def main():
     vm_extra = f" (exact-vermagic diffs: {len(diff_vm)})" if diff_vm and not args.strict_vermagic else ""
     vm_fail = "WRONG VERMAGIC" if args.strict_vermagic else "WRONG KMI/VERMAGIC"
     boot_gate = "first-stage/recovery unres/crc  " if single_mode else "vendor_boot standalone unres/crc"
+    official_abi_note = " (reference only)" if args.use_built_abi else ""
 
     print(f"GKI release : {kver}")
     print(f"ABI symbols : {len(abi_crcs)} (build vs abi.stg mismatches: {len(build_vs_abi)})")
@@ -504,7 +512,7 @@ def main():
     print(f"  3. CONFIG_MODULE_SIG_PROTECT hits  : {len(prot_hits)}")
     print(f"  4. {boot_gate}: {len(vb_unres)} / {len(vb_crc_bad)}")
     print(f"  5. Full runtime closure unres/crc  : {len(unres)} / {len(crc_bad)}")
-    print(f"  6. Official abi.stg CRC mismatches : {len(abi_bad)}")
+    print(f"  6. Official abi.stg CRC mismatches : {len(abi_bad)}{official_abi_note}")
     print(f"  7. Non-KMI unlisted vmlinux imports: {len(non_kmi)}")
     print(f"  8. modules.dep/load & other errors : {len(errors)}")
 
@@ -525,7 +533,7 @@ def main():
         ("VENDOR_BOOT CRC MISMATCH", vb_crc_bad),
         ("FULL CLOSURE UNRESOLVED", unres),
         ("FULL CLOSURE CRC MISMATCH", crc_bad),
-        ("ABI.STG CRC MISMATCH", abi_bad),
+        ("ABI.STG CRC MISMATCH", [] if args.use_built_abi else abi_bad),
         ("NON-KMI VMLINUX SYMBOL", non_kmi),
     ]:
         if items:
@@ -540,7 +548,10 @@ def main():
             print("  -", e, file=sys.stderr)
         sys.exit(1)
 
-    print("\nALL KMI/ABI SAFEGUARDS PASSED.")
+    if args.use_built_abi:
+        print("\nALL BUNDLED MODULE KMI/ABI CHECKS PASSED.")
+    else:
+        print("\nALL KMI/ABI SAFEGUARDS PASSED.")
 
 
 if __name__ == "__main__":

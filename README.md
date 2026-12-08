@@ -109,6 +109,9 @@ Jalankan workflow [Build X6871 Droidspaces boot](.github/workflows/droidspaces-b
 Workflow membangun kernel dan modul X6871 6.18 LTS dengan dukungan namespace
 PID/IPC untuk Droidspaces. Unduh artefak hasil run yang berhasil untuk
 mendapatkan `boot.img`, SHA-256, konfigurasi, dan revisi sumber.
+Image memakai modul yang dibangun bersama kernel Droidspaces. Verifikasi
+memeriksa kecocokan modul dengan kernel tersebut dan melaporkan selisih CRC
+terhadap ABI GKI resmi. Gunakan modul yang disertakan dalam image ini.
 
 Droidspaces tetap memerlukan akses root. Kompatibilitas boot dan perangkat
 keras pada firmware SP22 perlu diuji pada perangkat.

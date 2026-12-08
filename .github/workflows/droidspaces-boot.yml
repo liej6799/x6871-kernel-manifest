@@ -89,12 +89,14 @@ jobs:
 
       - name: Pack and verify boot.img
         working-directory: kernel-work/ws
+        shell: bash
         run: |
           "$GITHUB_WORKSPACE/tools/build-single-boot.sh" \
             --ws "$PWD" \
             --out-dir "$OUT_DIR" \
             --work-dir "$TMPDIR/single-boot-work" \
-            --out "$GITHUB_WORKSPACE/artifacts/boot.img" --verify
+            --out "$GITHUB_WORKSPACE/artifacts/boot.img" --verify --use-built-abi \
+            2>&1 | tee "$GITHUB_WORKSPACE/artifacts/verification.txt"
           config="$TMPDIR/single-boot-work/out_single/.config"
           for option in SYSVIPC POSIX_MQUEUE IPC_NS PID_NS DEVTMPFS NETFILTER_XT_MATCH_ADDRTYPE MODVERSIONS MODULE_SIG_PROTECT; do
             grep -Fx "CONFIG_${option}=y" "$config"

@@ -13,6 +13,7 @@
 # Default LOCALVERSION_SUFFIX is -rama982; override with --suffix or the
 # LOCALVERSION_SUFFIX environment variable. Pass --verify to run
 # verify-kmi-abi.py --strict-vermagic --single-boot-dir after packing.
+# Pass --use-built-abi with --verify for a self-contained custom kernel ABI.
 # Pass --with-kernelsu (uses $KERNELSU_RAMDISK or
 # $HOME/x6871-ref/kernelsu-ramdisk-6.18.lz4) or --kernelsu-ramdisk <path> to
 # also emit a <out>-kernelsu.img variant from the same Image.lz4 without
@@ -37,6 +38,7 @@ DEFAULT_SUFFIX="-rama982"
 SUFFIX="${LOCALVERSION_SUFFIX:-$DEFAULT_SUFFIX}"
 CLEAN=0
 VERIFY=0
+ABI_ARGS=()
 KEEP_UNUSED=0
 REPACK_ONLY=0
 KERNELSU_RAMDISK_PATH=""
@@ -65,6 +67,7 @@ while [ $# -gt 0 ]; do
         --suffix) SUFFIX="$2"; shift 2 ;;
         --clean) CLEAN=1; shift ;;
         --verify) VERIFY=1; shift ;;
+        --use-built-abi) ABI_ARGS+=(--use-built-abi); shift ;;
         --keep-unused) KEEP_UNUSED=1; shift ;;
         --repack-only) REPACK_ONLY=1; shift ;;
         --with-kernelsu|--with-ksu) KERNELSU_RAMDISK_PATH="$DEFAULT_KERNELSU_RAMDISK"; shift ;;
@@ -74,6 +77,10 @@ while [ $# -gt 0 ]; do
         *) die "unknown argument: $1" ;;
     esac
 done
+
+if ((${#ABI_ARGS[@]})) && [ "$VERIFY" != "1" ]; then
+    die "--use-built-abi requires --verify"
+fi
 
 WS=$(realpath "$WS")
 [ -n "$BAZEL_OUT_ROOT" ] || BAZEL_OUT_ROOT="$WS/out_bazel_6.18_lts"
@@ -459,5 +466,6 @@ if [ "$VERIFY" = "1" ]; then
         --strict-vermagic \
         --ws "$WS" \
         --out-dir "$BAZEL_OUT_ROOT" \
+        "${ABI_ARGS[@]}" \
         --single-boot-dir "$WORK_DIR/stage/rd/lib/modules"
 fi

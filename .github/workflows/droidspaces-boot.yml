@@ -60,7 +60,8 @@ jobs:
                             upstream="refs/heads/x6871-android17-6.18" />
           </manifest>
           XML
-          repo sync -c --no-tags --optimized-fetch --fail-fast -j4
+          # Python's repo sync manager needs a short Unix socket path.
+          TMPDIR="$RUNNER_TEMP" repo sync -c --no-tags --optimized-fetch --fail-fast -j4
           repo manifest -r -o "$GITHUB_WORKSPACE/artifacts/resolved-sources.xml"
           df -h .
 

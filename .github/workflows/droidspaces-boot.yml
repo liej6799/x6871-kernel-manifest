@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: Build X6871 Droidspaces boot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: droidspaces-boot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      KVER: '6.18'
+      LOCALVERSION_SUFFIX: -droidspaces
+      TMPDIR: ${{ github.workspace }}/kernel-work/tmp
+
+    steps:
+      - name: Check out the X6871 build tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare the Linux runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio flex kmod libelf-dev libssl-dev lz4 rsync zstd
+          mkdir -p "$HOME/bin" "$TMPDIR" kernel-work/ws artifacts
+          curl --fail --silent --show-error --location --retry 3 \
+            https://storage.googleapis.com/git-repo-downloads/repo \
+            --output "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          printf '%s\n' "$HOME/bin" >> "$GITHUB_PATH"
+          git config --global user.name 'X6871 kernel CI'
+          git config --global user.email 'actions@users.noreply.github.com'
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Sync the X6871 6.18 LTS sources
+        working-directory: kernel-work/ws
+        run: |
+          repo init -u https://android.googlesource.com/kernel/manifest \
+            -b common-android17-6.18-2026-09 --depth=1 --no-use-superproject
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/local_manifest-6.18.xml" .repo/local_manifests/x6871.xml
+          cp "$GITHUB_WORKSPACE/local_manifest-6.18-lts.xml" .repo/local_manifests/zz-x6871-lts.xml
+          cat > .repo/local_manifests/zzz-x6871-modules.xml <<'XML'
+          <manifest>
+            <extend-project name="alps-kernel_device_modules"
+                            revision="5e4eccc2a665552e7c32cbe9f4ef1758d17f8ebd"
+                            upstream="refs/heads/x6871-android17-6.18" />
+            <extend-project name="alps-vendor_mediatek_kernel_modules"
+                            revision="6ed27259505c2a89c2c5d24238da9fd84fda99ea"
+                            upstream="refs/heads/x6871-android17-6.18" />
+          </manifest>
+          XML
+          repo sync -c --no-tags --optimized-fetch --fail-fast -j4
+          repo manifest -r -o "$GITHUB_WORKSPACE/artifacts/resolved-sources.xml"
+          df -h .
+
+      - name: Apply the Droidspaces kernel patch
+        working-directory: kernel-work/ws
+        run: |
+          "$GITHUB_WORKSPACE/setup.sh"
+          "$GITHUB_WORKSPACE/tools/enable-droidspaces.sh" common
+
+      - name: Build the X6871 modules and patched GKI
+        working-directory: kernel-work/ws
+        run: |
+          export OUT_DIR="$PWD/out_bazel_6.18_lts"
+          "$GITHUB_WORKSPACE/build.sh" user
+          "$GITHUB_WORKSPACE/build.sh" gki
+          df -h .
+
+      - name: Pack and verify boot.img
+        working-directory: kernel-work/ws
+        run: |
+          "$GITHUB_WORKSPACE/tools/build-single-boot.sh" \
+            --ws "$PWD" \
+            --out-dir "$PWD/out_bazel_6.18_lts" \
+            --work-dir "$TMPDIR/single-boot-work" \
+            --out "$GITHUB_WORKSPACE/artifacts/boot.img" --verify
+          config="$TMPDIR/single-boot-work/out_single/.config"
+          for option in SYSVIPC POSIX_MQUEUE IPC_NS PID_NS DEVTMPFS NETFILTER_XT_MATCH_ADDRTYPE MODVERSIONS MODULE_SIG_PROTECT; do
+            grep -Fx "CONFIG_${option}=y" "$config"
+          done
+          cp "$config" "$GITHUB_WORKSPACE/artifacts/kernel.config"
+          git -C common diff 8822b8a9b90c56af2a57c7e08510a3463c33ac06 HEAD \
+            > "$GITHUB_WORKSPACE/artifacts/common-build.patch"
+          cd "$GITHUB_WORKSPACE/artifacts"
+          test "$(stat -c '%s' boot.img)" -eq 67108864
+          sha256sum boot.img > SHA256SUMS
+
+      - name: Upload the verified boot image and build inputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: x6871-droidspaces-6.18-lts-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30

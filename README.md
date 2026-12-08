@@ -103,6 +103,16 @@ KVER=6.18 ~/x6871-kernel-manifest/setup.sh
 KVER=6.18 ~/x6871-kernel-manifest/build.sh user
 ```
 
+## Build Droidspaces melalui GitHub Actions
+
+Jalankan workflow [Build X6871 Droidspaces boot](.github/workflows/droidspaces-boot.yml).
+Workflow membangun kernel dan modul X6871 6.18 LTS dengan dukungan namespace
+PID/IPC untuk Droidspaces. Unduh artefak hasil run yang berhasil untuk
+mendapatkan `boot.img`, SHA-256, konfigurasi, dan revisi sumber.
+
+Droidspaces tetap memerlukan akses root. Kompatibilitas boot dan perangkat
+keras pada firmware SP22 perlu diuji pada perangkat.
+
 ## Sebelum flash
 
 - **Jalur utama `6.18-lts` (Single `boot.img`):** cukup flash satu file `boot-single-6.18-lts-rama982.img` ke partisi `boot` (`fastboot flash boot ...`) tanpa mengubah `vendor_boot`, `system_dlkm`, `vendor_dlkm`, maupun `odm_dlkm`. Rollback cukup 1 perintah ke `boot.img` stock.
